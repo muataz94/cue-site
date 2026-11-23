@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-23 14:10 (UTC+3) by Codex
+Last updated: 2026-11-23 14:18 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -10,11 +10,11 @@ Last updated: 2026-11-23 14:10 (UTC+3) by Codex
 |---|---|
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 1: Repository, tooling and accounts |
-| Branch | `main` |
-| Step | Step 11: initial `main` committed locally; push and CI confirmation next |
-| Status | in progress |
-| PR | none |
-| Last commit on branch | `chore: scaffold astro project and tooling` (root commit; final SHA set by this handoff update) |
+| Branch | `task-01-audit` |
+| Step | Step 13: audit branch handoff |
+| Status | Task 1 on main, waiting for audit |
+| PR | none; Claude will open the Task 1 audit PR |
+| Last commit on branch | `db105a0 chore: scaffold astro project and tooling` on `main`; audit handoff commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -32,19 +32,23 @@ Last updated: 2026-11-23 14:10 (UTC+3) by Codex
 - [x] Step 9: added minimal `ci` workflow with read-only permissions, checkout credentials disabled, Node 22 npm cache, `npm ci`, tests, and build; both actions pinned to live-resolved full SHAs.
 - [x] Step 10: `npm test` passed 2 files/3 tests; `npm run build` completed and generated `dist/index.html`; ignored outputs and environment files absent from status; secret-like string scan found none.
 - [x] Step 11 partial: created the single authorised root commit on `main` with exact message `chore: scaffold astro project and tooling`; local tests and build are green.
+- [x] Step 11 complete: pushed `db105a0` to `origin/main`; GitHub Actions run 45162691936 completed successfully and every `ci` step passed.
+- [x] Step 12: owner created active `main` ruleset with no bypass, PR required at 0 approvals, required `ci`, deletion restriction, and force-push block; set Actions read-only permissions; disabled Actions PR approval; enabled secret scanning and push protection; confirmed account passkey or 2FA.
+- [x] Step 12 proof: direct push of empty commit `8ab4193 test: ruleset check` was rejected with GH013, required `ci`, and "Changes must be made through a pull request"; owner approved `git reset --hard origin/main`, returning local `main` to `db105a0`.
+- [x] Step 13 partial: created `task-01-audit` from `db105a0` and prepared this handoff for Claude.
 
 ## 3. Not done yet
 
-- [ ] Step 11: push `main` and confirm the `ci` run succeeds.
-- [ ] Steps 12-13: guide repository settings, prove ruleset protection, then open the Task 1 audit branch.
+- [ ] Claude: audit Task 1 using `AUDIT-PLAYBOOK.md`, commit the audit log and any fixes on `task-01-audit`, and open a PR titled `chore: task 1 audit fixes and handoff`.
+- [ ] Owner: squash-merge the audit PR when Claude says it is ready, then tell Codex `AUDIT DONE`.
 
 ## 4. Exact next command
 
 ```powershell
-git push -u origin main
+Get-Content -Raw -LiteralPath .\AGENTS.md
 ```
 
-Expected result: the root commit is published and the `ci` workflow starts.
+Expected result: Claude reads the complete repository rules before auditing Task 1.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -70,7 +74,7 @@ Expected result: the root commit is published and the `ci` workflow starts.
 | Feed thumbnail host in real fixture | `Select-String` on `tests/fixtures/feed.xml` | | |
 | `media:statistics` path and `views` attribute | fixture check | | |
 | Shorts feed `playlist_id=UUSH...` works | `curl.exe` | | |
-| Ruleset blocks direct push to `main` | rejected `git push origin HEAD:main` | | |
+| Ruleset blocks direct push to `main` | rejected `git push origin HEAD:main` | Yes; GH013 reported required `ci` and "Changes must be made through a pull request" | 2026-11-23 |
 
 ## 7. Known issues and deviations
 
