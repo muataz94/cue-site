@@ -112,6 +112,18 @@ describe('parseDescription', () => {
     expect(parseDescription(`PROMPT: Test\nMODEL: V${invisible}eo`).model).toBe('Veo');
   });
 
+  it('removes C1 control characters', () => {
+    expect(parseDescription('PROMPT: before\u0085\u009Fafter').prompt).toBe('beforeafter');
+  });
+
+  it('parses PROMPT and MODEL lines that contain U+2028 or U+2029', () => {
+    expect(parseDescription('PROMPT: one\u2028two\nMODEL: Veo\u20293')).toEqual({
+      prompt: 'one\u2028two',
+      model: 'Veo\u20293',
+      category: 'other',
+    });
+  });
+
   it('keeps zero-width joiner and right-to-left mark', () => {
     const prompt = 'before\u200Dmiddle\u200Fafter';
     expect(parseDescription(`PROMPT: ${prompt}`).prompt).toBe(prompt);
