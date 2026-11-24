@@ -1,5 +1,5 @@
 import type { Category } from './types';
-import { cleanText } from './clean-text';
+import { cleanText, type TextCleanStats } from './clean-text';
 
 const promptLine = /^[ \t]*PROMPT:(.*)$/is;
 const modelLine = /^[ \t]*MODEL:(.*)$/is;
@@ -15,8 +15,8 @@ const categoryByHashtag: Readonly<Record<string, Category>> = {
   wildlife: 'wildlife',
 };
 
-function cleanDescription(description: string): string {
-  return cleanText(description.replace(/\r\n?/g, '\n'));
+function cleanDescription(description: string, stats?: TextCleanStats): string {
+  return cleanText(description.replace(/\r\n?/g, '\n'), stats);
 }
 
 function findCategory(description: string): Category {
@@ -27,12 +27,12 @@ function findCategory(description: string): Category {
   return 'other';
 }
 
-export function parseDescription(description: string): {
+function parseDescriptionInternal(description: string, stats?: TextCleanStats): {
   prompt: string | null;
   model: string | null;
   category: Category;
 } {
-  const cleaned = cleanDescription(description);
+  const cleaned = cleanDescription(description, stats);
   const lines = cleaned.split('\n');
 
   let prompt: string | null = null;
@@ -73,4 +73,19 @@ export function parseDescription(description: string): {
     model,
     category: findCategory(cleaned),
   };
+}
+
+export function parseDescription(description: string): {
+  prompt: string | null;
+  model: string | null;
+  category: Category;
+} {
+  return parseDescriptionInternal(description);
+}
+
+export function parseDescriptionWithStats(
+  description: string,
+  stats: TextCleanStats,
+): ReturnType<typeof parseDescription> {
+  return parseDescriptionInternal(description, stats);
 }

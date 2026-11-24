@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { cleanText } from './clean-text';
-import { parseDescription } from './parse-description';
+import { cleanText, type TextCleanStats } from './clean-text';
+import { parseDescriptionWithStats } from './parse-description';
 import type { Item } from './types';
 
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
@@ -80,7 +80,7 @@ function isTimestamp(value: string): boolean {
   return timestampPattern.test(value) && Number.isFinite(Date.parse(value));
 }
 
-function parseEntry(value: unknown): Item | null {
+function parseEntry(value: unknown, stats: TextCleanStats): Item | null {
   const entry = asRecord(value);
   if (entry === null) return null;
 
@@ -93,11 +93,14 @@ function parseEntry(value: unknown): Item | null {
   const mediaGroup = asRecord(entry['media:group']);
   const community = asRecord(mediaGroup?.['media:community']);
   const statistics = asRecord(community?.['media:statistics']);
-  const parsedDescription = parseDescription(asXmlText(mediaGroup?.['media:description']));
+  const parsedDescription = parseDescriptionWithStats(
+    asXmlText(mediaGroup?.['media:description']),
+    stats,
+  );
 
   return {
     id,
-    title: cleanText(asXmlText(entry.title)),
+    title: cleanText(asXmlText(entry.title), stats),
     prompt: parsedDescription.prompt ?? '',
     model: parsedDescription.model,
     category: parsedDescription.category,
@@ -109,7 +112,7 @@ function parseEntry(value: unknown): Item | null {
   };
 }
 
-export function parseFeed(xml: string): Item[] {
+function parseFeedInternal(xml: string, stats: TextCleanStats): Item[] {
   if (xml.length === 0 || forbiddenDeclarations.test(xml)) return [];
   if (XMLValidator.validate(xml) !== true) return [];
 
@@ -119,9 +122,22 @@ export function parseFeed(xml: string): Item[] {
     if (feed === null) return [];
 
     return asEntries(feed.entry)
-      .map(parseEntry)
+      .map((entry) => parseEntry(entry, stats))
       .filter((item): item is Item => item !== null);
   } catch {
     return [];
   }
+}
+
+export function parseFeed(xml: string): Item[] {
+  return parseFeedInternal(xml, { invisibleCharsRemoved: 0 });
+}
+
+export function parseFeedWithStats(xml: string): {
+  items: Item[];
+  invisibleCharsRemoved: number;
+} {
+  const stats: TextCleanStats = { invisibleCharsRemoved: 0 };
+  const items = parseFeedInternal(xml, stats);
+  return { items, invisibleCharsRemoved: stats.invisibleCharsRemoved };
 }

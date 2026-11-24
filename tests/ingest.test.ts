@@ -12,9 +12,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  FeedFetchError,
   MAX_FEED_BYTES,
+  fetchTextWithRetry,
   runIngest,
   serializeItems,
+  shouldCommitViewsOnly,
 } from '../scripts/ingest';
 import type { Item } from '../src/lib/types';
 
@@ -205,6 +208,83 @@ describe('runIngest', () => {
     });
     await expect(runIngest(committed)).resolves.toEqual({ changed: true });
     expect(committed.writeItems).toHaveBeenCalledOnce();
+  });
+});
+
+describe('fetchTextWithRetry', () => {
+  it.each([404, 429, 500])('retries HTTP %i twice with 1s then 2s delays', async (status) => {
+    const fetchImpl = vi.fn(async () => new Response('', { status })) as unknown as typeof fetch;
+    const sleep = vi.fn(async () => undefined);
+
+    await expect(fetchTextWithRetry(shortsUrl, fetchImpl, sleep)).rejects.toMatchObject({
+      code: `http-${status}`,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls).toEqual([[1_000], [2_000]]);
+  });
+
+  it.each([
+    ['DNS/network', new TypeError('getaddrinfo failed'), 'network'],
+    ['redirect', new TypeError('redirect mode is set to error'), 'network'],
+    ['timeout', new DOMException('timed out', 'TimeoutError'), 'timeout'],
+  ])('uses a fixed safe code after a %s failure', async (_case, error, code) => {
+    const fetchImpl = vi.fn(async () => {
+      throw error;
+    }) as unknown as typeof fetch;
+
+    await expect(fetchTextWithRetry(shortsUrl, fetchImpl, async () => undefined)).rejects.toMatchObject({
+      code,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('succeeds on the third attempt after the required retry delays', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockResolvedValueOnce(new Response('ok', { status: 200 })) as unknown as typeof fetch;
+    const sleep = vi.fn(async () => undefined);
+
+    await expect(fetchTextWithRetry(shortsUrl, fetchImpl, sleep)).resolves.toBe('ok');
+    expect(sleep.mock.calls).toEqual([[1_000], [2_000]]);
+  });
+
+  it('sets a timeout signal, rejects redirects, and accepts only status 200', async () => {
+    const fetchImpl = vi.fn(async () => new Response('ok', { status: 200 })) as unknown as typeof fetch;
+
+    await fetchTextWithRetry(shortsUrl, fetchImpl);
+
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    const init = fetchImpl.mock.calls[0][1];
+    expect(init?.redirect).toBe('error');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('cancels a streamed response once it exceeds 2 MB', async () => {
+    const oversized = new Uint8Array(MAX_FEED_BYTES + 1);
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(oversized);
+          controller.close();
+        },
+      }),
+      { status: 200 },
+    );
+    const fetchImpl = vi.fn(async () => response) as unknown as typeof fetch;
+
+    await expect(fetchTextWithRetry(shortsUrl, fetchImpl, async () => undefined)).rejects.toBeInstanceOf(
+      FeedFetchError,
+    );
+  });
+});
+
+describe('daily views-only policy', () => {
+  it('commits views-only changes only during UTC hour 0, independent of offset text', () => {
+    expect(shouldCommitViewsOnly(new Date('2026-11-24T00:59:59Z'))).toBe(true);
+    expect(shouldCommitViewsOnly(new Date('2026-11-24T03:30:00+03:00'))).toBe(true);
+    expect(shouldCommitViewsOnly(new Date('2026-11-24T01:00:00Z'))).toBe(false);
   });
 });
 

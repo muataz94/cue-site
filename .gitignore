@@ -15,6 +15,7 @@ dist/
 
 # Temporary ingest and PR files
 data/*.tmp
+data/*.lock
 docs/pr-body.md
 
 # Logs and local editor/OS files

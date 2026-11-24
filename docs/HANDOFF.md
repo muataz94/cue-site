@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 13:42 (UTC+3) by Codex
+Last updated: 2026-11-24 13:47 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-24 13:42 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 4: failing ingest suite proven |
+| Step | Step 5: ingest implementation and focused tests complete |
 | Status | in progress |
 | PR | none |
 | Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
@@ -44,19 +44,20 @@ Last updated: 2026-11-24 13:42 (UTC+3) by Codex
 - [x] Step 2: added `data/channels.json` with the owner-selected Shorts feed and LF-terminated empty `data/items.json`.
 - [x] Step 3: wrote `tests/ingest.test.ts` covering rejected/empty/HTML/truncated/oversized feeds, successful and repeated runs, stable LF serialization, exact Shorts URL, invalid/multiple channels, views-only policy, malformed local files, feed warnings, stale tmp replacement, exclusive locking, and log privacy.
 - [x] Step 4: focused ingest run failed as expected: `Cannot find module '../scripts/ingest'`.
+- [x] Step 5: implemented validated Shorts URL construction, bounded/retried fetching, safe feed-failure handling, stable serialization, views-only daily policy, local JSON validation, exclusive locking, atomic replacement, and count-only CLI output.
+- [x] Step 5: focused ingest suite passed 30 tests, including HTTP 404/429/500, timeout/network/redirect errors, 1 s/2 s retry waits, the 2 MB streaming bound, UTC-hour policy, CLI isolation, and log privacy.
 
 ## 3. Not done yet
 
-- [ ] Step 5: implement `runIngest`, network safeguards, validation, atomic writes, locking, stable serialization, daily views-only policy, and safe CLI output.
-- [ ] Steps 6-8: run real ingest twice, inspect three videos with owner, decide whether to commit filled archive, verify, open PR, and stop for audit.
+- [ ] Steps 6-8: run full verification and real ingest twice, inspect three videos with owner, decide whether to commit filled archive, open PR, and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npx vitest run tests/ingest.test.ts
+npm test
 ```
 
-Expected after implementation: all ingest and spawned CLI tests pass.
+Expected: all tests pass before the build, audit, and real ingest checks.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -99,7 +100,7 @@ Expected after implementation: all ingest and spawned CLI tests pass.
 
 ## 8. Environment notes
 
-- Feed override env var used by CLI tests: not chosen yet (tests only; never set in workflows)
+- Test-only CLI overrides: `CUE_FEED_FILE` replaces the network feed with a local fixture, and `CUE_DATA_DIR` redirects reads/writes to a temporary data directory. Neither may be set in a workflow.
 - Anything unusual about this PC or install: Windows PowerShell; repository path contains spaces; Node v22.23.5 installed.
 - Claude left `task-01-audit-pr-body.md` and `task-01-audit.patch` as untracked local artifacts; Codex has not altered or committed them.
 
