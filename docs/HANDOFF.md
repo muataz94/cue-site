@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 12:10 (UTC+3) by Codex
+Last updated: 2026-11-24 12:12 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 12:10 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 2: Description parser |
 | Branch | `task-02-description-parser` |
-| Step | Step 5: final commit and PR preparation |
-| Status | in progress |
-| PR | none |
-| Last commit on branch | `73f8ef7 wip(task-02): add failing description parser tests`; final implementation commit pending |
+| Step | Step 5: PR open; waiting for audit |
+| Status | PR open, waiting for audit |
+| PR | #2: https://github.com/muataz94/cue-site/pull/2 |
+| Last commit on branch | `611b9ab feat: parse prompt, model and category from video descriptions`; handoff commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -27,18 +27,20 @@ Last updated: 2026-11-24 12:10 (UTC+3) by Codex
 - [x] Step 3: implemented exact `Category` and `Item` types plus linear, line-by-line `parseDescription`; no nested-quantifier regex or HTML interpretation.
 - [x] Step 4: focused suite passed 29 tests. Self-review added and proved a failing regression for a model after a hashtag-only prompt terminator, then separated model and prompt scans; 29 tests passed again.
 - [x] Step 4 verification: full suite passed 4 files/33 tests; `npm run build` ended `Complete!`; `dist/index.html` exists; `npm audit --audit-level=high` found 0 vulnerabilities; `git diff --check` passed; secret-like scan found none.
+- [x] Step 5: self-reviewed the complete diff, pushed `task-02-description-parser`, and opened PR #2 with the exact required title and complete verification body.
 
 ## 3. Not done yet
 
-- [ ] Step 5: create the exact final commit, push the branch, open the Task 2 PR, update the handoff with the PR number, and stop for audit.
+- [ ] Claude: audit PR #2 and push any fixes to `task-02-description-parser`.
+- [ ] Owner: squash-merge PR #2 when Claude says it is ready, then tell Codex `AUDIT DONE`.
 
 ## 4. Exact next command
 
 ```powershell
-git diff main...HEAD
+gh pr view 2 --json state,mergedAt
 ```
 
-Expected result: review shows only the intended Task 2 tests, types, parser, lockfile metadata, and handoff changes.
+Expected result after the owner finishes the audit and squash-merges: `state` is `MERGED` and `mergedAt` is non-null.
 
 ## 5. Owner decisions (exact answers, with date)
 
