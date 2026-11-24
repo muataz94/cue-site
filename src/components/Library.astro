@@ -34,15 +34,15 @@ const categoryKey = (category: Category) => `category.${category}` as const;
             <button class="chip" type="button" data-category={category} aria-pressed="false">{t(lang, categoryKey(category))}</button>
           ))}
         </div>
-        <label class="sort-control">
+        <label class="sort-control" for="library-sort">
           <span>{t(lang, 'library.sortLabel')}</span>
-          <select data-library-sort>
+          <select id="library-sort" data-library-sort>
             <option value="latest">{t(lang, 'library.sortLatest')}</option>
             <option value="views">{t(lang, 'library.sortViews')}</option>
           </select>
         </label>
       </div>
-      <p class="library-count" aria-live="polite"><span>{t(lang, 'library.count')}</span> <strong data-library-count>{ordered.length}</strong></p>
+      <p class="library-count"><span>{t(lang, 'library.count')}</span> <strong data-library-count aria-live="polite">{ordered.length}</strong></p>
       <ul class="card-grid" data-card-grid>
         {ordered.map((item) => <Card lang={lang} item={item} />)}
       </ul>
@@ -51,7 +51,7 @@ const categoryKey = (category: Category) => `category.${category}` as const;
   ) : (
     <div class="empty-state">
       <p>{t(lang, 'library.empty')}</p>
-      <a href={CHANNEL_URL}>{t(lang, 'footer.follow')}</a>
+      <a href={CHANNEL_URL}>{t(lang, 'header.follow')}</a>
     </div>
   )}
 </section>

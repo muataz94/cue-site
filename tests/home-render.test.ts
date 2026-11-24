@@ -47,7 +47,8 @@ describe.each(['en', 'ar'] as const)('home components in %s', (lang: Lang) => {
     expect(html).not.toContain('hiddn000002');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot;');
     expect(html).not.toContain('<script>alert');
-    expect(html).toMatch(/class="[^"]*card-title[^"]*"[^>]*dir="auto"/iu);
+    expect(html).toMatch(/<h3\b(?=[^>]*class="[^"]*video-title[^"]*")(?=[^>]*dir="auto")[^>]*>/iu);
+    expect(html.match(/referrerpolicy="no-referrer"/gu)).toHaveLength(visible.length);
     for (const item of visible) expect(html).toContain(`href="${promptPath(lang, slugFor(item))}"`);
     expect(html).toMatch(/class="[^"]*library-controls[^"]*"[^>]*\shidden(?:\s|>|=)/iu);
     expect(html).not.toContain('btn-ember');
@@ -74,24 +75,30 @@ describe.each(['en', 'ar'] as const)('home components in %s', (lang: Lang) => {
 
   it('renders a three-panel click-to-load hero demo with one ember action', async () => {
     const demoItems = [items[0], items[1], items[2]];
-    const html = await render(Hero, { lang, items: demoItems });
+    const html = await render(Hero, { lang, demo: demoItems });
     expect(html.match(/\bbtn-ember\b/gu)).toHaveLength(1);
     expect(html).toContain('href="#library"');
     expect(html.match(/class="[^"]*demo-panel\b[^"]*"/gu)).toHaveLength(3);
     expect(html.match(/class="[^"]*demo-panel\b[^"]*"[^>]*\shidden(?:\s|>|=)/gu)).toHaveLength(2);
+    expect(html).toMatch(/class="[^"]*hero-demo[^"]*"[^>]*role="region"[^>]*aria-labelledby="demo-label"/iu);
     expect(html).not.toContain('<iframe');
     expect(html).not.toContain('youtube-nocookie');
     for (const item of demoItems) {
       expect(html).toContain(`href="${item.url}"`);
       expect(html).toContain(`data-video-id="${item.id}"`);
+      expect(html).toContain(`data-frame-title="${t(lang, 'video.frameTitle')}"`);
+      expect(html).toContain(`href="${promptPath(lang, slugFor(item))}"`);
     }
-    expect(html.match(/<pre\b(?=[^>]*lang="en")(?=[^>]*dir="ltr")[^>]*>/gu)).toHaveLength(3);
+    expect(html.match(/<pre\b(?=[^>]*lang="en")(?=[^>]*dir="ltr")[^>]*>/gu)).toHaveLength(6);
+    expect(html.match(/class="[^"]*demo-ghost[^"]*"/gu)).toHaveLength(3);
+    expect(html.match(/class="[^"]*demo-live[^"]*"/gu)).toHaveLength(3);
+    expect(html.match(/referrerpolicy="no-referrer"/gu)).toHaveLength(3);
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 
   it('keeps the hero CTA but omits an empty demo and a one-item picker', async () => {
-    const empty = await render(Hero, { lang, items: [] });
-    const one = await render(Hero, { lang, items: [items[0]] });
+    const empty = await render(Hero, { lang, demo: [] });
+    const one = await render(Hero, { lang, demo: [items[0]] });
     expect(empty).toContain('href="#library"');
     expect(empty).not.toContain('hero-demo');
     expect(one).toContain('hero-demo');

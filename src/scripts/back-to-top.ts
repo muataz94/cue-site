@@ -16,4 +16,5 @@ if (link !== null) {
 
   update();
   window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
 }

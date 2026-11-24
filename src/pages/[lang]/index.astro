@@ -21,7 +21,13 @@ const items = filterAndSort(visibleItems(itemsData as Item[]), { category: 'all'
 ---
 
 <Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')}>
-  <Hero lang={lang} items={items} />
+  <Hero lang={lang} demo={items} />
   <Library lang={lang} items={items} />
   <Faq lang={lang} />
 </Base>
+
+<script>
+  import '../../scripts/hero-demo';
+  import '../../scripts/library-ui';
+  import '../../scripts/video-facade';
+</script>

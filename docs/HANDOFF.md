@@ -74,6 +74,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 6 Step 1: focused tests first failed on missing `library`, `paths` and `format` modules; implemented immutable hidden-safe filtering, deterministic instant/view sorting, safe slugs, localized paths and compact Latin-digit view formatting; 25 focused tests, 208 full-suite tests and build passed.
 - [x] Task 6 Step 2: extended the exact i18n contract, observed the required missing-key failure, then added approved English and Arabic home, library, video and FAQ copy; the focused suite passed 13 tests.
 - [x] Task 6 Step 3: enabled Astro's Container API config after the existing 208-test suite passed; added the exact hostile sample fixture, shared HTML allowlist, bilingual render contracts, static hero/library/cards/video facade/FAQ, responsive home styles and the real-data page composition; 15 focused tests and the production build passed.
+- [x] Task 6 Step 4: script tests first failed on the three missing browser modules and the absent resize listener; implemented validated existing-node library filtering/sorting, bounded 100 ms hero typing with reduced-motion handling, strict click-to-load no-cookie frames, and passive scroll/resize back-to-top updates; 37 focused render/script tests and the production build passed.
 
 ## 3. Not done yet
 
@@ -173,6 +174,8 @@ Extend the expected i18n key list, run the focused i18n test to see the missing-
 | Task 6 Step 2 focused i18n TDD | `npx vitest run tests/i18n.test.ts` | First failed because the new home/library keys were absent; after adding approved bilingual copy 1 file/13 tests passed | 2026-11-24 |
 | Task 6 Step 3 Container baseline | `npm test` | After switching to `getViteConfig`, the unchanged suite passed 16 files/208 tests | 2026-11-24 |
 | Task 6 Step 3 render TDD and build | `npx vitest run tests/home-render.test.ts`; `npm run build` | First failed on missing `Card.astro`; after implementation 1 file/15 tests passed and build ended `Complete!` with 3 pages | 2026-11-24 |
+| Task 6 Step 4 script TDD | `npx vitest run tests/library-ui.test.ts tests/hero-demo.test.ts tests/video-facade.test.ts tests/back-to-top.test.ts tests/home-render.test.ts` | First failed on three missing modules plus two resize assertions; after implementation 5 files/37 tests passed | 2026-11-24 |
+| Task 6 Step 4 build | `npm run build` | Build ended `Complete!` with 3 pages; each home page emits only same-origin external module scripts, and the bundles contain library, hero, facade, scroll and resize behavior | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
