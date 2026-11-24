@@ -117,6 +117,18 @@ describe('copy button', () => {
     expect(state.status.textContent).toBe('');
   });
 
+  it('drops the copied state when a later click fails', async () => {
+    let fail = false;
+    const state = await load({ clipboard: { writeText: () => (fail ? Promise.reject(new Error('denied')) : Promise.resolve()) } });
+    await state.click();
+    expect(state.button.dataset.state).toBe('copied');
+    fail = true;
+    await state.click();
+    expect(state.status.textContent).toBe(FAILED);
+    expect(state.button.dataset.state).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('lets the latest click decide the result when an earlier write settles late', async () => {
     let rejectFirst: (error: Error) => void = () => undefined;
     let calls = 0;

@@ -18,7 +18,7 @@ const last = items.length - 1;
         {index < last && crumb.href !== undefined ? (
           <a href={crumb.href}>{crumb.label}</a>
         ) : (
-          <span aria-current="page" dir="auto">{crumb.label}</span>
+          <span aria-current={index === last ? 'page' : undefined} dir="auto">{crumb.label}</span>
         )}
       </li>
     ))}

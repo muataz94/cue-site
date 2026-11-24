@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+import Breadcrumbs from '../src/components/Breadcrumbs.astro';
 import CategoryView from '../src/components/CategoryView.astro';
 import PromptView from '../src/components/PromptView.astro';
 import Base from '../src/layouts/Base.astro';
@@ -218,6 +219,20 @@ describe.each(['en', 'ar'] as const)('CategoryView in %s', (lang: Lang) => {
     expect(html).not.toMatch(/<li\b[^>]*class="card"/u);
     expect(html).not.toContain('btn-ember');
     for (const id of hiddenIds) expect(html).not.toContain(id);
+  });
+});
+
+describe('Breadcrumbs', () => {
+  it('marks only the last item as the current page and never links it', async () => {
+    const html = await render(Breadcrumbs, {
+      lang: 'en',
+      items: [{ label: 'One', href: '/en/' }, { label: 'Two' }, { label: 'Three', href: '/en/c/ugc/' }],
+    });
+    expect(anchors(html)).toHaveLength(1);
+    expect(anchors(html)[0]).toContain('href="/en/"');
+    expect(html.match(/aria-current="page"/gu)).toHaveLength(1);
+    expect(html).toMatch(/<span aria-current="page" dir="auto">Three<\/span>/u);
+    expect(html).toMatch(/<span dir="auto">Two<\/span>/u);
   });
 });
 
