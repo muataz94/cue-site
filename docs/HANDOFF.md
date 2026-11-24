@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 14:28 (UTC+3) by Codex
+Last updated: 2026-11-24 14:55 (UTC+3) by Claude (PR #4 audit)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 14:28 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 8: PR open, waiting for Claude audit |
-| Status | PR open, waiting for audit |
+| Step | Step 8: Claude audit done; audit fixes delivered as `task-04-audit.patch` (not pushed) |
+| Status | Audit fixes waiting to be applied and pushed; then owner security scan and merge |
 | PR | #4: `feat: add youtube ingest script` |
-| Last commit on branch | `5ba45be feat: add youtube ingest script` (handoff commit follows) |
+| Last commit on branch | `313f2ad wip(task-04): handoff` (audited head); audit patch adds 7 commits on top |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -56,11 +56,26 @@ Last updated: 2026-11-24 14:28 (UTC+3) by Codex
 
 ## 3. Not done yet
 
-- [ ] Claude audits PR #4 and includes the owner-run security scan step in `AUDIT-PLAYBOOK.md`; owner squash-merges and replies `AUDIT DONE`.
+- [x] Claude audited PR #4 at `313f2ad` (section 9). Fixes are in `task-04-audit.patch`.
+- [ ] Owner applies the patch on `task-04-ingest` (`git am task-04-audit.patch`), runs `npm test` and `npm run build`, pushes, and waits for `ci` to pass.
+- [ ] Owner runs `/claude-security:claude-security` and chooses "scan changes" (playbook section 5 step 6); high and medium findings are fixed before merge.
+- [ ] Owner squash-merges PR #4 and replies `AUDIT DONE`.
 
 ## 4. Exact next command
 
-After the owner replies `AUDIT DONE`:
+Owner, on branch `task-04-ingest` (apply the audit commits, check, push):
+
+```powershell
+git switch task-04-ingest
+git pull
+git am task-04-audit.patch
+npm test
+npm run build
+git push
+gh pr checks 4 --watch
+```
+
+Then the owner runs `/claude-security:claude-security` ("scan changes"), merges with "Squash and merge", and tells Codex `AUDIT DONE`. Codex then runs:
 
 ```powershell
 gh pr view 4 --json state,mergedAt
@@ -100,6 +115,8 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 | Three real video URLs | YouTube oEmbed for three validated IDs | HTTP 200 and author `Cue Clips` for all three | 2026-11-24 |
 | Hidden archive exclusion | `npx vitest run tests/hidden-items.test.ts` | 3 tests passed; 13 normalized items all hidden; visibility filter returns none; no hidden ID appears in any generated `dist` file | 2026-11-24 |
 | Task 4 final suite and build | `npm test`; `npm run build`; output check | 8 files/112 tests passed; build complete; `dist/index.html` exists | 2026-11-24 |
+| Task 4 after audit fixes | `npm test`; `npm run build`; `npm audit --audit-level=high` | 8 files/132 tests passed; build complete; 0 vulnerabilities | 2026-11-24 |
+| Hidden items absent from `dist` (audit) | build, then search every `dist` file for all 13 IDs and titles | 0 ID hits, 0 title hits | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -108,11 +125,16 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 - Deleting `E:\Cue Clips Website\cue-scaffold` was blocked twice by execution policy; owner completed it manually.
 - The generated `public/favicon.ico` remains in the repository but is unreferenced; deletion was blocked once by execution policy. The active SVG favicon uses only brand colors.
 - Task 1 audit follow-up completed in Task 2: root lockfile engine range is synchronized to `>=22.23.4 <23`.
-- Interface or plan deviations (must be owner-approved): Task 4 will add optional `commitViewsOnly?: boolean` because the owner chose daily view-only commits. Task 3 audit: `parseFeed` also drops entries whose `published` is not a full ISO 8601 timestamp, and reads views only as a plain integer (otherwise 0). Signatures unchanged.
+- Interface or plan deviations (must be owner-approved): Task 4 added optional `commitViewsOnly?: boolean` (default true) because the owner chose daily view-only commits. Task 4 audit: `cliMain(now?: Date)` is exported (test-only clock injection; `runIngest` signature unchanged), and the CLI rejects `items.json` records that are not fully normalized (exact keys, valid ID, URLs built from the ID, integer views >= 0, parseable date, unique IDs). Task 3 audit: `parseFeed` also drops entries whose `published` is not a full ISO 8601 timestamp, and reads views only as a plain integer (otherwise 0). Signatures unchanged.
 - Closed in Task 4: Unicode-space hashtag-only lines now terminate prompts.
 - Closed in Task 4: numeric XML character references decode once without decoding HTML-only or double-encoded references.
 - Closed in Task 4: merge sorting and vanished windows compare parsed instants, not timestamp text.
 - Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
+- Task 4 audit low (open): a run killed before cleanup (Ctrl-C, power loss) leaves `data/items.json.lock`; every later run exits 1 with `ERROR ingest: ingest-locked` until the file is deleted. The lock is not in the plan, and exit 1 is wider than "malformed local files only". CI is not affected (fresh checkout, file is ignored). Fix if cheap later: treat a lock older than a few minutes as stale, or document the delete step.
+- Task 4 audit low (open): entity text inside a CDATA section is now decoded once (`&amp;` in CDATA becomes `&`), because parser entity processing was replaced with one manual pass. YouTube feeds do not use CDATA; output is still text only.
+- Task 4 audit low (open): the views-only daily commit depends on one scheduled run landing in UTC hour 0. If GitHub delays or skips that run, that day's view counts are not committed; two runs inside hour 0 can both commit. Revisit in Task 9 (cron minute choice).
+- Task 4 audit low (open): Task 9 must add a guard that no workflow sets `CUE_FEED_FILE` or `CUE_DATA_DIR`.
+- Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 
 ## 8. Environment notes
@@ -171,3 +193,27 @@ D1-D19: D1, D2, D3, D4, D5, D10, D11, D14, D15, D16, D17, D18 pass; D6-D9, D12, 
 | 7 | low | `src/lib/parse-feed.ts` | Numeric character references kept literally; text date comparison; new dependency published 11 days ago. | Recorded. | - | open (section 7) |
 
 Result: merged and ready for Task 4. Four low follow-ups from section 7 were closed or mitigated at Task 4 start with failing regression tests.
+
+### PR #4: feat: add youtube ingest script
+
+Audited by: Claude on 2026-11-24 at `313f2ad` (base `3d8ec41`). Pushing from the audit session returned 403, so fixes are delivered as `task-04-audit.patch` (7 commits, last one is this audit log).
+Commands: `npm ci` ok, `npm test` 8 files/112 tests before and 132 after, `npm run build` ok (`dist/index.html` exists), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. CI not checked from the audit session (no push).
+D1-D19: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D14, D15, D16, D17, D18, D19 pass after fixes; D12, D13 not applicable (no `.github` changes; `ci.yml` unchanged). Data: `data/items.json` has 13 records, exact `Item` key order, valid IDs, URLs built from IDs, all hidden, bytes identical to `serializeItems`, LF, single final newline, no invisible characters; `data/channels.json` holds only id, name and `feed: shorts`. Hidden-item `dist` search: 0 of 13 IDs and 0 of 13 titles found. Adversarial timing: 200k-character hashtag and whitespace lines under 20 ms; 1 MB entity bodies about 0.2 s; 1500 entries 0.13 s; 100k-item merge 0.1 s; `runIngest` with 100k stored items 0.5 s.
+Mutations: 42 tried. 8 survived at first: 6 real (CLI hour gate replaced with a constant, `runIngest` 2 MB check removed, timeout 10 s changed to 60 s, status 200 widened to any 2xx, invalid code-point guard removed, raw error message logged), all caught after the audit tests; 2 equivalent (removing the empty-feed guard or the fetch-failure return is still covered by the downstream empty-parse guard).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `tests/ingest.test.ts:132` | The "body over 2 MB" case was not XML, so it passed with the `runIngest` size check removed (a test that cannot fail). | Added a valid feed padded over 2 MB. | `c52ea82` | fixed |
+| 2 | medium | `scripts/ingest.ts:278` | CLI wiring of the UTC hour 0 views-only gate was untested (replacing it with `true` or `false` passed). | Exported `cliMain(now)`; tests at 05:00Z (no write) and 00:30Z (views written). | `9e6caa3` | fixed |
+| 3 | medium | `scripts/ingest.ts:145` | `items.json` validation checked only types: a stored `url` such as `javascript:`, a foreign `thumb`, a bad ID, extra keys, negative or fractional views, or duplicate IDs were accepted and written forward. | Full record validation and unique IDs; 9 CLI cases exit 1 with the file unchanged. | `e967c27` | fixed |
+| 4 | medium | `tests/hidden-items.test.ts:35` | Guard hard-coded 13 records, all hidden; the first new video or first `PROMPT:` description would fail CI on `main`. | Invariant checks for every record; visible filter tested with sample data; `dist` check kept for hidden IDs. | `6670eb7` | fixed |
+| 5 | medium | `tests/ingest.test.ts` | Fetch rules not pinned: 10 s timeout value and "status must be 200" (201/204/206 accepted by a `response.ok` mutation). | Timeout spy test and non-200 2xx tests. | `abf2da8` | fixed |
+| 6 | medium | `tests/parse-feed.test.ts` | Invalid code-point guard untested; without it `&#x110000;` throws and the whole feed is dropped. | Test that invalid references stay literal and the entry survives. | `abf2da8` | fixed |
+| 7 | low | `scripts/ingest.ts:307` | Mapping of unexpected errors to `local-error` untested. | CLI test with an unwritable tmp path. | `7dde9a4` | fixed |
+| 8 | low | `scripts/ingest.ts:206` | Stale lock after a killed run blocks later runs with exit 1. | Recorded. | - | open (section 7) |
+| 9 | low | `src/lib/parse-feed.ts:44` | CDATA text is now entity-decoded once. | Recorded. | - | open (section 7) |
+| 10 | low | `scripts/ingest.ts:220` | Daily views commit depends on a run inside UTC hour 0. | Recorded for Task 9. | - | open (section 7) |
+| 11 | low | `scripts/ingest.ts:240` | Test-only env overrides need a workflow guard; no fsync before rename. | Recorded for Task 9. | - | open (section 7) |
+
+Earlier audit fixes confirmed intact: U+2028/U+2029 marker matching, code-point ID tie-break, published-timestamp validation, plain-digit views, DOCTYPE/ENTITY rejection before parsing. Lockfile: only change is the exact `fast-xml-parser` 5.12.1 pin; all `resolved` URLs on `registry.npmjs.org`; install-script packages unchanged (esbuild, fsevents). No new dependency or npm script.
+Result: ready to merge after the patch is applied and pushed, `ci` passes, and the owner-run security scan has no unfixed high or medium finding.
