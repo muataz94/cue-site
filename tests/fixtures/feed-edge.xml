@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015"
+      xmlns:media="http://search.yahoo.com/mrss/"
+      xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <yt:videoId>noprompt001</yt:videoId>
+    <title>No prompt sample</title>
+    <published>2026-01-07T00:00:00+00:00</published>
+    <media:group>
+      <media:description>MODEL: Veo 3
+#ugc</media:description>
+      <media:community><media:statistics views="70" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>script00001</yt:videoId>
+    <title>Script text sample</title>
+    <published>2026-01-06T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: &lt;script&gt;alert(1)&lt;/script&gt;
+#product</media:description>
+      <media:community><media:statistics views="60" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>entity00001</yt:videoId>
+    <title>&amp;lt;b&amp;gt;x&amp;lt;/b&amp;gt;</title>
+    <published>2026-01-05T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: Entity sample</media:description>
+      <media:community><media:statistics views="50" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>x&quot; onload=&quot;alert(1)</yt:videoId>
+    <title>Invalid ID sample</title>
+    <published>2026-01-04T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: Invalid ID</media:description>
+      <media:community><media:statistics views="40" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>evilthumb01</yt:videoId>
+    <title>External thumbnail sample</title>
+    <published>2026-01-03T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: Safe URL construction</media:description>
+      <media:thumbnail url="https://evil.example/tracker.jpg" />
+      <media:community><media:statistics views="30" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>arabic00001</yt:videoId>
+    <title>عنوان‮ عربي</title>
+    <published>2026-01-02T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: Arabic title cleanup</media:description>
+      <media:community><media:statistics views="20" /></media:community>
+    </media:group>
+  </entry>
+  <entry>
+    <yt:videoId>nostats0001</yt:videoId>
+    <title>Missing statistics sample</title>
+    <published>2026-01-01T00:00:00+00:00</published>
+    <media:group>
+      <media:description>PROMPT: Missing statistics</media:description>
+    </media:group>
+  </entry>
+</feed>
