@@ -40,7 +40,7 @@ Secrets and accounts
 - Never ask the owner to paste a password, token, PIN or recovery code into the chat.
 
 Untrusted text in the page
-- Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`).
+- Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`). One exception (Task 8): the prompt page's JSON-LD block `<script type="application/ld+json" slot="head" set:html={jsonLd} />`, where `jsonLd` is the escaped output of `videoJsonLd()`; `tests/no-unsafe-html.test.ts` allows exactly that and nothing else.
 - Never build a URL, `href` or `src` from feed text. Build `url` and `thumb` only from a video ID that passed `/^[A-Za-z0-9_-]{11}$/`.
 - Never print raw feed text (titles, descriptions, prompts) to the console or to GitHub Actions logs. Print counts and video IDs only.
 - The ingest fetches only `https://www.youtube.com/feeds/videos.xml?...` built from a channel ID that passed `/^UC[A-Za-z0-9_-]{22}$/`. No other URL.

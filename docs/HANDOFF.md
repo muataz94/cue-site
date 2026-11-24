@@ -11,9 +11,9 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Opus, Task 8 build; Codex out of tok
 | Phase | Task 8 authorised by the owner ("go Task 8") after Task 7 merged |
 | Current task | Task 8: SEO and metadata |
 | Branch | `task-08-seo` (from `main` at `498ab27`) |
-| Step | Step 1 done (AGENTS.md authorises Tasks 1-8; HANDOFF header) |
-| Status | In progress |
-| PR | none yet (Task 7 merged as PR #7, `498ab27`, with the audit fixes) |
+| Step | Steps 0-6 done; Step 7 (patch and PR body) delivered to the owner |
+| Status | Built by Claude (Opus) because Codex is out of tokens; no GitHub write access, so delivered as `task-08.patch` plus `pr-08-body.md`; waiting for the owner to apply, push, open the PR and ask for an audit |
+| PR | not opened yet (owner opens it from the patch); Task 7 merged as PR #7, `498ab27`, with the audit fixes |
 | Last commit on main | `498ab27 feat: prompt and category pages (#7)` |
 | Task prompt | Owner "go Task 8"; Task 8 brief from Claude (Sonnet) to Claude (Opus), not committed |
 
@@ -94,6 +94,13 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Opus, Task 8 build; Codex out of tok
 - [x] Task 7 Step 8 (automated part): with `tests/fixtures/items.sample.json` copied over `data/items.json` the whole suite passed 24 files/380 tests (including `hidden-items` and the non-empty `layout-dist` branches); build `Complete!` with 31 pages (8 prompt pages and 6 category pages per language); one `btn-ember` on every prompt and home page, none on category pages; scans clean; no hidden ID in any dist file or path; three dist mutations (broken `#library` fragment, copy script on a category page, prompt page built for hidden items) failed `layout-dist`/`hidden-items`. Preview served prompt and category pages with 200 and an unknown slug with 404. `git restore data/items.json`; archive has no diff. Browser checks (390/820/1440 px, paste into Notepad, Narrator, keyboard, reduced motion, JavaScript off, network) are still owed by the owner.
 - [x] Task 7 Step 9: reviewed the full diff and never-do list: no unsafe API, no URL from feed text, no new dependency, no test removed or weakened (removed lines are the planned allowlist extension, the dist module reader now also follows same-folder chunk imports, and the facade event fake gained `altKey`), `docs/ref/` untracked.
 - [x] Task 7 Step 11: HANDOFF set to PR-open/waiting-for-audit with the exact next command; no Task 8 work started.
+- [x] Task 8 Step 0: worktree from `origin/main` `498ab27`; `npm ci`; baseline 24 files/385 tests passed; build `Complete!` with 3 pages (all 13 real items hidden).
+- [x] Task 8 Step 1: AGENTS.md now authorises Tasks 1-8; HANDOFF sections 1-4 corrected (Task 7 merged as PR #7).
+- [x] Task 8 Step 2: tests written first and seen failing for the right reason: missing modules (`src/lib/jsonld`, `src/lib/seo`, `src/lib/site-url.mjs`), missing `og.imageAlt` key, no head slot on the prompt page, no `path` prop on `Base`.
+- [x] Task 8 Step 3: `src/lib/site-url.mjs` (`DEFAULT_SITE_URL`, `siteUrl`), `src/lib/seo.ts`, `src/lib/jsonld.ts`, `Base` (required `path`, canonical, hreflang en/ar/x-default, Open Graph, `twitter:card`), the three pages pass `path`, the prompt page adds JSON-LD through the head slot, `astro.config.mjs` (`site`, `@astrojs/sitemap` 3.7.6 with i18n and a root filter), `src/pages/robots.txt.ts`, `public/og-default.png` (1200x630, 13.6 KB), `og.imageAlt` EN/AR, policy-helper exemptions, unsafe-HTML guard exception for the one JSON-LD block.
+- [x] Task 8 Step 4: 28 files/518 tests passed; build `Complete!` (3 pages plus `robots.txt`, `sitemap-index.xml`, `sitemap-0.xml`, `og-default.png`); audit 0 vulnerabilities; built `/en/` and `/ar/` heads checked by hand. Same suite also passed with `SITE_URL=https://cue-site.example.workers.dev/`; `SITE_URL=http://...` fails the build on purpose.
+- [x] Task 8 Step 5: sample data over `data/items.json`: 28 files/518 tests passed; 31 pages (16 prompt, 12 category, 2 home, 1 root); 16 JSON-LD blocks, all parse, none contains `<`; 121 canonical/hreflang links, 0 missing targets; sitemap 30 URLs (root excluded); 0 hidden-ID hits; `git restore data/items.json`, archive has no diff.
+- [x] Task 8 mutation proofs: 16 mutations, all caught after two test fixes (PR body table).
 
 ## 3. Not done yet
 
@@ -109,11 +116,12 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Opus, Task 8 build; Codex out of tok
 - [x] Branch pushed and PR #7 opened; Claude audit done (section 9).
 - [x] Task 7 audit patch applied and pushed; PR #7 squash-merged as `498ab27`.
 - [ ] Task 7 browser checks of task prompt steps 7-8 and the Arabic wording choices in section 9 (owner; not recorded as done).
-- [ ] Task 8 Steps 2-7 (tests first, implementation, verification, sample-data run, final commit, patch and PR body).
+- [x] Task 8 Steps 0-7 (patch `task-08.patch` and PR body `pr-08-body.md` delivered).
+- [ ] Owner: apply the patch, push `task-08-seo`, open the PR with the exact title and the delivered body, ask Claude to audit it, decide the open questions in the PR body, squash-merge.
 
 ## 4. Exact next command
 
-Builder: continue Task 8 at Step 2 (tests first) on `task-08-seo`.
+Owner, in `cue-site` (PowerShell): `git fetch origin`, `git switch main`, `git pull`, `git switch -c task-08-seo`, `git am <path>\task-08.patch`, `npm ci`, `npm test`, `npm run build`, `git push -u origin task-08-seo`, then `gh pr create --title "feat: seo metadata, hreflang, sitemap and video json-ld" --body-file <path>\pr-08-body.md`. Wait for `ci`, ask Claude to audit with AUDIT-PLAYBOOK.md, answer the open questions in the PR body, then "Squash and merge". Do not start Task 9 without a new prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -161,6 +169,16 @@ Builder: continue Task 8 at Step 2 (tests first) on `task-08-seo`.
 | 40 | Task 6 lows | Fix all three: non-scrolling demo `pre`, facade ignores Alt+click, thumbnails `480x360` | 2026-11-25 |
 | 41 | Styles | New `src/styles/prompt.css`; both pages also import `home.css`; no rules moved | 2026-11-25 |
 | 42 | Strings | Reuse prototype Arabic; new Arabic strings are drafts in the PR table | 2026-11-25 |
+| 43 | Authorise Tasks 1-8 in `AGENTS.md`; keep Task 9+ unauthorised | Yes ("go Task 8") | 2026-11-25 |
+| 44 | OG image | Same-origin static `public/og-default.png` (1200x630, charcoal, bone mark and wordmark, ember dot once) for every page; `og:image:alt` from `og.imageAlt`; choice isolated in `ogImagePath(item?)` | 2026-11-25 |
+| 45 | Site URL | `site` from `SITE_URL`, placeholder `https://cue.example` in `DEFAULT_SITE_URL` (`src/lib/site-url.mjs`); Tasks 9/10 set the real URL; the placeholder is never deployed | 2026-11-25 |
+| 46 | robots.txt | Static endpoint `src/pages/robots.txt.ts` (absolute Sitemap line), not `public/robots.txt` | 2026-11-25 |
+| 47 | Dependency | `@astrojs/sitemap` is a plan item, treated as approved; exact pin `3.7.6`, no install script, audit clean | 2026-11-25 |
+| 48 | Sitemap | i18n `en`/`ar` alternates; root redirect filtered out; hidden items have no page | 2026-11-25 |
+| 49 | Head tags | Canonical, hreflang en/ar/x-default (= `/en/`), Open Graph, `twitter:card summary_large_image`, no handle; Base needs a required `path`; titles/descriptions unchanged; no prompt text in meta tags | 2026-11-25 |
+| 50 | JSON-LD | `videoJsonLd(item, pageUrl)` `VideoObject` on prompt pages only, via the head slot with `set:html` (one exact, tested exception to the AGENTS.md section 4 ban); no BreadcrumbList or FAQ | 2026-11-25 |
+| 51 | Policy helper | Only `<script type="application/ld+json">` inline; absolute site URLs allowed only on `link rel=canonical/alternate` and `meta content`; everything else unchanged | 2026-11-25 |
+| 52 | Task 7 metadata scan | Replaced by positive tests (`seo-head`, `seo-dist`, `layout-source`) | 2026-11-25 |
 
 ## 6. [verify] items and results
 
@@ -236,6 +254,15 @@ Builder: continue Task 8 at Step 2 (tests first) on `task-08-seo`.
 | Task 7 sample-data full suite | sample fixture copied over `data/items.json`; `npm test`; `npm run build` | 24 files/380 tests passed; 31 pages; archive restored with no diff | 2026-11-25 |
 | Task 7 Narrator reads the copy status | not checked (no browser or screen reader in the build session) | open: owner manual check | 2026-11-25 |
 | Task 7 Arabic strings from `site.html` | `docs/ref/site.html` was not available to the build session; checked against `cue-prototype-v6.html` only | `prompt.copy`, `prompt.copied`, `prompt.related`, `prompt.watch`, `prompt.label` found in v6; `prompt.model`, `prompt.views`, `prompt.note`, `prompt.copyFailed` marked P in the task prompt but not found in v6, so treat them as drafts for review | 2026-11-25 |
+| `@astrojs/sitemap` version for Astro 7.4.13 | `npm view @astrojs/sitemap version peerDependencies` | 3.7.6 (latest), no peer range declared, deps `sitemap` ^10 and `zod` ^4 (zod already present); publisher withastro (maintainers fredkschott, matthewp); build and sitemap output work | 2026-11-25 |
+| New packages and install scripts | lockfile diff; `hasInstallScript` | Added `@astrojs/sitemap` 3.7.6, `sitemap` 10.0.0, `@types/sax`, `@types/node`, `undici-types`; all `https://registry.npmjs.org/`; no `hasInstallScript` (only pre-existing `esbuild`, `fsevents`); `sitemap` has a `prepare` script, which npm does not run for registry installs | 2026-11-25 |
+| Task 8 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-25 |
+| Sitemap lists the root without a filter | build without `filter` | Yes: `/` was listed with a duplicate `en` alternate; the filter removes it | 2026-11-25 |
+| Root redirect canonical | built `dist/index.html` | With `site` set Astro now emits an absolute canonical `https://<site>/en/`; no OG, hreflang or JSON-LD added | 2026-11-25 |
+| Bundler and U+2028 in a regex literal | build | A raw U+2028/U+2029 in source breaks the Vite transform; source keeps `\u` escapes (AGENTS.md section 5 item 8) | 2026-11-25 |
+| Task 8 real-data suite and build | `npm test`; `npm run build` | 28 files/518 tests; `Complete!`, 3 pages | 2026-11-25 |
+| Task 8 sample-data suite and build | sample fixture over `data/items.json` | 28 files/518 tests; 31 pages; JSON-LD 16/16 parse, 0 with `<`; 0 missing hreflang targets; sitemap 30 URLs; archive restored | 2026-11-25 |
+| Rich results / Lighthouse SEO | not checked (nothing deployed; needs a visible prompt) | open: Task 11 | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
@@ -263,14 +290,21 @@ Builder: continue Task 8 at Step 2 (tests first) on `task-08-seo`.
 - Task 7 audit low (open): the demo-picker buttons show "1", "2", "3" but their accessible name is the title only (WCAG 2.5.3 label in name; unchanged from Task 6). Owner/design choice: add the number to the name, for example "1: <title>".
 - Task 7 audit low (open): the facade thumbnail on the prompt page is `loading="lazy"` although it is above the fold at 900 px and wider (likely LCP image). Check in the Task 11 Lighthouse run; `loading="eager"` on prompt pages only if it matters.
 - Task 7 audit note: two copy-script mutations are equivalent and stay uncaught on purpose: removing one of the two `clearTimer()` calls (the other still clears, and a stale click returns early), and stripping `\r` from the copied text (the HTML parser already turns CR LF into LF in `pre.textContent`, and the parser stores prompts joined with `\n`).
-- Task 8: prompt and category pages pass a basic `title`/`description` to `Base`; replace them there. Add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through the head slot (slot test in `prompt-render`); both languages always build the same slugs and categories, so every `hreflang` pair exists. `videoJsonLd(item, pageUrl)` goes on prompt pages only, through the head slot; its `description` is the prompt. The Task 7 "no canonical/og/ld+json" scan is Task 7 only (it already hits the Task 5 root redirect); Task 8 replaces it with positive tests. OG image: the HANDOFF rule says same-origin, but a prompt page's natural image is the `i.ytimg.com` thumbnail; ask the owner. With decision 32 no empty category page exists, so the sitemap needs no filter. BreadcrumbList JSON-LD only if the owner asks.
+- Done in Task 8 (kept for history): prompt and category pages pass a basic `title`/`description` to `Base`; replace them there. Add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through the head slot (slot test in `prompt-render`); both languages always build the same slugs and categories, so every `hreflang` pair exists. `videoJsonLd(item, pageUrl)` goes on prompt pages only, through the head slot; its `description` is the prompt. The Task 7 "no canonical/og/ld+json" scan is Task 7 only (it already hits the Task 5 root redirect); Task 8 replaces it with positive tests. OG image: the HANDOFF rule says same-origin, but a prompt page's natural image is the `i.ytimg.com` thumbnail; ask the owner. With decision 32 no empty category page exists, so the sitemap needs no filter. BreadcrumbList JSON-LD only if the owner asks.
 - Task 9: CI's `npm test` builds the site and checks paths against real data, so the first visible prompt adds two prompt pages (and up to two category pages) without breaking CI. Running the suite against the sample fixture in CI would need a test-only data override, which the workflow guard must cover; owner decision. Watch build time against the 30 s/60 s test timeouts as items grow (sample build: 31 pages in under 1 s).
 - Task 10: a prompt that becomes hidden (video deleted, prompt removed) loses its URL. Add a bilingual `404.astro` and Cloudflare `not_found_handling` [verify]; check that Workers static assets match paths case-sensitively, since slugs keep the ID's case.
 - Task 11: Lighthouse on "one prompt page" needs at least one visible prompt; include the copy check on a phone (iOS Safari) and the paste comparison.
 - Task 12: `script-src 'self'` covers the external copy and facade modules; no inline code was added. `Permissions-Policy` must allow `clipboard-write=(self)` [verify browser support] and the iframe features from Task 6; CSP needs nothing new for the clipboard.
 - Later: Library chips could link to the category pages as their no-JavaScript fallback.
-- Task 8: home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
+- Done in Task 8 (kept for history): home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
 - Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
+- Task 8 deviation (owner to confirm): AGENTS.md section 4 bans `set:html` everywhere; the prompt page uses it once for the JSON-LD block, as the Task 8 brief directs. AGENTS.md section 4 now names that single exception; `tests/no-unsafe-html.test.ts` and `tests/layout-source.test.ts` allow only that exact element, bound once to `videoJsonLd(item, ...)`, in that one file.
+- Task 8: `og:title` replaces `<` and `>` in feed titles with U+2039/U+203A (`metaText`), because Astro does not escape `<` in attributes; `<title>` and JSON-LD keep the exact title.
+- Task 8: to use a prompt's `i.ytimg.com` thumbnail as its share image, change `ogImagePath()` and `OG_IMAGE` in `src/lib/seo.ts` only (the prompt page already passes the item); CSP `img-src` already allows `i.ytimg.com`, but crawlers fetch it, not browsers.
+- Task 9: CI builds with the placeholder unless `SITE_URL` is set; tests read the same variable, so CI may leave it unset. Add a guard that the deploy build (Task 10) never uses `https://cue.example`.
+- Task 10: set the Cloudflare build variable `SITE_URL` to the real https origin (no path) before the first deploy; the placeholder must never be served or indexed. Check that `/robots.txt`, `/sitemap-index.xml` and `/sitemap-0.xml` are served as static assets with the right content types and are not blocked by `_headers` or `not_found_handling`.
+- Task 11: run Lighthouse SEO and the Rich Results Test on one prompt page (needs a visible prompt); check the share preview (OG image, title) in one messenger.
+- Task 12: CSP needs no change for the JSON-LD block (`application/ld+json` is a data block, not executed, so `script-src 'self'` stays); keep `_headers` from blocking `/robots.txt` and `/sitemap-*.xml`.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
 - Closed in the Task 5 audit: header and footer logo links now have a 44 px minimum height (test in `tests/tokens.test.ts`).
 - Closed in the Task 5 audit: Arabic copy now writes `Cue` and `Cue Clips` in Latin script, matching the wordmark, `brand.name` and the prototype v6 string for `Follow Cue Clips`. A test bans the transliteration. If the owner prefers the transliteration, revert the audit commits for this item (test and copy) together.
