@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 13:54 (UTC+3) by Codex
+Last updated: 2026-11-24 14:25 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-24 13:54 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 7: waiting for owner archive-commit decision |
-| Status | verification green; owner decision required |
+| Step | Step 7: owner approved filled archive; final verification in progress |
+| Status | in progress |
 | PR | none |
 | Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
@@ -51,15 +51,19 @@ Last updated: 2026-11-24 13:54 (UTC+3) by Codex
 - [x] Step 6: live uploads and Shorts feeds independently rechecked at 13 validated IDs each with identical sets and zero unique IDs on either side.
 - [x] Step 6: sampled IDs `mQK7ZMZd8vw`, `MHzZEPYSvZU`, and `HsPsZrTG8-U`; all three canonical URLs resolved through YouTube oEmbed with HTTP 200 and author `Cue Clips`.
 - [x] Step 6 finding: both live feeds currently contain 13 description elements but zero `PROMPT:` markers, so all 13 ingested records are correctly hidden with empty prompts under the agreed rules.
+- [x] Step 7: owner approved committing the filled public archive. Added a shared immutable visibility filter and a guard suite that validates all 13 normalized records, proves all are filtered, builds the site, and proves no hidden video ID appears anywhere in `dist`.
 
 ## 3. Not done yet
 
-- [ ] Step 7: owner decides whether the filled public `data/items.json` is committed (default/recommendation: yes).
 - [ ] Step 8: final commit, push, open PR, update handoff, and stop for audit.
 
 ## 4. Exact next command
 
-Wait for the owner's answer on whether to commit the filled `data/items.json`; no command should run first.
+```powershell
+npm test
+```
+
+Expected: the full suite, including the hidden-item build guard, passes before final build/audit verification.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -72,7 +76,7 @@ Wait for the owner's answer on whether to commit the filled `data/items.json`; n
 | 5 | `#product` only, or also `#productshot` as alias | Accept both `#product` and `#productshot` | 2026-11-23 |
 | 6 | View-count commits: (a) hourly, (b) views-only changes once a day | Option (b), daily; commit view-only changes at UTC hour 0 | 2026-11-23 |
 | 7 | Use the Shorts-only feed (asked in Task 3) | Yes; feed works and contains the same 13 channel video IDs as uploads (checked by Codex; only the uploads feed is a fixture) | 2026-11-24 |
-| 8 | Commit filled `data/items.json` in the Task 4 PR | Not asked yet | |
+| 8 | Commit filled `data/items.json` in the Task 4 PR | Yes, approved by owner | 2026-11-24 |
 
 ## 6. [verify] items and results
 
@@ -91,6 +95,8 @@ Wait for the owner's answer on whether to commit the filled `data/items.json`; n
 | Task 4 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-24 |
 | Real ingest idempotency | `npm run ingest` twice | First run wrote 13 items; second reported no changes; only `data/items.json` changed | 2026-11-24 |
 | Three real video URLs | YouTube oEmbed for three validated IDs | HTTP 200 and author `Cue Clips` for all three | 2026-11-24 |
+| Hidden archive exclusion | `npx vitest run tests/hidden-items.test.ts` | 3 tests passed; 13 normalized items all hidden; visibility filter returns none; no hidden ID appears in any generated `dist` file | 2026-11-24 |
+| Task 4 final suite and build | `npm test`; `npm run build`; output check | 8 files/112 tests passed; build complete; `dist/index.html` exists | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
