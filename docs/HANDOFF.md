@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 14:25 (UTC+3) by Codex
+Last updated: 2026-11-24 14:28 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 14:25 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 7: owner approved filled archive; final verification in progress |
-| Status | in progress |
-| PR | none |
-| Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
+| Step | Step 8: PR open, waiting for Claude audit |
+| Status | PR open, waiting for audit |
+| PR | #4: `feat: add youtube ingest script` |
+| Last commit on branch | `5ba45be feat: add youtube ingest script` (handoff commit follows) |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -52,18 +52,21 @@ Last updated: 2026-11-24 14:25 (UTC+3) by Codex
 - [x] Step 6: sampled IDs `mQK7ZMZd8vw`, `MHzZEPYSvZU`, and `HsPsZrTG8-U`; all three canonical URLs resolved through YouTube oEmbed with HTTP 200 and author `Cue Clips`.
 - [x] Step 6 finding: both live feeds currently contain 13 description elements but zero `PROMPT:` markers, so all 13 ingested records are correctly hidden with empty prompts under the agreed rules.
 - [x] Step 7: owner approved committing the filled public archive. Added a shared immutable visibility filter and a guard suite that validates all 13 normalized records, proves all are filtered, builds the site, and proves no hidden video ID appears anywhere in `dist`.
+- [x] Step 8: committed the filled archive and guard, pushed `task-04-ingest`, and opened PR #4 with the exact required title and completed verification body.
 
 ## 3. Not done yet
 
-- [ ] Step 8: final commit, push, open PR, update handoff, and stop for audit.
+- [ ] Claude audits PR #4 and includes the owner-run security scan step in `AUDIT-PLAYBOOK.md`; owner squash-merges and replies `AUDIT DONE`.
 
 ## 4. Exact next command
 
+After the owner replies `AUDIT DONE`:
+
 ```powershell
-npm test
+gh pr view 4 --json state,mergedAt
 ```
 
-Expected: the full suite, including the hidden-item build guard, passes before final build/audit verification.
+If merged, switch to `main`, pull, read this handoff and the audit log, then report Phase A completion. Do not start Task 5 without a new owner prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
