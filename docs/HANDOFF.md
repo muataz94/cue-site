@@ -11,7 +11,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 | Phase | Task 7 authorized after Task 6 completion |
 | Current task | Task 7: Prompt and category pages |
 | Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
-| Step | Step 0: setup and owner decisions |
+| Step | Step 1: route builders and paths |
 | Status | In progress |
 | PR | not opened yet |
 | Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
@@ -84,6 +84,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 - [x] Task 6 Step 11: updated HANDOFF to PR-open/waiting-for-audit status with the exact next command; no Task 7 work started.
 - [x] Task 6 audit: four audit commits applied; PR #6 squash-merged as `d68a957` with the audit fixes.
 - [x] Task 7 Step 0: `main` at `d68a957`, PR #6 merged, Node v22.23.5; created `task-07-prompt-pages`; owner answered all twelve questions with the defaults (section 5, decisions 31-42); AGENTS.md now authorises Tasks 1-7.
+- [x] Task 7 Step 1: `tests/routes.test.ts` failed first on the missing `src/lib/routes` module; added `routes.ts` (`presentCategories`, `relatedItems`, `promptRoutes` with the case-insensitive slug guard, `categoryRoutes`) and `categoryPath`/`libraryPath`; slug same-title case added (passes already, `slugFor` is from Task 6); full suite 22 files/304 tests and build passed.
 
 ## 3. Not done yet
 
