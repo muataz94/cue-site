@@ -32,8 +32,8 @@ const demos = filterAndSort(demo, { category: 'all', sort: 'latest' }).slice(0, 
       {demos.length > 1 && (
         <div class="demo-picker" hidden role="group" aria-label={t(lang, 'demo.pick')}>
           {demos.map((item, index) => (
-            <button type="button" data-demo-index={index} aria-pressed={index === 0 ? 'true' : 'false'} aria-label={item.title}>
-              {index + 1}
+            <button type="button" data-demo-index={index} aria-pressed={index === 0 ? 'true' : 'false'}>
+              <span aria-hidden="true">{index + 1}</span><span class="sr-only" dir="auto">{item.title}</span>
             </button>
           ))}
         </div>
