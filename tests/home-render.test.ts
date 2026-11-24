@@ -143,6 +143,25 @@ describe.each(['en', 'ar'] as const)('home components in %s', (lang: Lang) => {
     }
   });
 
+  it('names each picker button by its title as escaped text, never inside an attribute', async () => {
+    const demoItems = [items[0], items[1], items[2]];
+    expect(demoItems.some((item) => item.title.includes('<script>'))).toBe(true);
+    const html = await render(Hero, { lang, demo: demoItems });
+    // Astro does not escape < inside attributes, so user text must never reach one.
+    expect(html).not.toMatch(/="[^"]*</u);
+    const buttons = [...html.matchAll(/<button\b[^>]*data-demo-index="(\d)"[^>]*>([\s\S]*?)<\/button>/gu)];
+    expect(buttons).toHaveLength(3);
+    const shown = filterAndSort(demoItems, { category: 'all', sort: 'latest' });
+    for (const [tag, index, body] of buttons) {
+      expect(tag).not.toMatch(/\saria-label=/u);
+      expect(body).toContain(`<span aria-hidden="true">${Number(index) + 1}</span>`);
+      const name = body.match(/<span class="sr-only" dir="auto">([^<]*)<\/span>/u)?.[1] ?? '';
+      const decoded = name.replace(/&#(\d+);/gu, (_m, code: string) => String.fromCodePoint(Number(code)))
+        .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+      expect(decoded).toBe(shown[Number(index)].title);
+    }
+  });
+
   it('keeps the hero CTA but omits an empty demo and a one-item picker', async () => {
     const empty = await render(Hero, { lang, demo: [] });
     const one = await render(Hero, { lang, demo: [items[0]] });

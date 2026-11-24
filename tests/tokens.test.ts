@@ -252,3 +252,33 @@ describe('favicon', () => {
     expect(svg).not.toMatch(/<style\b|\sstyle=/i);
   });
 });
+
+describe('prompt page styles', () => {
+  it('clips the hero demo prompt instead of scrolling it inside aria-hidden', () => {
+    const css = readFileSync(join(stylesDirectory, 'home.css'), 'utf8');
+    expect(css).toMatch(/(?:^|\})\s*\.demo-prompt pre\s*\{[^}]*overflow:\s*hidden/u);
+  });
+
+  it('shows the full prompt on the prompt page without an inner scroller', () => {
+    const css = readFileSync(join(stylesDirectory, 'prompt.css'), 'utf8');
+    const body = ruleBody(css, '.prompt-full');
+    expect(body).toMatch(/max-block-size:\s*none/u);
+    expect(body).toMatch(/overflow:\s*visible/u);
+    expect(body).toMatch(/white-space:\s*pre-wrap/u);
+    expect(body).toMatch(/overflow-wrap:\s*anywhere/u);
+  });
+
+  it('gives prompt and category page controls at least 44 px targets', () => {
+    const css = readFileSync(join(stylesDirectory, 'prompt.css'), 'utf8');
+    for (const selector of ['.breadcrumbs a', '.prompt-facts a', '.category-nav a']) {
+      expect(ruleBody(css, selector), selector).toMatch(/min-block-size:\s*44px/u);
+    }
+  });
+
+  it('animates the copied tick only through opacity and only when motion is allowed', () => {
+    const css = readFileSync(join(stylesDirectory, 'prompt.css'), 'utf8');
+    const outside = css.replace(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[\s\S]*?\}\s*\}/gu, '');
+    expect(outside).not.toMatch(/\b(?:transition|animation)\s*:/u);
+    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*\.copy-icons svg\s*\{\s*transition:\s*opacity var\(--m-200\) var\(--ease-out\);/u);
+  });
+});

@@ -9,6 +9,7 @@ describe('shared HTML media and link policy', () => {
     '<script type="module" src="/_astro/x.js"></script>',
     '<a href="https://www.youtube.com/watch?v=sample00001">x</a>',
     '<a href="/en/p/x-sample00001/">x</a>',
+    '<a href="/ar/c/ugc/">x</a>',
   ])('accepts %s', (html) => {
     expect(() => expectHtmlPolicy(html)).not.toThrow();
   });
@@ -25,6 +26,10 @@ describe('shared HTML media and link policy', () => {
     '<video></video>',
     '<img srcset="/x.png 2x" src="/x.png" alt="">',
     '<a href="javascript:alert(1)">x</a>',
+    '<a href="//www.youtube.com/watch?v=sample00001">x</a>',
+    '<a href="https://www.youtube.com/watch?v=sample00001&list=x">x</a>',
+    '<iframe src="//www.youtube-nocookie.com/embed/sample00001?autoplay=1"></iframe>',
+    '<img src="//i.ytimg.com/vi/sample00001/hqdefault.jpg" alt="">',
   ])('rejects %s', (html) => {
     expect(() => expectHtmlPolicy(html)).toThrow();
   });

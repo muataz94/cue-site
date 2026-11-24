@@ -1,0 +1,30 @@
+---
+import Base from '../../../layouts/Base.astro';
+import CategoryView from '../../../components/CategoryView.astro';
+import itemsData from '../../../../data/items.json';
+import { isLang, t } from '../../../i18n';
+import { categoryRoutes } from '../../../lib/routes';
+import type { Category, Item } from '../../../lib/types';
+import { visibleItems } from '../../../lib/visible-items';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+
+export function getStaticPaths() {
+  return categoryRoutes(visibleItems(itemsData as Item[]));
+}
+
+interface Props {
+  category: Category;
+  items: Item[];
+  categories: Category[];
+}
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { category, items, categories } = Astro.props;
+---
+
+<Base lang={lang} title={`${t(lang, `category.${category}`)} | ${t(lang, 'brand.name')}`} description={t(lang, 'categoryPage.description')}>
+  <CategoryView lang={lang} category={category} items={items} categories={categories} />
+</Base>

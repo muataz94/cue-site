@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PromptView from '../../../components/PromptView.astro';
+import itemsData from '../../../../data/items.json';
+import { isLang, t } from '../../../i18n';
+import { promptRoutes } from '../../../lib/routes';
+import type { Item } from '../../../lib/types';
+import { visibleItems } from '../../../lib/visible-items';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+
+export function getStaticPaths() {
+  return promptRoutes(visibleItems(itemsData as Item[]));
+}
+
+interface Props {
+  item: Item;
+  related: Item[];
+}
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { item, related } = Astro.props;
+---
+
+<Base lang={lang} title={`${item.title} | ${t(lang, 'brand.name')}`} description={t(lang, 'prompt.description')}>
+  <PromptView lang={lang} item={item} related={related} />
+</Base>
+
+<script>
+  import '../../../scripts/copy-prompt';
+</script>
+<script>
+  import '../../../scripts/video-facade';
+</script>

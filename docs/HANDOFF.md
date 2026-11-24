@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
+Last updated: 2026-11-25 (UTC+3) by Claude (PR #7 audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 6 authorized after Task 5 completion |
-| Current task | Task 6: Home page and library |
-| Branch | `task-06-home-library` |
-| Step | Step 11: PR open and handoff complete |
-| Status | PR open, waiting for audit |
-| PR | #6: `https://github.com/muataz94/cue-site/pull/6` |
-| Last commit on branch | `c65d4ee feat: home page with hero demo and filterable library` |
-| Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
+| Phase | Task 7 authorized after Task 6 completion |
+| Current task | Task 7: Prompt and category pages |
+| Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
+| Step | Step 11 done; PR #7 audited, audit fixes delivered as `task-07-audit.patch` |
+| Status | PR #7 open; audit done, waiting for the owner to apply and push the audit patch, run the browser checks and merge |
+| PR | #7 `feat: prompt and category pages` (head `cdafadb`, `ci` pass); audit patch `task-07-audit.patch` (4 commits on top of `cdafadb`) |
+| Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
+| Task prompt | `# Prompt 05 (Codex): Cue Task 7 = prompt and category pages` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -82,6 +82,18 @@ Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 - [x] Task 6 Step 9: reviewed the complete source/test diff and never-do list; hardened archive-import and built-JS URL guards, removed stale CSS, found no secrets/unsafe APIs/test weakening/protected-path or dependency changes; final suite passed 20 files/251 tests, build ended `Complete!`, audit found 0 vulnerabilities and final dist scans were clean.
 - [x] Task 6 Step 10: committed the final feature, pushed `task-06-home-library`, and opened PR #6 with the exact title and completed review body.
 - [x] Task 6 Step 11: updated HANDOFF to PR-open/waiting-for-audit status with the exact next command; no Task 7 work started.
+- [x] Task 6 audit: four audit commits applied; PR #6 squash-merged as `d68a957` with the audit fixes.
+- [x] Task 7 Step 0: `main` at `d68a957`, PR #6 merged, Node v22.23.5; created `task-07-prompt-pages`; owner answered all twelve questions with the defaults (section 5, decisions 31-42); AGENTS.md now authorises Tasks 1-7.
+- [x] Task 7 Step 1: `tests/routes.test.ts` failed first on the missing `src/lib/routes` module; added `routes.ts` (`presentCategories`, `relatedItems`, `promptRoutes` with the case-insensitive slug guard, `categoryRoutes`) and `categoryPath`/`libraryPath`; slug same-title case added (passes already, `slugFor` is from Task 6); full suite 22 files/304 tests and build passed.
+- [x] Task 7 Step 2: extended the i18n key contract (14 keys), saw the missing-key failure, added English copy and Arabic (prototype where available, drafts otherwise) as `\uXXXX`; i18n suite 13 tests passed.
+- [x] Task 7 Step 3: `tests/prompt-render.test.ts` failed first on the missing `CategoryView.astro`; added `Breadcrumbs`, `PromptView`, `CategoryView`, `prompt.css` and both pages. The render test found that Astro leaves `<` unescaped inside attribute values, so the facade's `aria-label` carried `<script>` from a hostile title (inert, but it trips every inline-script scan on sample data); the title moved into the facade's `sr-only` text (same accessible name) and a test bans `<` inside any rendered attribute. Shared Vite chunk for `video-facade` made the dist module test follow same-folder imports; archive-import allowlist extended to the two new pages. Full suite 23 files/349 tests passed; build `Complete!` with 3 pages and no `dist/en/p`.
+- [x] Task 7 Step 4: `tests/copy-prompt.test.ts` failed first on the missing module and the new facade `altKey` case failed on `preventDefault`; added `src/scripts/copy-prompt.ts` (exact `textContent`, success state for 2000 ms with one timer even for overlapping clicks, failure text plus `selectAllChildren`, never throws, no `execCommand`) and the `altKey` ignore; wired the script into the prompt page. Full suite 24 files/362 tests passed; build `Complete!`.
+- [x] Task 7 Step 5: new `tokens` (demo `pre` clipped) and `layout-source` (480x360 thumbnails) checks failed first, then the three Task 6 lows were fixed; extended `html-policy` (1 accepted, 4 rejected cases), `layout-source` (copy button hidden, `[hidden]` rule, no `user-select: none`, no head slot), `tokens` (full prompt without scroller, 44 px targets, opacity-only tick inside no-preference) and `layout-dist` (prompt/category folders equal real data, no hidden ID in any dist path, every same-origin link and fragment resolves, per-page ember/pre/language link/module checks with plain loops). All seven prompt-listed mutations failed the named tests and were reverted (PR body). Full suite 24 files/380 tests passed.
+- [x] Task 7 Step 6: real data: full suite 24 files/380 tests passed; `hidden-items.test.ts`, fixture, `data/`, `package.json`, lockfile, `slug.ts`, `visible-items.ts`, `library.ts`, `Base.astro`, `scripts/` and `.github/` unchanged against `main`; build `Complete!` with 3 pages; audit 0 vulnerabilities; inline/media and banned-copy scans empty; the canonical/robots scan hits only the pre-existing Task 5 root redirect `dist/index.html`; `dist/{en,ar}/{p,c}` absent; non-ASCII only in the four fonts and the two feed fixtures.
+- [x] Task 7 Step 7 (automated part): `astro preview` on real data served `/en/` and `/ar/` with 200 and `/en/p/x/`, `/en/c/ugc/`, `/ar/c/ugc/` with 404. Browser checks (layout, network tab) not run: the build agent had no browser.
+- [x] Task 7 Step 8 (automated part): with `tests/fixtures/items.sample.json` copied over `data/items.json` the whole suite passed 24 files/380 tests (including `hidden-items` and the non-empty `layout-dist` branches); build `Complete!` with 31 pages (8 prompt pages and 6 category pages per language); one `btn-ember` on every prompt and home page, none on category pages; scans clean; no hidden ID in any dist file or path; three dist mutations (broken `#library` fragment, copy script on a category page, prompt page built for hidden items) failed `layout-dist`/`hidden-items`. Preview served prompt and category pages with 200 and an unknown slug with 404. `git restore data/items.json`; archive has no diff. Browser checks (390/820/1440 px, paste into Notepad, Narrator, keyboard, reduced motion, JavaScript off, network) are still owed by the owner.
+- [x] Task 7 Step 9: reviewed the full diff and never-do list: no unsafe API, no URL from feed text, no new dependency, no test removed or weakened (removed lines are the planned allowlist extension, the dist module reader now also follows same-folder chunk imports, and the facade event fake gained `altKey`), `docs/ref/` untracked.
+- [x] Task 7 Step 11: HANDOFF set to PR-open/waiting-for-audit with the exact next command; no Task 8 work started.
 
 ## 3. Not done yet
 
@@ -92,11 +104,14 @@ Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
 - [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
-- [ ] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge.
+- [x] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge (`d68a957`).
+- [x] Task 7 Steps 0-9 and the handoff (commits on `task-07-prompt-pages`).
+- [x] Branch pushed and PR #7 opened; Claude audit done (section 9).
+- [ ] Apply and push the audit patch (owner), browser checks of task prompt steps 7-8 (owner), Arabic wording choices (owner, section 9), squash-merge.
 
 ## 4. Exact next command
 
-After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if merged, switch to `main`, pull, read HANDOFF and report Task 6 complete. Do not start Task 7.
+Owner, in `cue-site`: `git fetch origin`, `git switch task-07-prompt-pages`, `git pull`, `git am <path>\task-07-audit.patch`, `npm ci`, `npm test`, `npm run build`, `git push`. Wait for `ci` to pass on PR #7, run the browser checks of task prompt steps 7-8, decide the Arabic wording suggestions in section 9, then "Squash and merge" on github.com and tell Codex AUDIT DONE. After the merge: `gh pr view 7 --json state,mergedAt`; if merged, `git switch main`, `git pull`, read HANDOFF, report Task 7 complete. Do not start Task 8.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -132,6 +147,18 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 | 28 | `filterAndSort` | Keep the exact signature and deterministic latest/views tie rules | 2026-11-24 |
 | 29 | Component tests | Astro Container API plus `getViteConfig`, no package; retain serialized test files | 2026-11-24 |
 | 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to “Follow on YouTube” | 2026-11-24 |
+| 31 | Authorise Tasks 1-7 in `AGENTS.md`; keep Task 8+ unauthorized | Yes, default | 2026-11-25 |
+| 32 | Category pages | (a) build `/<lang>/c/<category>/` only for categories with at least one visible item; no `noindex` | 2026-11-25 |
+| 33 | Copy fallback | (a) select the prompt text and show the failure message; no `document.execCommand` | 2026-11-25 |
+| 34 | Copy feedback | `data-state="copied"`, polite status line (2000 ms success, failure kept until next click); button `hidden` in HTML and revealed by the script; the page's one ember action | 2026-11-25 |
+| 35 | Prompt page content | Breadcrumb, title, facts (model only when set, category link, views), prompt box with copy in the head and full `pre`, facade, quiet same-tab watch link, related | 2026-11-25 |
+| 36 | Related items | Up to 4 visible items of the same category, latest first; omitted when none | 2026-11-25 |
+| 37 | Navigation | Breadcrumb Library > category > title; no separate back link | 2026-11-25 |
+| 38 | Category page content | Breadcrumb, `h1`, intro, category `nav`, card grid; no script, sort or ember | 2026-11-25 |
+| 39 | Titles and descriptions | `${title} | Cue` with `prompt.description`; `${label} | Cue` with `categoryPage.description`; no canonical/OG/hreflang/JSON-LD in Task 7 | 2026-11-25 |
+| 40 | Task 6 lows | Fix all three: non-scrolling demo `pre`, facade ignores Alt+click, thumbnails `480x360` | 2026-11-25 |
+| 41 | Styles | New `src/styles/prompt.css`; both pages also import `home.css`; no rules moved | 2026-11-25 |
+| 42 | Strings | Reuse prototype Arabic; new Arabic strings are drafts in the PR table | 2026-11-25 |
 
 ## 6. [verify] items and results
 
@@ -203,6 +230,10 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 | Task 6 final automated verification | `npm test`; `npm run build`; `npm audit --audit-level=high`; exact dist scans | 20 files/251 tests passed; build `Complete!` with 3 pages; 0 vulnerabilities; no inline/media/banned-copy hits; ember count 2; root exists | 2026-11-24 |
 | Task 6 final invariants | protected-path diffs, forbidden API scan, lockfile/data checks and full diff review | hidden-item test, archive, parsers, ingest, workflows, dependencies and lockfile unchanged; no forbidden API; no scratch residue; only known audit artifacts untracked | 2026-11-24 |
 | Task 6 PR | `git push -u origin task-06-home-library`; `gh pr create` | PR #6 opened with exact title and completed body | 2026-11-24 |
+| Task 7 Container `slots` option | `prompt-render` Base head slot test | Works: `renderToString(Base, { slots: { head } })` places the string inside `<head>` | 2026-11-25 |
+| Task 7 sample-data full suite | sample fixture copied over `data/items.json`; `npm test`; `npm run build` | 24 files/380 tests passed; 31 pages; archive restored with no diff | 2026-11-25 |
+| Task 7 Narrator reads the copy status | not checked (no browser or screen reader in the build session) | open: owner manual check | 2026-11-25 |
+| Task 7 Arabic strings from `site.html` | `docs/ref/site.html` was not available to the build session; checked against `cue-prototype-v6.html` only | `prompt.copy`, `prompt.copied`, `prompt.related`, `prompt.watch`, `prompt.label` found in v6; `prompt.model`, `prompt.views`, `prompt.note`, `prompt.copyFailed` marked P in the task prompt but not found in v6, so treat them as drafts for review | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
@@ -224,7 +255,18 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 - Task 5 approved interface note: `t(lang, key)` narrows `key` from `string` to `TranslationKey`; missing or inherited keys still throw at runtime.
 - Task 6 completed: home uses `Base`, `t()`, tokens and `.wrap`; `id="library"`; only the localized page imports the archive and calls `visibleItems()`; the hero owns the only ember action; mixed-language titles use `dir="auto"`.
-- Task 7: `slugFor` and `promptPath` exist and are tested. Build `/<lang>/p/<slug>/` for every visible item and `/<lang>/c/<category>/`; add a dist test that every `/p/` and `/c/` link resolves. `PromptView` reuses `VideoFacade` and `html-policy`; its copy button becomes that page's one `.btn-ember`. Prompt text stays `.u-ltr`, `--f-mono`, `{text}` only. Extend the archive-import allowlist only to the new localized page files, each calling `visibleItems()`.
+- Task 7 done (pending audit): `/<lang>/p/<slug>/` for every visible item and `/<lang>/c/<category>/` for every category with a visible item; `promptRoutes`/`categoryRoutes` in `src/lib/routes.ts`; three archive importers, each through `visibleItems()`; the copy button is the prompt page's one `.btn-ember`.
+- Task 7 finding (fixed): Astro escapes `&` and `"` in attribute values but not `<`, so `VideoFacade`'s `aria-label` carried a hostile title's `<script>` text (inert inside a quoted attribute, but it trips every inline-script scan). The title now sits in the facade's `sr-only` text (same accessible name); `prompt-render` bans `<` inside any rendered attribute.
+- Closed in the Task 7 audit: `Hero.astro` demo-picker buttons used `aria-label={item.title}` (raw `<` in an attribute; a markup title among the three newest would have failed the dist inline-script scan and CI). The title is now an `sr-only` span and the visible number is `aria-hidden` (same accessible name); `home-render` bans `<` inside any Hero attribute.
+- Task 7 audit low (open): the demo-picker buttons show "1", "2", "3" but their accessible name is the title only (WCAG 2.5.3 label in name; unchanged from Task 6). Owner/design choice: add the number to the name, for example "1: <title>".
+- Task 7 audit low (open): the facade thumbnail on the prompt page is `loading="lazy"` although it is above the fold at 900 px and wider (likely LCP image). Check in the Task 11 Lighthouse run; `loading="eager"` on prompt pages only if it matters.
+- Task 7 audit note: two copy-script mutations are equivalent and stay uncaught on purpose: removing one of the two `clearTimer()` calls (the other still clears, and a stale click returns early), and stripping `\r` from the copied text (the HTML parser already turns CR LF into LF in `pre.textContent`, and the parser stores prompts joined with `\n`).
+- Task 8: prompt and category pages pass a basic `title`/`description` to `Base`; replace them there. Add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through the head slot (slot test in `prompt-render`); both languages always build the same slugs and categories, so every `hreflang` pair exists. `videoJsonLd(item, pageUrl)` goes on prompt pages only, through the head slot; its `description` is the prompt. The Task 7 "no canonical/og/ld+json" scan is Task 7 only (it already hits the Task 5 root redirect); Task 8 replaces it with positive tests. OG image: the HANDOFF rule says same-origin, but a prompt page's natural image is the `i.ytimg.com` thumbnail; ask the owner. With decision 32 no empty category page exists, so the sitemap needs no filter. BreadcrumbList JSON-LD only if the owner asks.
+- Task 9: CI's `npm test` builds the site and checks paths against real data, so the first visible prompt adds two prompt pages (and up to two category pages) without breaking CI. Running the suite against the sample fixture in CI would need a test-only data override, which the workflow guard must cover; owner decision. Watch build time against the 30 s/60 s test timeouts as items grow (sample build: 31 pages in under 1 s).
+- Task 10: a prompt that becomes hidden (video deleted, prompt removed) loses its URL. Add a bilingual `404.astro` and Cloudflare `not_found_handling` [verify]; check that Workers static assets match paths case-sensitively, since slugs keep the ID's case.
+- Task 11: Lighthouse on "one prompt page" needs at least one visible prompt; include the copy check on a phone (iOS Safari) and the paste comparison.
+- Task 12: `script-src 'self'` covers the external copy and facade modules; no inline code was added. `Permissions-Policy` must allow `clipboard-write=(self)` [verify browser support] and the iframe features from Task 6; CSP needs nothing new for the clipboard.
+- Later: Library chips could link to the category pages as their no-JavaScript fallback.
 - Task 8: home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
 - Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
@@ -238,13 +280,13 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 - Closed in Task 6: the shared HTML policy covers iframe/source/video/audio/track/object/embed/frame/frameset/portal/applet and exact thumbnail, watch-link and no-cookie embed allowlists; scratch external media correctly fails it.
 - Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
 - Closed in Task 6: `back-to-top.ts` registers exactly one passive scroll listener and one passive resize listener, with one animation-frame update.
-- Task 6 audit low (open): the typed demo `pre.demo-live` is `aria-hidden` but scrolls (`overflow: auto`, 11rem cap), so Chrome's keyboard-focusable scrollers can give it a tab stop inside `aria-hidden` for long prompts. The `p.sr-only` copy keeps the text available. Revisit with Task 7 (for example a non-scrolling clipped demo with the full prompt on the prompt page).
+- Closed in Task 7: the typed demo `pre.demo-live` is `aria-hidden` but scrolls (`overflow: auto`, 11rem cap), so Chrome's keyboard-focusable scrollers can give it a tab stop inside `aria-hidden` for long prompts. The `p.sr-only` copy keeps the text available. Revisit with Task 7 (for example a non-scrolling clipped demo with the full prompt on the prompt page).
 - Task 6 audit low (open): `p.library-filter-empty` is rendered but `library-ui.ts` never shows it; it is only reachable if every card of a chip is skipped as malformed. Wire it or remove it.
 - Task 6 audit low (open): the library eyebrow reuses `library.categories` ("Categories") above the "Prompt library" heading. Owner wording choice: drop the eyebrow or give it its own key.
 - Task 6 audit low (open): the `aria-live` region is only the `<strong>` number, so a screen reader hears "5" without "Prompts shown". Put `aria-live` on the whole count line if it matters.
 - Task 6 audit low (open): Safari can show its native `details` marker next to the "+" (`list-style: none` does not hide `::-webkit-details-marker`).
-- Task 6 audit low (open): the facade does not skip Alt+click (download in some browsers); the prompt lists only Ctrl, Meta, Shift and non-left buttons.
-- Task 6 audit low (open): thumbnails declare `width="480" height="270"` while `hqdefault` is 480x360; CSS sets the real size, so there is no visible effect.
+- Closed in Task 7 (`altKey` ignored, tested): the facade does not skip Alt+click (download in some browsers); the prompt lists only Ctrl, Meta, Shift and non-left buttons.
+- Closed in Task 7 (now `480x360`, tested): thumbnails declared `width="480" height="270"` while `hqdefault` is 480x360; CSS sets the real size, so there is no visible effect.
 - Task 6 audit note: `Base.astro` and `Header.astro` changed outside the prompt's file list to fix the owner-found `#top` bug; the change is tested in `layout-source` and `layout-dist`. Making `.top-target` sticky or positioned is not guarded (unlikely).
 
 ## 8. Environment notes
@@ -379,3 +421,28 @@ Owner manual-check fixes verified: `#top` target (separate first-body element; m
 Arabic review: grammar and spelling correct, wording natural for UI; key parity exact (53 keys, same order); every value except `brand.name` differs from English; Latin `Cue`/`Cue Clips`; no Arabic-Indic digits (views use `ar-u-nu-latn`, for example `1.2 \u0623\u0644\u0641`). Optional: `library.empty` could say `\u0645\u0642\u0627\u0637\u0639 Shorts` instead of `\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a \u0627\u0644\u0642\u0646\u0627\u0629 \u0627\u0644\u0642\u0635\u064a\u0631\u0629` to match the English "Shorts"; the PR table shows `video.frameTitle` with a shadda that the file does not have (either spelling is correct).
 Security scan: not required by the playbook (no change under `scripts/` or `.github/`); the three new browser scripts make no network request, use no storage and write no HTML. The owner may still run it.
 Result: ready to merge after the patch is applied and pushed and `ci` passes.
+
+### PR #7: feat: prompt and category pages
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-25 at `cdafadb` (base `d68a957`). Fixes delivered as `task-07-audit.patch` (4 commits, last one is this audit log); commit IDs below are from the audit branch and change when the patch is applied with `git am`.
+PR: title exact, base `main`, branch `task-07-prompt-pages`, `ci` pass at `cdafadb`, mergeable. PR body has what changed, clarifications, owner answers, tests, guard proofs, EN/AR table, dist checks, sample run, [verify] results, open scenarios and Task 8-12 notes. The audit did not reuse the builder's test or mutation results; everything below was rerun.
+Commands: `npm ci` ok, `npm test` 24 files/380 tests before and 24 files/385 after, `npm run build` ok (`Complete!`, 3 pages on real data), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. Prompt step 6 scans on real data: scan 1 and 3 no output; scan 2 only `dist/index.html` (Task 5 root redirect); `dist/{en,ar}/{p,c}` absent; non-ASCII only in the four fonts and the two pre-existing feed fixtures. `tests/hidden-items.test.ts`, the sample fixture, `data/`, `scripts/`, `.github/`, `package.json`, lockfile, `slug.ts`, `visible-items.ts`, `library.ts`, `Base.astro` unchanged.
+Sample-data run (`tests/fixtures/items.sample.json` over `data/items.json`, restored with `git restore`): 24 files/380 tests pass (before fixes), build 31 pages: 8 prompt pages and 6 category pages per language. Each prompt page exactly one `btn-ember`, each category page none; every same-origin link and fragment resolves (0 broken); no hidden ID in any dist path or file; no inline script; images only `i.ytimg.com` with `no-referrer`; `youtube-nocookie.com` only inside the facade module; no `<` inside any attribute on the built pages (the Hero case below was not hit only because the hostile sample title is not among the three newest).
+D1-D19: D1 (0 invisible or non-ASCII added lines), D2, D10, D11 (no dependency or lockfile change), D14, D15 (planned `categoryPath`, `libraryPath`, route builders, `copyText`, `initCopyButtons` signatures), D16 pass; D3-D9, D12, D13, D17-D19 not applicable. Brand tokens only, one ember per prompt page and none on category pages, logical properties, transform/opacity motion with reduced-motion gate, `[hidden]` rule, `getStaticPaths` only through `visibleItems`, prompt text as text in an English ltr `pre`, no canonical/OG/hreflang link/JSON-LD: pass.
+Mutations: 62 tried in a scratch copy (routes 12, prompt view 10, category view 4, breadcrumb 3, copy script 15, CSS 5, facade/hero/home 4, dist on sample data 9: fragment target, link without trailing slash, copy module on a category page or missing on a prompt page, pages for hidden items, ember on a category page or twice on a prompt page, `pre` without `lang`, a missing category page). Of the 60 that apply to the PR code, 4 survived: breadcrumb last item linked, a failed click keeping the copied state (item 3), and 2 equivalents (section 7 note); the stale-click bug (item 2) was found by review. After the audit all 62 are caught except the 2 equivalents.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | medium | `src/components/Hero.astro:35` | Picker buttons put the feed title in `aria-label`; Astro does not escape `<` there, so a title with markup puts `<script>` text into an attribute on the home page; on real data that fails the dist inline-script scan and CI once such a title is among the three newest. PR recorded it as a low. | Test, then title in an `sr-only` span, number `aria-hidden`. | `638b12e` | fixed |
+| 2 | medium | `src/scripts/copy-prompt.ts:38` | Overlapping clicks: an earlier `writeText` that rejects after a later success cleared the later timer, replaced "Copied" with the failure text and selected the prompt. | Test, then each click ignores its result when a newer click started. | `9a45e9e` | fixed |
+| 3 | medium | `tests/copy-prompt.test.ts`, `tests/prompt-render.test.ts` | Surviving mutations: a failing click after a success could keep `data-state="copied"`; linking the last breadcrumb was untested. | Tests added; both mutations now fail. | `9dc5573` | fixed |
+| 4 | low | `src/components/Breadcrumbs.astro:20` | Any crumb without `href` got `aria-current="page"`, not only the last (unreachable with today's callers). | Test, then `aria-current` only on the last item. | `9dc5573` | fixed |
+| 5 | low | `src/components/Hero.astro:35` | Visible picker numbers are not part of the accessible name. | Recorded. | - | open (section 7) |
+| 6 | low | `src/components/VideoFacade.astro:19` | Above-the-fold facade image is lazy on prompt pages. | Recorded for Task 11. | - | open (section 7) |
+| 7 | low | `src/i18n/ar.json` | Arabic wording: "category" is `\u0627\u0644\u0641\u0626\u0629` in the new keys but `\u0627\u0644\u062a\u0635\u0646\u064a\u0641\u0627\u062a` / `\u062a\u0635\u0646\u064a\u0641\u064b\u0627` in the existing library strings; `prompt.note` word order; `prompt.description` "exact". | Suggestions below; owner decides. | - | open (owner) |
+
+VideoFacade change outside the file list (builder's own finding): verified. The `aria-label` is gone; the link's accessible name is the `sr-only` text "Play video: <title>" (title escaped as text, `dir="auto"`); image `alt=""` and the play icon are `aria-hidden`; `video-facade.ts` reads only `data-video-id` and `data-frame-title`, so behaviour is unchanged.
+Copy script review: no HTML sink, URL, storage or network; writes only `textContent`, `hidden`, `dataset`; status text comes from dictionary `data-*` attributes. Empty prompt cannot reach a page (the parser hides items whose prompt is empty). Huge text: passed whole to `writeText`, no slicing. One timer per button, cleared on every click and after 2000 ms, so no leak. Concurrent clicks: fixed in item 2.
+Arabic review: grammar and spelling correct; key parity exact (67 keys, same order, sorted); all 14 new values stored as `\u` escapes; no digits, AI names or banned phrases. The four strings the PR marks as drafts are fine: `prompt.copyFailed` natural; `prompt.model` matches `faq.a3`; `prompt.views` correct (card uses the singular `\u0645\u0634\u0627\u0647\u062f\u0629` after a number, the label the plural). Suggested (owner choice, not applied): (a) use `\u0627\u0644\u062a\u0635\u0646\u064a\u0641` for "category" in `prompt.category`, `categoryPage.description` (`\u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a \u0647\u0630\u0627 \u0627\u0644\u062a\u0635\u0646\u064a\u0641 \u0645\u0646 \u0642\u0646\u0627\u0629 Cue Clips.`) and `categoryPage.intro` (`\u0643\u0644 \u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a \u0647\u0630\u0627 \u0627\u0644\u062a\u0635\u0646\u064a\u0641\u060c \u0627\u0644\u0623\u062d\u062f\u062b \u0623\u0648\u0644\u064b\u0627.`) to match the library chips; (b) `prompt.note`: `\u0645\u0639\u0631\u0648\u0636 \u062a\u0645\u0627\u0645\u064b\u0627 \u0643\u0645\u0627 \u0627\u0633\u062a\u064f\u062e\u062f\u0645\u060c \u0628\u0627\u0644\u0625\u0646\u062c\u0644\u064a\u0632\u064a\u0629` ("exactly" before "as used"); (c) `prompt.description`: `\u0634\u0627\u0647\u062f \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0648\u0627\u0646\u0633\u062e \u0627\u0644\u0628\u0631\u0648\u0645\u0628\u062a \u0627\u0644\u0630\u064a \u0635\u0646\u0639\u0647 \u0628\u0646\u0635\u0651\u0647 \u0627\u0644\u062d\u0631\u0641\u064a.` ("its literal text"; "video" as in `hero.sub` and `library.intro`, and "as it is" no longer reads as if it modified "made").
+Security scan: not required by the playbook (no change under `scripts/` or `.github/`; `src/scripts/copy-prompt.ts` is a browser script with no network, storage or HTML writes). The owner may still run it.
+Result: ready to merge after the patch is applied and pushed, `ci` passes, and the owner's browser checks (task prompt steps 7-8) pass.

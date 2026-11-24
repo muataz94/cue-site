@@ -21,7 +21,7 @@ const { lang, item } = Astro.props;
   data-published={item.publishedAt}
 >
   <div class="card-media">
-    <img src={item.thumb} alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+    <img src={item.thumb} alt="" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
     <p class="card-category">{t(lang, `category.${item.category}`)}</p>
   </div>
   <div class="card-copy">

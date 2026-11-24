@@ -102,16 +102,18 @@ describe('layout source safety', () => {
     }
   });
 
-  it('allows only the localized home page to import the item archive through visibleItems', () => {
+  it('allows only the three localized pages to import the item archive, each through visibleItems', () => {
     const files = [
       ...filesBelow(sourceRoot, '.astro'),
       ...filesBelow(sourceRoot, '.ts'),
     ];
     const importers = files.filter((path) => /data[\\/]items\.json/iu.test(readFileSync(path, 'utf8')));
-    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/'))).toEqual([
+    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/')).sort()).toEqual([
+      'src/pages/[lang]/c/[category].astro',
       'src/pages/[lang]/index.astro',
+      'src/pages/[lang]/p/[slug].astro',
     ]);
-    expect(readFileSync(importers[0], 'utf8')).toContain('visibleItems(');
+    for (const path of importers) expect(readFileSync(path, 'utf8'), path).toContain('visibleItems(');
   });
 
   it('places the top target before, and separately from, the sticky header', () => {
@@ -127,6 +129,36 @@ describe('layout source safety', () => {
     const css = readFileSync(join(sourceRoot, 'styles', 'home.css'), 'utf8');
     expect(hero).toMatch(/class="demo-picker"[^>]*\bhidden\b/iu);
     expect(css).toMatch(/\.demo-picker\[hidden\]\s*\{[^}]*display:\s*none/iu);
+  });
+
+  it('ships the prompt copy button hidden until the script reveals it', () => {
+    const view = readFileSync(join(sourceRoot, 'components', 'PromptView.astro'), 'utf8');
+    const css = readFileSync(join(sourceRoot, 'styles', 'prompt.css'), 'utf8');
+    const button = view.match(/<button\b[^>]*class="btn btn-ember copy-button"[^>]*>/u)?.[0] ?? '';
+    expect(button).not.toBe('');
+    expect(button).toMatch(/\shidden\s*>|\shidden\s/u);
+    expect(css).toMatch(/\.copy-button\[hidden\]\s*\{[^}]*display:\s*none/iu);
+  });
+
+  it('never blocks text selection in any stylesheet', () => {
+    for (const path of filesBelow(join(sourceRoot, 'styles'), '.css')) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/user-select\s*:\s*none/iu);
+    }
+  });
+
+  it('fills no head slot in any page yet (Task 8 adds metadata there)', () => {
+    for (const path of filesBelow(join(sourceRoot, 'pages'), '.astro')) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/slot\s*=\s*["']head["']/iu);
+    }
+  });
+
+  it('declares the real 480x360 hqdefault thumbnail size', () => {
+    for (const name of ['Card.astro', 'VideoFacade.astro']) {
+      const source = readFileSync(join(sourceRoot, 'components', name), 'utf8');
+      const image = source.match(/<img\b[^>]*>/u)?.[0] ?? '';
+      expect(image, name).toContain('width="480"');
+      expect(image, name).toContain('height="360"');
+    }
   });
 
   it('contains no external font host or insecure URL', () => {

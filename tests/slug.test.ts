@@ -55,6 +55,14 @@ describe('slugFor', () => {
     expect(slug).toBe('script-alert-1-script-q-abc123');
     expect(slug).toMatch(/^[a-z0-9-]+$/u);
   });
+
+  it('gives different IDs with the same title different slugs', () => {
+    const first = slugFor(item('Same title', 'sameTitle01'));
+    const second = slugFor(item('Same title', 'sameTitle02'));
+    expect(first).toBe('same-title-sameTitle01');
+    expect(second).toBe('same-title-sameTitle02');
+    expect(first).not.toBe(second);
+  });
 });
 
 describe('promptPath', () => {

@@ -1,0 +1,254 @@
+.prompt-page,
+.category-page {
+  display: grid;
+  gap: var(--s-6);
+  padding-block: var(--s-6) var(--s-9);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t-sec);
+  list-style: none;
+}
+
+.breadcrumbs li {
+  display: inline-flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--s-2);
+  overflow-wrap: anywhere;
+}
+
+.breadcrumbs a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  color: var(--bone);
+}
+
+.breadcrumbs [aria-current="page"] {
+  min-inline-size: 0;
+  color: var(--muted);
+}
+
+.prompt-layout {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.prompt-main {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: var(--s-5);
+}
+
+.prompt-page h1,
+.category-page h1 {
+  font-size: clamp(var(--t-3), 6vw, var(--t-5));
+}
+
+.prompt-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-6);
+  margin: 0;
+}
+
+.prompt-facts div {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: var(--s-1);
+}
+
+.prompt-facts dt {
+  color: var(--muted);
+  font-size: var(--t-meta);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.prompt-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.prompt-facts a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  color: var(--bone);
+}
+
+.prompt-box {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--raise);
+}
+
+.prompt-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.prompt-box-title {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--s-1);
+}
+
+.prompt-box-title h2 {
+  font-size: var(--t-1);
+}
+
+.prompt-note,
+.copy-status,
+.category-intro {
+  color: var(--muted);
+  font-size: var(--t-sec);
+}
+
+.copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.copy-button {
+  gap: var(--s-2);
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.copy-button[hidden] {
+  display: none;
+}
+
+.copy-icons {
+  display: grid;
+}
+
+.copy-icons svg {
+  grid-area: 1 / 1;
+}
+
+.copy-button .icon-tick,
+.copy-button[data-state="copied"] .icon-copy {
+  opacity: 0;
+}
+
+.copy-button[data-state="copied"] .icon-tick {
+  opacity: 1;
+}
+
+.prompt-full {
+  max-block-size: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.prompt-media {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  justify-items: center;
+  gap: var(--s-3);
+}
+
+.prompt-media .video-facade,
+.prompt-media .video-frame,
+.prompt-media .btn-quiet {
+  inline-size: min(100%, 280px);
+}
+
+.btn-quiet {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--bone);
+}
+
+.related {
+  display: grid;
+  gap: var(--s-4);
+  padding-block-start: var(--s-6);
+  border-block-start: 1px solid var(--line);
+}
+
+.related h2 {
+  font-size: var(--t-2);
+}
+
+.category-head {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.category-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.category-nav a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  padding-inline: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.category-nav a[aria-current="page"] {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--charcoal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copy-icons svg {
+    transition: opacity var(--m-200) var(--ease-out);
+  }
+}
+
+@media (min-width: 768px) {
+  .related .card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .prompt-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .prompt-media .video-facade,
+  .prompt-media .video-frame,
+  .prompt-media .btn-quiet {
+    inline-size: 100%;
+  }
+}
