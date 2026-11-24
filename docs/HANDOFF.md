@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 13:38 (UTC+3) by Codex
+Last updated: 2026-11-24 13:42 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-24 13:38 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 1: failure scenarios documented; audit follow-ups fixed |
+| Step | Step 4: failing ingest suite proven |
 | Status | in progress |
 | PR | none |
 | Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
@@ -41,20 +41,22 @@ Last updated: 2026-11-24 13:38 (UTC+3) by Codex
 - [x] Mitigated recent dependency risk with a failing policy test and exact `fast-xml-parser` pin `5.12.1`; lock integrity and audit remain green.
 - [x] Open-item verification: focused 4 files/77 tests passed; full suite 6 files/79 tests passed; build complete; audit 0 vulnerabilities; diff check passed.
 - [x] Step 1: documented all required ingest/CLI failure scenarios and coverage plans in ignored `docs/pr-body.md`.
+- [x] Step 2: added `data/channels.json` with the owner-selected Shorts feed and LF-terminated empty `data/items.json`.
+- [x] Step 3: wrote `tests/ingest.test.ts` covering rejected/empty/HTML/truncated/oversized feeds, successful and repeated runs, stable LF serialization, exact Shorts URL, invalid/multiple channels, views-only policy, malformed local files, feed warnings, stale tmp replacement, exclusive locking, and log privacy.
+- [x] Step 4: focused ingest run failed as expected: `Cannot find module '../scripts/ingest'`.
 
 ## 3. Not done yet
 
-- [ ] Step 2: add Shorts channel configuration and empty items archive.
-- [ ] Steps 3-5: write failing ingest/CLI tests and implement `runIngest`, network safeguards, validation, atomic writes, locking, stable serialization, and daily views-only policy.
+- [ ] Step 5: implement `runIngest`, network safeguards, validation, atomic writes, locking, stable serialization, daily views-only policy, and safe CLI output.
 - [ ] Steps 6-8: run real ingest twice, inspect three videos with owner, decide whether to commit filled archive, verify, open PR, and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-New-Item -ItemType Directory -Force data
+npx vitest run tests/ingest.test.ts
 ```
 
-Expected: the `data` directory exists so `channels.json` and `items.json` can be added with LF endings.
+Expected after implementation: all ingest and spawned CLI tests pass.
 
 ## 5. Owner decisions (exact answers, with date)
 
