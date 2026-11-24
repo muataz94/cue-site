@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Claude (PR #7 audit)
+Last updated: 2026-11-25 (UTC+3) by Claude (Opus, Task 8 build; Codex out of tokens)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 7 authorized after Task 6 completion |
-| Current task | Task 7: Prompt and category pages |
-| Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
-| Step | Step 11 done; PR #7 audited, audit fixes delivered as `task-07-audit.patch` |
-| Status | PR #7 open; audit done, waiting for the owner to apply and push the audit patch, run the browser checks and merge |
-| PR | #7 `feat: prompt and category pages` (head `cdafadb`, `ci` pass); audit patch `task-07-audit.patch` (4 commits on top of `cdafadb`) |
-| Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
-| Task prompt | `# Prompt 05 (Codex): Cue Task 7 = prompt and category pages` (attachment, not committed) |
+| Phase | Task 8 authorised by the owner ("go Task 8") after Task 7 merged |
+| Current task | Task 8: SEO and metadata |
+| Branch | `task-08-seo` (from `main` at `498ab27`) |
+| Step | Step 1 done (AGENTS.md authorises Tasks 1-8; HANDOFF header) |
+| Status | In progress |
+| PR | none yet (Task 7 merged as PR #7, `498ab27`, with the audit fixes) |
+| Last commit on main | `498ab27 feat: prompt and category pages (#7)` |
+| Task prompt | Owner "go Task 8"; Task 8 brief from Claude (Sonnet) to Claude (Opus), not committed |
 
 ## 2. Done in this task
 
@@ -107,11 +107,13 @@ Last updated: 2026-11-25 (UTC+3) by Claude (PR #7 audit)
 - [x] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge (`d68a957`).
 - [x] Task 7 Steps 0-9 and the handoff (commits on `task-07-prompt-pages`).
 - [x] Branch pushed and PR #7 opened; Claude audit done (section 9).
-- [ ] Apply and push the audit patch (owner), browser checks of task prompt steps 7-8 (owner), Arabic wording choices (owner, section 9), squash-merge.
+- [x] Task 7 audit patch applied and pushed; PR #7 squash-merged as `498ab27`.
+- [ ] Task 7 browser checks of task prompt steps 7-8 and the Arabic wording choices in section 9 (owner; not recorded as done).
+- [ ] Task 8 Steps 2-7 (tests first, implementation, verification, sample-data run, final commit, patch and PR body).
 
 ## 4. Exact next command
 
-Owner, in `cue-site`: `git fetch origin`, `git switch task-07-prompt-pages`, `git pull`, `git am <path>\task-07-audit.patch`, `npm ci`, `npm test`, `npm run build`, `git push`. Wait for `ci` to pass on PR #7, run the browser checks of task prompt steps 7-8, decide the Arabic wording suggestions in section 9, then "Squash and merge" on github.com and tell Codex AUDIT DONE. After the merge: `gh pr view 7 --json state,mergedAt`; if merged, `git switch main`, `git pull`, read HANDOFF, report Task 7 complete. Do not start Task 8.
+Builder: continue Task 8 at Step 2 (tests first) on `task-08-seo`.
 
 ## 5. Owner decisions (exact answers, with date)
 

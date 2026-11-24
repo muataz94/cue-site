@@ -111,7 +111,7 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-7 are authorised. Do not start Task 8 or later without a new prompt from the owner.
+Tasks 1-8 are authorised. Do not start Task 9 or later without a new prompt from the owner.
 
 Per task:
 1. `git switch main`, `git pull`, `git switch -c <branch>`.
