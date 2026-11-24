@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 12:47 (UTC+3) by Codex
+Last updated: 2026-11-24 12:53 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 12:47 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 3: Feed parser and merge |
 | Branch | `task-03-feed-merge` |
-| Step | Step 4: failing feed and merge suites proven |
+| Step | Step 7: final self-review, commit, and PR |
 | Status | in progress |
 | PR | none |
-| Last commit on branch | `551be90 feat: parse prompt, model and category from video descriptions` (merged PR #2) |
+| Last commit on branch | `f020cfb wip(task-03): add failing feed and merge tests`; implementation commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -27,19 +27,22 @@ Last updated: 2026-11-24 12:47 (UTC+3) by Codex
 - [x] Step 2: added seven-entry `feed-edge.xml` sample fixture for missing prompt, script text, once-decoded title, invalid ID, hostile thumbnail, Arabic bidi control, and missing statistics.
 - [x] Step 3: wrote failing feed and merge suites covering all specified behavior plus empty incoming and stable-field preservation.
 - [x] Step 4: focused run failed as expected because `src/lib/parse-feed` and `src/lib/merge-items` do not exist.
+- [x] Step 5: verified `fast-xml-parser` 5.12.1 (`NaturalIntelligence/fast-xml-parser`, maintainer amitgupta, about 99M weekly downloads), installed the exact approved name, and confirmed `npm audit --audit-level=high` found 0 vulnerabilities.
+- [x] Step 5: implemented shared text cleaning, strict XML validation and entity handling, validated-ID URL construction, stable Item key order, immutable merge updates, vanished-window hiding, stable sorting, and idempotency.
+- [x] Step 6: focused feed/merge suites passed 23 tests. Full suite passed 6 files/58 tests; build ended `Complete!`; output exists; audit found 0 vulnerabilities; whitespace check passed.
+- [x] Step 6: added explicit long mixed Arabic/English prompt merge and JSON round-trip coverage. Optional standalone `tsc` check was unavailable locally; no unapproved dependency was added.
 
 ## 3. Not done yet
 
-- [ ] Step 5: verify and install approved `fast-xml-parser`, audit dependencies, and implement both modules.
-- [ ] Steps 6-7: pass focused/full tests and build, self-review, push, open PR, and stop for audit.
+- [ ] Step 7: self-review the complete diff, create the exact final commit, push, open the Task 3 PR, update the handoff, and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npm i fast-xml-parser
+git diff main...HEAD
 ```
 
-Expected result: the approved XML parser is added to dependencies and the lockfile using only registry.npmjs.org URLs.
+Expected result: only the intended dependency, fixtures, tests, feed/merge modules, shared cleaner, and handoff changes are present.
 
 ## 5. Owner decisions (exact answers, with date)
 

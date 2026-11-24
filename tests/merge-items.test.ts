@@ -118,4 +118,13 @@ describe('mergeItems', () => {
     expect(second).toEqual(first);
     expect(JSON.stringify(second)).toBe(JSON.stringify(first));
   });
+
+  it('preserves a long mixed Arabic and English prompt byte-for-byte', () => {
+    const prompt = `لقطة بغداد cinematic ${'x'.repeat(4_000)} 🌇`;
+    const incoming = [item({ prompt })];
+    const result = mergeItems([], incoming, { feedOk: true });
+
+    expect(result[0].prompt).toBe(prompt);
+    expect(JSON.parse(JSON.stringify(result))[0].prompt).toBe(prompt);
+  });
 });
