@@ -78,6 +78,17 @@ describe('bilingual build output', () => {
     expect(page).toMatch(/<a\b(?=[^>]*class="[^"]*to-top)(?=[^>]*\bhidden(?:\s|>|=))[^>]*>/iu);
     for (const link of SOCIAL_LINKS) expect(page).toContain(`href="${link.url}"`);
   });
+
+  it.each(['en', 'ar'] as const)('lists every social account as a labelled footer icon link in %s', (lang) => {
+    const page = html(`${lang}/index.html`);
+    const footer = page.match(/<footer\b[\s\S]*?<\/footer>/iu)?.[0] ?? '';
+    const anchors = [...footer.matchAll(/<a\b[^>]*class="[^"]*\bsocial-link\b[^"]*"[^>]*>/giu)].map((m) => m[0]);
+    expect(anchors).toHaveLength(SOCIAL_LINKS.length);
+    SOCIAL_LINKS.forEach((link, index) => {
+      expect(anchors[index]).toContain(`href="${link.url}"`);
+      expect(anchors[index]).toContain(`aria-label="${t(lang, link.labelKey)}"`);
+    });
+  });
 });
 
 describe('CSP-safe and self-contained output', () => {
