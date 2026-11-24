@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
+Last updated: 2026-11-24 (UTC+3) by Codex
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 5 authorized after Phase A completion |
-| Current task | Task 5: Layout, tokens and bilingual routing |
-| Branch | `task-05-layout-i18n` |
-| Step | Step 8 complete; PR open |
-| Status | PR open, audited; audit patch `task-05-audit.patch` to apply and push |
-| PR | #5: `feat: layout, tokens and bilingual routing` |
-| Last commit on branch | `2df3759 feat: layout, tokens and bilingual routing` |
-| Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
+| Phase | Task 6 authorized after Task 5 completion |
+| Current task | Task 6: Home page and library |
+| Branch | `task-06-home-library` |
+| Step | Step 0: setup and owner decisions complete |
+| Status | in progress |
+| PR | none |
+| Last commit on branch | `d3db4e1 feat: layout, tokens and bilingual routing (#5)` |
+| Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -69,6 +69,8 @@ Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 - [x] Task 5 Step 5: owner checked `/en/` and `/ar/` in Chrome at 390, 820 and 1440 px; responsive layout, sticky header, RTL mirroring, responsive follow label, keyboard flow, focus treatment, reduced motion, no-JS fallback, same-host network requests, approved social URLs and Arabic wording all passed with no blocking issue.
 - [x] Task 5 Step 6: reviewed the complete diff and never-do rules; whitespace clean; no test weakened; hidden-item test, dependencies, lockfile, parsers, ingest, data and workflows unchanged; `docs/ref/` untracked; no unsafe API or secret found.
 - [x] Task 5 Step 7: pushed `task-05-layout-i18n` and opened PR #5 with the exact required title and completed review body.
+- [x] Task 5 audit: applied all six audit commits, passed 13 files/183 tests and the production build, pushed, and owner squash-merged PR #5 as `d3db4e1`.
+- [x] Task 6 Step 0: verified `main` at `d3db4e1`, PR #5 merged, Node v22.23.5, both prototype references present, created `task-06-home-library`, and recorded all thirteen approved defaults.
 
 ## 3. Not done yet
 
@@ -78,11 +80,12 @@ Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
-- [ ] Owner/Claude audit PR #5, fix any high or medium findings, confirm CI, and squash-merge.
+- [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
+- [ ] Task 6 Steps 1-11: implement the home page and library with TDD, complete manual checks, open the PR and stop for audit.
 
 ## 4. Exact next command
 
-Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), run `npm test` and `npm run build`, `git push`, wait for `ci`, then the owner merges with "Squash and merge" and tells Codex `AUDIT DONE`.
+Write `tests/library.test.ts`, `tests/slug.test.ts` and `tests/format.test.ts`, then run those focused tests and confirm they fail because the Task 6 modules do not exist.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -105,6 +108,19 @@ Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), r
 | 15 | Header | Logo, Library, language link, bone YouTube follow button; external links same tab | 2026-11-24 |
 | 16 | Translation key typing | Narrow `t()` to `TranslationKey`; runtime still throws on missing keys | 2026-11-24 |
 | 17 | Favicon | Replace SVG with Cue avatar and delete unused ICO | 2026-11-24 |
+| 18 | Authorize Tasks 1-6; keep Task 7+ unauthorized | Yes, approved default | 2026-11-24 |
+| 19 | Video embed | Option (a): click-to-load `youtube-nocookie.com` facade; normal YouTube link without JavaScript; no new package | 2026-11-24 |
+| 20 | Thumbnails | Option (A): `i.ytimg.com` image with lazy loading, async decoding and `no-referrer` | 2026-11-24 |
+| 21 | Hero action | One ember “Browse the library” action; quiet “Open prompt” link; no copy button | 2026-11-24 |
+| 22 | Cards | Compact thumbnail, category, two-line title and views; one whole-card prompt link | 2026-11-24 |
+| 23 | Prompt links before Task 7 | Option (a): add `slugFor` now and link to `/<lang>/p/<slug>/` | 2026-11-24 |
+| 24 | Filters and sorting | `aria-pressed` buttons; present categories only; Latest/Most watched select; progressive enhancement; no URL/storage state | 2026-11-24 |
+| 25 | Arabic ASMR label | Use a distinct Arabic draft and keep the existing translation-difference test | 2026-11-24 |
+| 26 | FAQ | Include prototype questions 1-3 and omit the AI-tool question; answer 3 confirmed: prompts are free to use including client work, while generated-media rights depend on the model's terms | 2026-11-24 |
+| 27 | Typing demo | 100 ms ticks, finishes within 20 ticks, restarts on selection, disabled for reduced motion, full no-JS text | 2026-11-24 |
+| 28 | `filterAndSort` | Keep the exact signature and deterministic latest/views tie rules | 2026-11-24 |
+| 29 | Component tests | Astro Container API plus `getViteConfig`, no package; retain serialized test files | 2026-11-24 |
+| 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to “Follow on YouTube” | 2026-11-24 |
 
 ## 6. [verify] items and results
 
