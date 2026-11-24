@@ -1,0 +1,104 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { extname, join, relative, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const repositoryRoot = resolve(import.meta.dirname, '..');
+const sourceRoot = join(repositoryRoot, 'src');
+
+function filesBelow(directory: string, extension: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return filesBelow(path, extension);
+    return extname(entry.name) === extension ? [path] : [];
+  });
+}
+
+const layoutFiles = [
+  ...filesBelow(join(sourceRoot, 'layouts'), '.astro'),
+  ...filesBelow(join(sourceRoot, 'components'), '.astro'),
+  ...filesBelow(join(sourceRoot, 'pages'), '.astro'),
+];
+
+function withoutExpressions(source: string): string {
+  let result = '';
+  let depth = 0;
+  for (const character of source) {
+    if (character === '{') {
+      depth += 1;
+      continue;
+    }
+    if (character === '}' && depth > 0) {
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0) result += character;
+  }
+  return result;
+}
+
+function displayText(source: string): string {
+  const withoutBlocks = source
+    .replace(/^---[\s\S]*?---/u, '')
+    .replace(/<(?:script|style)\b[^>]*>[\s\S]*?<\/(?:script|style)>/giu, '')
+    .replace(/<!--([\s\S]*?)-->/gu, '');
+  return withoutExpressions(withoutBlocks)
+    .replace(/<[^>]+>/gu, '')
+    .replace(/&[a-z0-9#]+;/giu, '')
+    .replace(/\s/gu, '');
+}
+
+describe('layout source safety', () => {
+  it('has no hardcoded visible UI text outside translation expressions', () => {
+    expect(layoutFiles.length).toBeGreaterThan(1);
+    for (const path of layoutFiles) {
+      const remaining = displayText(readFileSync(path, 'utf8'));
+      expect(remaining, relative(repositoryRoot, path)).not.toMatch(/[A-Za-z\u0600-\u06FF]/u);
+    }
+  });
+
+  it('uses expressions for accessible text attributes or an empty image alt', () => {
+    for (const path of layoutFiles) {
+      const source = readFileSync(path, 'utf8');
+      for (const match of source.matchAll(/\b(aria-label|title|alt|placeholder)\s*=\s*("[^"]*"|'[^']*'|\{[^}]+\})/giu)) {
+        const [, name, value] = match;
+        const allowed = value.startsWith('{') || (name === 'alt' && /^(?:""|'')$/u.test(value));
+        expect(allowed, `${relative(repositoryRoot, path)}: ${match[0]}`).toBe(true);
+      }
+    }
+  });
+
+  it('contains no inline style, event code or unsafe Astro escape hatch', () => {
+    for (const path of layoutFiles) {
+      const source = readFileSync(path, 'utf8');
+      expect(source, relative(repositoryRoot, path)).not.toMatch(/\sstyle\s*=/iu);
+      expect(source, relative(repositoryRoot, path)).not.toMatch(/\son[a-z]+\s*=/iu);
+      expect(source, relative(repositoryRoot, path)).not.toMatch(/\b(?:define:vars|is:inline|set:html)\b/iu);
+
+      for (const script of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/giu)) {
+        expect(script[1], relative(repositoryRoot, path)).not.toMatch(/\bis:inline\b/iu);
+        expect(script[2].trim(), relative(repositoryRoot, path)).toMatch(
+          /^import\s+['"][^'"]+['"];?$/u,
+        );
+      }
+    }
+  });
+
+  it('keeps archive data out of layouts and components', () => {
+    const reusable = [
+      ...filesBelow(join(sourceRoot, 'layouts'), '.astro'),
+      ...filesBelow(join(sourceRoot, 'components'), '.astro'),
+    ];
+    for (const path of reusable) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(
+        /data\/items\.json/iu,
+      );
+    }
+  });
+
+  it('contains no external font host or insecure URL', () => {
+    const text = layoutFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
+    expect(text).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com/iu);
+    expect(text).not.toMatch(/http:\/\//iu);
+  });
+});

@@ -1,0 +1,42 @@
+---
+import LangLink from './LangLink.astro';
+import SocialIcon from './SocialIcon.astro';
+import { t, type Lang } from '../i18n';
+import { SOCIAL_LINKS } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href={`/${lang}/`} aria-label={t(lang, 'a11y.homeLink')}>
+        <img src="/cue-mark-for-dark.svg" alt="" width="32" height="32" />
+        <span>{t(lang, 'brand.name')}</span>
+      </a>
+      <p>{t(lang, 'footer.tagline')}</p>
+    </div>
+    <div class="footer-follow">
+      <h2>{t(lang, 'footer.follow')}</h2>
+      <ul class="social-list">
+        {
+          SOCIAL_LINKS.map((link) => (
+            <li>
+              <a class="social-link" href={link.url} aria-label={t(lang, link.labelKey)}>
+                <SocialIcon id={link.id} />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <nav class="footer-nav" aria-label={t(lang, 'lang.label')}>
+      <LangLink lang={lang} />
+      <a href="#top">{t(lang, 'footer.toTop')}</a>
+    </nav>
+  </div>
+</footer>

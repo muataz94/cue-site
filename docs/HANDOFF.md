@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 19:24 (UTC+3) by Codex
+Last updated: 2026-11-24 19:33 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-24 19:24 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 2: vendored fonts, tokens and base styles complete |
+| Step | Step 3: layout, header, footer and bilingual routing complete |
 | Status | in progress |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
@@ -60,6 +60,9 @@ Last updated: 2026-11-24 19:24 (UTC+3) by Codex
 - [x] Task 5 Step 2: verified all four exact Fontsource Variable packages report current version `5.3.0`; used `npm pack` only, copied the four specified WOFF2 files and OFL licences, and made no dependency or lockfile change.
 - [x] Task 5 Step 2: token suite failed first on missing `tokens.css`/`fonts.css`, then passed 6 tests after adding approved color/type/space/motion tokens, four local font faces, logical base styles, focus treatment and reduced-motion rules.
 - [x] Task 5 Step 2 verification: full suite passed 10 files/158 tests and the production build ended `Complete!`.
+- [x] Task 5 Step 3: source/dist suites failed first because components, `/en/`, `/ar/`, redirect and built fonts were missing; after implementation both focused suites passed 14 tests.
+- [x] Task 5 Step 3: added CSP-safe Base/Header/Footer/LangLink/SocialIcon/BackToTop components, external back-to-top module, minimal bilingual pages, Astro i18n/build settings, responsive logical CSS, Cue mark/favicon, and script-free root redirect.
+- [x] Task 5 Step 3 guard proofs: temporary `Scratch.astro` failed on hardcoded `Hello` and `style="x"`, then passed after removal; temporary public JS containing `most used` failed the dist guard, then all 9 dist tests passed after removal.
 
 ## 3. Not done yet
 
@@ -67,16 +70,16 @@ Last updated: 2026-11-24 19:24 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Task 5 Step 3: write failing source/dist layout suites, serialize build-owning tests, implement layout/components/routing/favicon, prove guards fail, verify and commit.
-- [ ] Task 5 Steps 4-8: complete automated/manual checks; self-review; open PR and stop for audit.
+- [ ] Task 5 Step 4: run full suite/build/audit and prescribed dist/source checks.
+- [ ] Task 5 Steps 5-8: complete owner manual checks; self-review; open PR and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npx vitest run tests/layout-source.test.ts tests/layout-dist.test.ts
+npm test
 ```
 
-Expected after the test files are written and before layout implementation: FAIL because components, layouts and bilingual pages are missing.
+Expected: all suites pass, including untouched hidden-item protection and both serialized build-owning tests.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -130,6 +133,10 @@ Expected after the test files are written and before layout implementation: FAIL
 | Readex Pro WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `B5815B71C48E513B5E65EB281DD53E5D6A556D6DAC511A5D2CD00D628850D5C4` | 2026-11-24 |
 | Task 5 focused token suite | `npx vitest run tests/tokens.test.ts` | Failed first on missing styles; then 1 file/6 tests passed | 2026-11-24 |
 | Task 5 after styles | `npm test`; `npm run build` | 10 files/158 tests passed; build complete | 2026-11-24 |
+| Task 5 focused layout suites | `npx vitest run tests/layout-source.test.ts tests/layout-dist.test.ts` | Failed first on missing bilingual shell/output; then 2 files/14 tests passed | 2026-11-24 |
+| Root locale redirect | built `dist/index.html` | Astro emitted meta refresh and canonical link to `/en/` with no script | 2026-11-24 |
+| Layout source guard mutation | temporary `Scratch.astro` | Correctly failed on hardcoded `Hello` and inline `style="x"`; passed after removal | 2026-11-24 |
+| Banned-copy dist guard mutation | temporary public JS input | Correctly failed on `most used`; 9 dist tests passed after removal | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
