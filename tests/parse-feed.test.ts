@@ -81,6 +81,35 @@ describe('parseFeed', () => {
     expect(parseFeed(xml)[0]?.title).toBe('&copy;&copy;');
   });
 
+  it.each([
+    ['missing', ''],
+    ['not a date', 'yesterday'],
+    ['date only', '2026-01-01'],
+    ['impossible date', '2026-13-45T99:00:00+00:00'],
+  ])('drops an entry whose published timestamp is %s', (_case, published) => {
+    const xml = wrapFeed(
+      validEntry.replace('2026-01-01T00:00:00+00:00', published) +
+        validEntry.replace('valid000001', 'valid000002'),
+    );
+    expect(parseFeed(xml).map(({ id }) => id)).toEqual(['valid000002']);
+  });
+
+  it.each([
+    ['exponent', '1e3'],
+    ['fraction', '12.5'],
+    ['hex', '0x10'],
+    ['negative', '-4'],
+    ['unsafe integer', '9'.repeat(20)],
+  ])('treats a view count in %s form as zero', (_case, views) => {
+    const xml = wrapFeed(
+      validEntry.replace(
+        '</media:description>',
+        `</media:description><media:community><media:statistics views="${views}"/></media:community>`,
+      ),
+    );
+    expect(parseFeed(xml)[0]?.views).toBe(0);
+  });
+
   it('emits Item keys in the declared type order', () => {
     expect(Object.keys(parseFeed(wrapFeed(validEntry))[0])).toEqual([
       'id', 'title', 'prompt', 'model', 'category', 'views', 'publishedAt', 'url', 'thumb', 'hidden',

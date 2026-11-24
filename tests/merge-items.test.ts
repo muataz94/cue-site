@@ -75,6 +75,26 @@ describe('mergeItems', () => {
     expect(result.map(({ id }) => id)).toEqual(['video000001', 'video000002', 'video000003']);
   });
 
+  it('breaks date ties by code-point ID order, independent of locale', () => {
+    const result = mergeItems(
+      [],
+      [
+        item({ id: 'aaaaaaaaaaa' }),
+        item({ id: '_aaaaaaaaaa' }),
+        item({ id: 'Baaaaaaaaaa' }),
+        item({ id: '-aaaaaaaaaa' }),
+      ],
+      { feedOk: true },
+    );
+
+    expect(result.map(({ id }) => id)).toEqual([
+      '-aaaaaaaaaa',
+      'Baaaaaaaaaa',
+      '_aaaaaaaaaa',
+      'aaaaaaaaaaa',
+    ]);
+  });
+
   it('hides a vanished item inside the incoming date window', () => {
     const vanished = item({ id: 'video000003', publishedAt: '2026-01-02T00:00:00.000Z' });
     const incoming = [
