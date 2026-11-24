@@ -73,6 +73,12 @@ describe('parseDescription', () => {
     );
   });
 
+  it('ends a prompt at a hashtag-only line separated by Unicode spaces', () => {
+    expect(parseDescription('PROMPT:\nLine one\n\u00A0#ugc\u2003#shorts\u00A0\nMore').prompt).toBe(
+      'Line one',
+    );
+  });
+
   it('still finds a model after a hashtag-only prompt terminator', () => {
     expect(parseDescription('PROMPT: Test\n#ugc\nMODEL: Veo 3').model).toBe('Veo 3');
   });
@@ -148,5 +154,25 @@ describe('parseDescription', () => {
 
     expect(result.prompt).toHaveLength(200 * 1024);
     expect(elapsed).toBeLessThan(100);
+  });
+
+  it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf'])(
+    'maps the Object.prototype name #%s to other',
+    (name) => {
+      expect(parseDescription(`PROMPT: Test\n#${name}`).category).toBe('other');
+    },
+  );
+
+  it('skips inherited names and uses the first known hashtag', () => {
+    expect(
+      parseDescription('PROMPT: Test\n#constructor #__proto__ #toString #hasOwnProperty #portrait')
+        .category,
+    ).toBe('portrait');
+  });
+
+  it('still maps known hashtags after inherited names are ignored', () => {
+    expect(parseDescription('#toString #productshot').category).toBe('product');
+    expect(parseDescription('#ugc #constructor').category).toBe('ugc');
+    expect(parseDescription('#CONSTRUCTOR #Wildlife').category).toBe('wildlife');
   });
 });

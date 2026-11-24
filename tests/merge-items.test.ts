@@ -75,6 +75,21 @@ describe('mergeItems', () => {
     expect(result.map(({ id }) => id)).toEqual(['video000001', 'video000002', 'video000003']);
   });
 
+  it('sorts and evaluates vanished windows by instant across UTC offsets', () => {
+    const later = item({ id: 'video000001', publishedAt: '2026-01-01T00:00:00+00:00' });
+    const earlier = item({ id: 'video000002', publishedAt: '2026-01-01T00:30:00+01:00' });
+    const vanishedEarlier = item({
+      id: 'video000003',
+      publishedAt: '2026-01-01T00:15:00+01:00',
+      hidden: false,
+    });
+
+    const result = mergeItems([vanishedEarlier], [earlier, later], { feedOk: true });
+
+    expect(result.map(({ id }) => id)).toEqual(['video000001', 'video000002', 'video000003']);
+    expect(result.find(({ id }) => id === vanishedEarlier.id)?.hidden).toBe(false);
+  });
+
   it('breaks date ties by code-point ID order, independent of locale', () => {
     const result = mergeItems(
       [],

@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "astro": "^7.4.13",
-    "fast-xml-parser": "^5.12.1"
+    "fast-xml-parser": "5.12.1"
   },
   "devDependencies": {
     "tsx": "^4.23.15",
