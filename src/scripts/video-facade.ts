@@ -8,7 +8,7 @@ export function initVideoFacades(root: ParentNode = document, ownerDocument: Doc
   root.querySelectorAll<HTMLElement>('.video-facade').forEach((facade) => {
     facade.addEventListener('click', (event) => {
       const click = event as MouseEvent;
-      if (click.button !== 0 || click.ctrlKey || click.metaKey || click.shiftKey) return;
+      if (click.button !== 0 || click.altKey || click.ctrlKey || click.metaKey || click.shiftKey) return;
       const source = embedSrc(facade.dataset.videoId ?? '');
       if (source === null) return;
 

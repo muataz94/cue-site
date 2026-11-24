@@ -17,7 +17,7 @@ function setup(id: string) {
   const root = { querySelectorAll: () => [facade] };
   initVideoFacades(root as never, document as never);
   return { click: (overrides = {}) => {
-    const event = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), ...overrides };
+    const event = { button: 0, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, preventDefault: vi.fn(), ...overrides };
     click?.(event);
     return event;
   }, facade, frame, document };
@@ -62,8 +62,9 @@ describe('video facade', () => {
     { ctrlKey: true },
     { metaKey: true },
     { shiftKey: true },
+    { altKey: true },
     { button: 1 },
-  ])('preserves modified navigation for $ctrlKey$metaKey$shiftKey$button', (modifier) => {
+  ])('preserves modified navigation for $ctrlKey$metaKey$shiftKey$altKey$button', (modifier) => {
     const state = setup('sample00001');
     const event = state.click(modifier);
     expect(event.preventDefault).not.toHaveBeenCalled();
