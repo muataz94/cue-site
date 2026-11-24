@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 19:33 (UTC+3) by Codex
+Last updated: 2026-11-24 19:36 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-24 19:33 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 3: layout, header, footer and bilingual routing complete |
-| Status | in progress |
+| Step | Step 4 complete; waiting for owner manual browser checks |
+| Status | automated verification green; manual review pending |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
 | Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
@@ -63,6 +63,9 @@ Last updated: 2026-11-24 19:33 (UTC+3) by Codex
 - [x] Task 5 Step 3: source/dist suites failed first because components, `/en/`, `/ar/`, redirect and built fonts were missing; after implementation both focused suites passed 14 tests.
 - [x] Task 5 Step 3: added CSP-safe Base/Header/Footer/LangLink/SocialIcon/BackToTop components, external back-to-top module, minimal bilingual pages, Astro i18n/build settings, responsive logical CSS, Cue mark/favicon, and script-free root redirect.
 - [x] Task 5 Step 3 guard proofs: temporary `Scratch.astro` failed on hardcoded `Hello` and `style="x"`, then passed after removal; temporary public JS containing `most used` failed the dist guard, then all 9 dist tests passed after removal.
+- [x] Task 5 Step 4: full suite passed 12 files/172 tests; standalone build ended `Complete!`; audit found 0 vulnerabilities.
+- [x] Task 5 Step 4 dist checks: `/en/`, `/ar/` and root redirect exist; Arabic is RTL; no inline style/event/script, banned copy, external font host or source map; exactly four WOFF2 files ship.
+- [x] Task 5 Step 4 source check: no non-ASCII text outside the four binary fonts and the pre-existing feed fixtures explicitly allowed by `AGENTS.md`.
 
 ## 3. Not done yet
 
@@ -70,16 +73,12 @@ Last updated: 2026-11-24 19:33 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Task 5 Step 4: run full suite/build/audit and prescribed dist/source checks.
-- [ ] Task 5 Steps 5-8: complete owner manual checks; self-review; open PR and stop for audit.
+- [ ] Task 5 Step 5: owner checks `/en/` and `/ar/` at 390, 820 and 1440 px, keyboard focus/skip/top, reduced motion, no-JS fallback, same-host network, and Arabic wording.
+- [ ] Task 5 Steps 6-8: self-review; final commit; open PR and stop for audit.
 
 ## 4. Exact next command
 
-```powershell
-npm test
-```
-
-Expected: all suites pass, including untouched hidden-item protection and both serialized build-owning tests.
+Run `npm run preview`, then complete the manual checks listed in Task 5 Step 5 and record the owner's result.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -137,6 +136,11 @@ Expected: all suites pass, including untouched hidden-item protection and both s
 | Root locale redirect | built `dist/index.html` | Astro emitted meta refresh and canonical link to `/en/` with no script | 2026-11-24 |
 | Layout source guard mutation | temporary `Scratch.astro` | Correctly failed on hardcoded `Hello` and inline `style="x"`; passed after removal | 2026-11-24 |
 | Banned-copy dist guard mutation | temporary public JS input | Correctly failed on `most used`; 9 dist tests passed after removal | 2026-11-24 |
+| Task 5 final automated suite | `npm test` | 12 files/172 tests passed, including untouched hidden-item protection | 2026-11-24 |
+| Task 5 standalone build | `npm run build`; `Test-Path` | `Complete!`; EN, AR and root index files all exist | 2026-11-24 |
+| Task 5 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-24 |
+| Task 5 built-output checks | prescribed PowerShell searches/counts | Arabic RTL found; no inline/banned/external-font hits; 4 WOFF2; 0 maps | 2026-11-24 |
+| Task 5 ASCII source check | prescribed `git grep`, then exclusion of approved binaries/fixtures | Broad command reports only four binary fonts and pre-existing allowed feed fixtures; no non-ASCII text elsewhere | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -161,6 +165,7 @@ Expected: all suites pass, including untouched hidden-item protection and both s
 - Task 7: prompt text uses `.u-ltr` and `--f-mono` and renders as `{text}`, never HTML; `switchLangPath` already maps localized prompt/category paths.
 - Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
 - Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
+- Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
 
 ## 8. Environment notes
 
