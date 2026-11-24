@@ -2,12 +2,17 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 type LockfilePackage = {
+  version?: string;
   resolved?: string;
 };
 
 type Lockfile = {
   lockfileVersion: number;
   packages: Record<string, LockfilePackage>;
+};
+
+type PackageJson = {
+  dependencies: Record<string, string>;
 };
 
 describe('package-lock.json', () => {
@@ -28,5 +33,14 @@ describe('package-lock.json', () => {
     expect(
       resolvedUrls.every((url) => url.startsWith('https://registry.npmjs.org/')),
     ).toBe(true);
+  });
+
+  it('pins the recently published XML parser to an exact reviewed version', () => {
+    const packageJson = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    ) as PackageJson;
+
+    expect(packageJson.dependencies['fast-xml-parser']).toBe('5.12.1');
+    expect(lockfile.packages['node_modules/fast-xml-parser'].version).toBe('5.12.1');
   });
 });

@@ -3,7 +3,7 @@ import { cleanText } from './clean-text';
 
 const promptLine = /^[ \t]*PROMPT:(.*)$/is;
 const modelLine = /^[ \t]*MODEL:(.*)$/is;
-const hashtagsOnlyLine = /^[ \t]*(?:#[^\s#]+[ \t]*)+$/;
+const hashtagsOnlyLine = /^\p{White_Space}*(?:#[^\s#]+\p{White_Space}*)+$/u;
 const hashtag = /#([\p{L}\p{N}_-]+)/gu;
 
 const categoryByHashtag: Readonly<Record<string, Category>> = {

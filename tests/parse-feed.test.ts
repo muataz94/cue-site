@@ -81,6 +81,18 @@ describe('parseFeed', () => {
     expect(parseFeed(xml)[0]?.title).toBe('&copy;&copy;');
   });
 
+  it('decodes numeric XML character references exactly once', () => {
+    const direct = wrapFeed(
+      validEntry.replace('<title>Sample</title>', '<title>A&#39;B</title>'),
+    );
+    const doubleEncoded = wrapFeed(
+      validEntry.replace('<title>Sample</title>', '<title>A&amp;#39;B</title>'),
+    );
+
+    expect(parseFeed(direct)[0]?.title).toBe("A'B");
+    expect(parseFeed(doubleEncoded)[0]?.title).toBe('A&#39;B');
+  });
+
   it.each([
     ['missing', ''],
     ['not a date', 'yesterday'],

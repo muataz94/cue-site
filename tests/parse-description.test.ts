@@ -73,6 +73,12 @@ describe('parseDescription', () => {
     );
   });
 
+  it('ends a prompt at a hashtag-only line separated by Unicode spaces', () => {
+    expect(parseDescription('PROMPT:\nLine one\n\u00A0#ugc\u2003#shorts\u00A0\nMore').prompt).toBe(
+      'Line one',
+    );
+  });
+
   it('still finds a model after a hashtag-only prompt terminator', () => {
     expect(parseDescription('PROMPT: Test\n#ugc\nMODEL: Veo 3').model).toBe('Veo 3');
   });

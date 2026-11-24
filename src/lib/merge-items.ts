@@ -14,6 +14,11 @@ function compareCodePoints(left: string, right: string): number {
   return left > right ? 1 : 0;
 }
 
+function publishedTime(item: Item): number | null {
+  const value = Date.parse(item.publishedAt);
+  return Number.isFinite(value) ? value : null;
+}
+
 function mergeExisting(existing: Item, incoming: Item): Item {
   const merged = { ...existing };
   for (const field of editableFields) {
@@ -30,11 +35,11 @@ export function mergeItems(
   if (!opts.feedOk) return existing.map((item) => ({ ...item }));
 
   const incomingById = new Map(incoming.map((item) => [item.id, item]));
-  const oldestIncoming = incoming.reduce<string | null>(
-    (oldest, item) =>
-      oldest === null || item.publishedAt < oldest ? item.publishedAt : oldest,
-    null,
-  );
+  const oldestIncoming = incoming.reduce<number | null>((oldest, item) => {
+    const time = publishedTime(item);
+    if (time === null) return oldest;
+    return oldest === null || time < oldest ? time : oldest;
+  }, null);
 
   const result = existing.map((stored) => {
     const fresh = incomingById.get(stored.id);
@@ -43,7 +48,8 @@ export function mergeItems(
       return mergeExisting(stored, fresh);
     }
 
-    if (oldestIncoming !== null && stored.publishedAt >= oldestIncoming) {
+    const storedTime = publishedTime(stored);
+    if (oldestIncoming !== null && storedTime !== null && storedTime >= oldestIncoming) {
       return { ...stored, hidden: true };
     }
     return { ...stored };
@@ -51,8 +57,9 @@ export function mergeItems(
 
   for (const fresh of incomingById.values()) result.push({ ...fresh });
 
-  return result.sort(
-    (left, right) =>
-      compareCodePoints(right.publishedAt, left.publishedAt) || compareCodePoints(left.id, right.id),
-  );
+  return result.sort((left, right) => {
+    const leftTime = publishedTime(left) ?? Number.NEGATIVE_INFINITY;
+    const rightTime = publishedTime(right) ?? Number.NEGATIVE_INFINITY;
+    return rightTime - leftTime || compareCodePoints(left.id, right.id);
+  });
 }

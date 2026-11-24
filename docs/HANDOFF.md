@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 13:15 (UTC+3) by Claude
+Last updated: 2026-11-24 13:38 (UTC+3) by Codex
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
 | Phase | A (plan Tasks 1-4) |
-| Current task | Task 3: Feed parser and merge |
-| Branch | `task-03-feed-merge` |
-| Step | Step 7: PR open; audit done, fixes ready as a patch |
-| Status | Audit fixes committed locally by Claude (push was refused), waiting for owner to apply and push |
-| PR | #3: https://github.com/muataz94/cue-site/pull/3 |
-| Last commit on branch | `db0813f wip(task-03): handoff` (remote); audit commits in `task-03-audit.patch` |
+| Current task | Task 4: Ingest script |
+| Branch | `task-04-ingest` |
+| Step | Step 1: failure scenarios documented; audit follow-ups fixed |
+| Status | in progress |
+| PR | none |
+| Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -32,20 +32,29 @@ Last updated: 2026-11-24 13:15 (UTC+3) by Claude
 - [x] Step 6: focused feed/merge suites passed 23 tests. Full suite passed 6 files/58 tests; build ended `Complete!`; output exists; audit found 0 vulnerabilities; whitespace check passed.
 - [x] Step 6: added explicit long mixed Arabic/English prompt merge and JSON round-trip coverage. Optional standalone `tsc` check was unavailable locally; no unapproved dependency was added.
 - [x] Step 7: reviewed the complete branch diff and dependency lockfile, found no secrets or unsafe logging, pushed the branch, and opened PR #3 with the exact required title and verification body.
+- [x] Task 3 audit: owner applied Claude's six audit commits, 75 tests and build passed, branch pushed, CI passed, and PR #3 squash-merged as `3d8ec41`.
+- [x] Task 4 setup: created fresh `task-04-ingest` from updated `main` after verifying PR #3 merged.
+- [x] Independent live feed recheck: fetched uploads and Shorts feeds again; each had 13 validated IDs, the sets were identical, and there were zero IDs unique to either feed.
+- [x] Closed section 7 Unicode-space issue with a failing test then Unicode `White_Space` hashtag-line matching.
+- [x] Closed numeric-reference issue with failing decode-once tests, disabled parser entity processing, and one explicit XML named/numeric entity pass; double-encoded references remain encoded.
+- [x] Closed text-date issue with a failing mixed-offset test and instant-based merge sorting/window comparisons.
+- [x] Mitigated recent dependency risk with a failing policy test and exact `fast-xml-parser` pin `5.12.1`; lock integrity and audit remain green.
+- [x] Open-item verification: focused 4 files/77 tests passed; full suite 6 files/79 tests passed; build complete; audit 0 vulnerabilities; diff check passed.
+- [x] Step 1: documented all required ingest/CLI failure scenarios and coverage plans in ignored `docs/pr-body.md`.
 
 ## 3. Not done yet
 
-- [x] Claude: audited PR #3 at `db0813f` (section 9). Fixes are local commits saved as `task-03-audit.patch`; Claude's push was refused (403).
-- [ ] Owner or Codex: apply the patch to `task-03-feed-merge`, run `npm test` and `npm run build`, push, wait for `ci` pass.
-- [ ] Owner: squash-merge PR #3, then tell Codex `AUDIT DONE`.
+- [ ] Step 2: add Shorts channel configuration and empty items archive.
+- [ ] Steps 3-5: write failing ingest/CLI tests and implement `runIngest`, network safeguards, validation, atomic writes, locking, stable serialization, and daily views-only policy.
+- [ ] Steps 6-8: run real ingest twice, inspect three videos with owner, decide whether to commit filled archive, verify, open PR, and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-git switch task-03-feed-merge; git pull; git am --3way task-03-audit.patch; npm test; npm run build; git push
+New-Item -ItemType Directory -Force data
 ```
 
-Expected: 6 files/75 tests pass, build ends `Complete!`, push succeeds, then `gh pr checks 3` shows `ci` pass. After the squash merge: `gh pr view 3 --json state,mergedAt` shows `MERGED`.
+Expected: the `data` directory exists so `channels.json` and `items.json` can be added with LF endings.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -81,10 +90,10 @@ Expected: 6 files/75 tests pass, build ends `Complete!`, push succeeds, then `gh
 - The generated `public/favicon.ico` remains in the repository but is unreferenced; deletion was blocked once by execution policy. The active SVG favicon uses only brand colors.
 - Task 1 audit follow-up completed in Task 2: root lockfile engine range is synchronized to `>=22.23.4 <23`.
 - Interface or plan deviations (must be owner-approved): Task 4 will add optional `commitViewsOnly?: boolean` because the owner chose daily view-only commits. Task 3 audit: `parseFeed` also drops entries whose `published` is not a full ISO 8601 timestamp, and reads views only as a plain integer (otherwise 0). Signatures unchanged.
-- Open low (Task 2): a hashtag-only line separated by a Unicode space (for example U+00A0) is not treated as the end of the prompt, so it stays in the prompt text.
-- Open low (Task 3): numeric character references such as `&#39;` are kept literally (plan decodes only the five named XML entities). The real fixture has none.
-- Open low (Task 3): `publishedAt` is compared as text, so mixed UTC offsets would sort wrongly. YouTube sends `+00:00` for every entry.
-- Open low (Task 3): `fast-xml-parser` 5.12.1 and `fast-xml-builder` 1.3.2 were published on 2026-11-13; all 8 new packages have one maintainer (the long-time author). Locked by sha512; no install scripts.
+- Closed in Task 4: Unicode-space hashtag-only lines now terminate prompts.
+- Closed in Task 4: numeric XML character references decode once without decoding HTML-only or double-encoded references.
+- Closed in Task 4: merge sorting and vanished windows compare parsed instants, not timestamp text.
+- Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
 
 ## 8. Environment notes
 
@@ -127,7 +136,7 @@ Result: merged and ready for Task 3.
 
 ### PR #3: feat: parse youtube feed and merge into archive
 
-Audited by: Claude on 2026-11-24 at `db0813f`. Fix commits are local (push refused) and are in `task-03-audit.patch`; their SHAs change when applied with `git am`.
+Audited by: Claude on 2026-11-24 at `db0813f`. Owner supplied `task-03-audit.patch`; Codex applied six commits, ran tests/build, and pushed through `dcc74b0`. PR squash-merged as `3d8ec41`.
 Commands: `npm ci` ok, `npm test` 6 files/58 tests before and 75 after (focused 23 before, 40 after), `npm run build` ok, `npm audit --audit-level=high` 0 vulnerabilities, lockfile 361 packages all `https://registry.npmjs.org/` with sha512.
 D1-D19: D1, D2, D3, D4, D5, D10, D11, D14, D15, D16, D17, D18 pass; D6-D9, D12, D13, D19 not applicable (no scripts or workflow changes). Mutations: 18 tried; 6 survived at first (DOCTYPE check, XML validator, HTML entities, window `>=`, input mutation, key order), all caught after the audit tests.
 
@@ -141,4 +150,4 @@ D1-D19: D1, D2, D3, D4, D5, D10, D11, D14, D15, D16, D17, D18 pass; D6-D9, D12, 
 | 6 | low | `docs/HANDOFF.md` | "handoff commit pending" stale; PR #2 audit log incomplete; open lows missing from section 7. | Updated. | this commit | fixed |
 | 7 | low | `src/lib/parse-feed.ts` | Numeric character references kept literally; text date comparison; new dependency published 11 days ago. | Recorded. | - | open (section 7) |
 
-Result: ready to merge after the patch is applied and `ci` passes.
+Result: merged and ready for Task 4. Four low follow-ups from section 7 were closed or mitigated at Task 4 start with failing regression tests.
