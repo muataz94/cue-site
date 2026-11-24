@@ -11,10 +11,10 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 | Phase | Task 6 authorized after Task 5 completion |
 | Current task | Task 6: Home page and library |
 | Branch | `task-06-home-library` |
-| Step | Step 9: self-review and final verification complete |
-| Status | ready for final feature commit and push |
-| PR | none |
-| Last commit on branch | `b5041b5 wip(task-06): dist media allowlist and guards` |
+| Step | Step 11: PR open and handoff complete |
+| Status | PR open, waiting for audit |
+| PR | #6: `https://github.com/muataz94/cue-site/pull/6` |
+| Last commit on branch | `c65d4ee feat: home page with hero demo and filterable library` |
 | Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -80,6 +80,8 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 6 Step 7: owner passed real-data EN/AR checks at 390/820/1440 px for responsive layout, empty library, FAQ, RTL, sticky-header library offset, same-origin network and no iframe; owner found the inherited sticky-header `#top` bug, so source/dist regressions were added and the target moved to a zero-height first-body element; owner retested both links in both languages at 390 px and confirmed `scrollY = 0`, focus on `#top`, and the floating control hides again.
 - [x] Task 6 Step 8: owner passed sample EN/AR checks at 390/820/1440 px for eight safe cards, hostile/long/mixed text, keyboard chips/sort, exact demo typing, no-JS fallback and click-to-load network behavior; owner found hover zoom still applied under reduced motion and picker controls visible without JS, so failing token/source regressions were added, CSS was fixed, 23 focused tests passed and the owner confirmed both fixes on fresh EN/AR loads; temporary sample data was restored with no archive diff.
 - [x] Task 6 Step 9: reviewed the complete source/test diff and never-do list; hardened archive-import and built-JS URL guards, removed stale CSS, found no secrets/unsafe APIs/test weakening/protected-path or dependency changes; final suite passed 20 files/251 tests, build ended `Complete!`, audit found 0 vulnerabilities and final dist scans were clean.
+- [x] Task 6 Step 10: committed the final feature, pushed `task-06-home-library`, and opened PR #6 with the exact title and completed review body.
+- [x] Task 6 Step 11: updated HANDOFF to PR-open/waiting-for-audit status with the exact next command; no Task 7 work started.
 
 ## 3. Not done yet
 
@@ -90,11 +92,11 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
 - [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
-- [ ] Task 6 Steps 9-11: create the final feature commit, push, open the PR, update handoff and stop for audit.
+- [ ] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge.
 
 ## 4. Exact next command
 
-Stage the scoped Task 6 files, commit `feat: home page with hero demo and filterable library`, then push `task-06-home-library`.
+After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if merged, switch to `main`, pull, read HANDOFF and report Task 6 complete. Do not start Task 7.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -200,6 +202,7 @@ Stage the scoped Task 6 files, commit `feat: home page with hero demo and filter
 | Task 6 verify: YouTube error 153 | official YouTube IFrame API reference and YouTube Help | Confirmed: error 153 means the request lacks an HTTP Referer or equivalent client identification; keep iframe `referrerpolicy="strict-origin-when-cross-origin"` | 2026-11-24 |
 | Task 6 final automated verification | `npm test`; `npm run build`; `npm audit --audit-level=high`; exact dist scans | 20 files/251 tests passed; build `Complete!` with 3 pages; 0 vulnerabilities; no inline/media/banned-copy hits; ember count 2; root exists | 2026-11-24 |
 | Task 6 final invariants | protected-path diffs, forbidden API scan, lockfile/data checks and full diff review | hidden-item test, archive, parsers, ingest, workflows, dependencies and lockfile unchanged; no forbidden API; no scratch residue; only known audit artifacts untracked | 2026-11-24 |
+| Task 6 PR | `git push -u origin task-06-home-library`; `gh pr create` | PR #6 opened with exact title and completed body | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
