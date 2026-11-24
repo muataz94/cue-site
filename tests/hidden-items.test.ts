@@ -32,16 +32,18 @@ function filesBelow(directory: string): string[] {
 }
 
 describe('hidden archive items', () => {
-  it('contains only 13 normalized public Item records, all hidden', () => {
+  it('contains only normalized public Item records with unique ids', () => {
     const items = readItems();
 
-    expect(items).toHaveLength(13);
+    expect(items.length).toBeGreaterThan(0);
+    expect(new Set(items.map(({ id }) => id)).size).toBe(items.length);
     for (const item of items) {
       expect(Object.keys(item)).toEqual(itemKeys);
       expect(item.id).toMatch(/^[A-Za-z0-9_-]{11}$/);
       expect(item.url).toBe(`https://www.youtube.com/watch?v=${item.id}`);
       expect(item.thumb).toBe(`https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`);
-      expect(item.hidden).toBe(true);
+      expect(typeof item.hidden).toBe('boolean');
+      if (item.prompt === '') expect(item.hidden).toBe(true);
     }
   });
 
@@ -49,8 +51,19 @@ describe('hidden archive items', () => {
     const items = readItems();
     const before = JSON.stringify(items);
 
-    expect(visibleItems(items)).toEqual([]);
+    expect(visibleItems(items)).toEqual(items.filter(({ hidden }) => !hidden));
     expect(JSON.stringify(items)).toBe(before);
+  });
+
+  it('drops hidden records and keeps visible ones in order', () => {
+    const [first] = readItems();
+    const sample = [
+      { ...first, id: 'visible0001', hidden: false },
+      { ...first, id: 'hidden00001', hidden: true },
+      { ...first, id: 'visible0002', hidden: false },
+    ];
+
+    expect(visibleItems(sample).map(({ id }) => id)).toEqual(['visible0001', 'visible0002']);
   });
 
   it(
@@ -74,7 +87,7 @@ describe('hidden archive items', () => {
       const generatedText = filesBelow(join(repositoryRoot, 'dist'))
         .map((path) => readFileSync(path, 'utf8'))
         .join('\n');
-      for (const item of readItems()) {
+      for (const item of readItems().filter(({ hidden }) => hidden)) {
         expect(generatedText).not.toContain(item.id);
       }
     },
