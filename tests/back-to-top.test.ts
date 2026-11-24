@@ -57,6 +57,7 @@ describe('floating back-to-top control', () => {
     const { link, listeners, fakeWindow, runFrames } = await load({ scrollY: 500, innerHeight: 600 });
     fakeWindow.innerHeight = 400;
     listeners.find(({ type }) => type === 'resize')?.handler();
+    expect(link.hidden).toBe(true);
     runFrames();
     expect(link.hidden).toBe(false);
   });

@@ -28,6 +28,9 @@ describe('video facade', () => {
     expect(embedSrc('sample00001')).toBe('https://www.youtube-nocookie.com/embed/sample00001?autoplay=1');
     expect(embedSrc('abc_DEF-123')).toBe('https://www.youtube-nocookie.com/embed/abc_DEF-123?autoplay=1');
     expect(embedSrc('short00001')).toBeNull();
+    expect(embedSrc('sample000012')).toBeNull();
+    expect(embedSrc('-sample00001')).toBeNull();
+    expect(embedSrc('sample00001\n')).toBeNull();
     expect(embedSrc('x" onload="a')).toBeNull();
   });
 
@@ -48,7 +51,7 @@ describe('video facade', () => {
     expect(state.frame.focus).toHaveBeenCalledOnce();
   });
 
-  it.each(['x" onload="a', 'tenchars10'])('leaves invalid ID %s as a normal link', (id) => {
+  it.each(['x" onload="a', 'tenchars10', 'sample000012'])('leaves invalid ID %s as a normal link', (id) => {
     const state = setup(id);
     const event = state.click();
     expect(event.preventDefault).not.toHaveBeenCalled();

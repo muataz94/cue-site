@@ -131,6 +131,43 @@ describe('motion, type and direction safeguards', () => {
     }
   });
 
+  it('writes the ember colour value only once, as the --ember token', () => {
+    const text = sourceText();
+    const hits = [...text.matchAll(/#ff5a36\b/giu)];
+    expect(hits).toHaveLength(1);
+    expect(text).toMatch(/--ember:\s*#FF5A36;/u);
+  });
+
+  it('has no hover transform outside the hover plus motion-allowed media block', () => {
+    const css = filesBelow(stylesDirectory, ['.css']).map((path) => readFileSync(path, 'utf8')).join('\n');
+    const gate = /@media\s*\(hover:\s*hover\)\s*and\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{/giu;
+    let outside = '';
+    let index = 0;
+    for (const match of css.matchAll(gate)) {
+      outside += css.slice(index, match.index);
+      let depth = 1;
+      let cursor = (match.index ?? 0) + match[0].length;
+      while (depth > 0 && cursor < css.length) {
+        if (css[cursor] === '{') depth += 1;
+        if (css[cursor] === '}') depth -= 1;
+        cursor += 1;
+      }
+      index = cursor;
+    }
+    outside += css.slice(index);
+    for (const [, selector, body] of outside.matchAll(/([^{}]+)\{([^{}]*)\}/gu)) {
+      if (/:hover/u.test(selector)) expect(body, selector.trim()).not.toMatch(/\b(?:transform|scale|translate|rotate)\s*:/u);
+    }
+  });
+
+  it('gives home controls at least 44 px targets', () => {
+    const css = readFileSync(join(stylesDirectory, 'home.css'), 'utf8');
+    expect(css).toMatch(/\.demo-picker button,\s*\.chip,\s*\.sort-control select\s*\{[^}]*min-block-size:\s*44px/u);
+    expect(css).toMatch(/\.demo-picker button\s*\{[^}]*min-inline-size:\s*44px/u);
+    expect(css).toMatch(/\.btn\s*\{[^}]*min-block-size:\s*(?:4[4-9]|[5-9]\d)px/u);
+    for (const [, value] of css.matchAll(/min-block-size:\s*(\d+)px/gu)) expect(Number(value)).toBeGreaterThanOrEqual(44);
+  });
+
   it('enables card hover zoom only when motion is allowed', () => {
     const css = readFileSync(join(stylesDirectory, 'home.css'), 'utf8');
     expect(css).toMatch(

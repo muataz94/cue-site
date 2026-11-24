@@ -71,6 +71,28 @@ describe('filterAndSort', () => {
     ]);
   });
 
+  it('breaks ties by ID code point, not by locale order', () => {
+    const tied = [
+      item({ id: 'alpha000001', views: 5 }),
+      item({ id: 'Zeta0000001', views: 5 }),
+    ];
+    for (const sort of ['latest', 'views'] as const) {
+      expect(filterAndSort(tied, { category: 'all', sort }).map(({ id }) => id)).toEqual(['Zeta0000001', 'alpha000001']);
+    }
+  });
+
+  it('leaves an input array untouched when its order differs from every sort', () => {
+    const input = [
+      item({ id: 'mid00000001', views: 50, publishedAt: '2026-01-02T00:00:00Z' }),
+      item({ id: 'high0000001', views: 90, publishedAt: '2026-01-01T00:00:00Z' }),
+      item({ id: 'low00000001', views: 10, publishedAt: '2026-01-03T00:00:00Z' }),
+    ];
+    const before = input.map(({ id }) => id);
+    filterAndSort(input, { category: 'all', sort: 'views' });
+    filterAndSort(input, { category: 'all', sort: 'latest' });
+    expect(input.map(({ id }) => id)).toEqual(before);
+  });
+
   it('returns an empty new array for empty input', () => {
     const input: Item[] = [];
     const result = filterAndSort(input, { category: 'all', sort: 'latest' });

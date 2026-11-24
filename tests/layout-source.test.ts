@@ -84,6 +84,12 @@ describe('layout source safety', () => {
     }
   });
 
+  it('keeps all component styles in the shared stylesheets, with no <style> block', () => {
+    for (const path of layoutFiles) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/<style\b/iu);
+    }
+  });
+
   it('keeps archive data out of layouts and components', () => {
     const reusable = [
       ...filesBelow(join(sourceRoot, 'layouts'), '.astro'),

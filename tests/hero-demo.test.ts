@@ -9,8 +9,12 @@ function setup(reduced: boolean, prompts = [fixture[3].prompt, fixture[2].prompt
   const delays: number[] = [];
   const cleared: number[] = [];
   let nextId = 1;
+  const queries: string[] = [];
   const runtime = {
-    matchMedia: () => ({ matches: reduced }),
+    matchMedia: (query: string) => {
+      queries.push(query);
+      return { matches: reduced };
+    },
     setTimeout: (callback: Callback, delay: number) => {
       const id = nextId++;
       timers.set(id, callback);
@@ -36,9 +40,10 @@ function setup(reduced: boolean, prompts = [fixture[3].prompt, fixture[2].prompt
       click: () => listeners.get('click')?.(),
     };
   });
+  const picker = { hidden: true };
   const demo = {
     querySelectorAll: (selector: string) => selector === '[data-demo-panel]' ? panels : buttons,
-    querySelector: (selector: string) => selector === '.demo-picker' ? { hidden: true } : null,
+    querySelector: (selector: string) => selector === '.demo-picker' ? picker : null,
   };
   const root = { querySelectorAll: () => [demo] };
   const runNext = () => {
@@ -48,7 +53,7 @@ function setup(reduced: boolean, prompts = [fixture[3].prompt, fixture[2].prompt
     first[1]();
     return true;
   };
-  return { root, runtime, panels, buttons, timers, delays, cleared, runNext, prompts };
+  return { root, runtime, panels, buttons, timers, delays, cleared, runNext, prompts, queries, picker };
 }
 
 describe('hero prompt demo', () => {
@@ -57,6 +62,14 @@ describe('hero prompt demo', () => {
     initHeroDemo(state.root as never, state.runtime as never);
     expect(state.timers.size).toBe(0);
     expect(state.panels[0].live.textContent).toBe(state.prompts[0]);
+    expect(state.queries).toEqual(['(prefers-reduced-motion: reduce)']);
+  });
+
+  it('reveals the picker only from the script', () => {
+    const state = setup(false);
+    expect(state.picker.hidden).toBe(true);
+    initHeroDemo(state.root as never, state.runtime as never);
+    expect(state.picker.hidden).toBe(false);
   });
 
   it('types every character exactly on 100 ms ticks in no more than 20 steps', () => {

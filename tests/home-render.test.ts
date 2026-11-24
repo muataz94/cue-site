@@ -112,6 +112,27 @@ describe.each(['en', 'ar'] as const)('home components in %s', (lang: Lang) => {
     expect(copies.map((match) => decode(match[3])).sort()).toEqual(demoItems.map((item) => item.prompt).sort());
   });
 
+  it('shows at most the three newest visible items in the hero, never a hidden one', async () => {
+    const html = await render(Hero, { lang, demo: [...items].reverse() });
+    expect(html.match(/class="[^"]*demo-panel\b[^"]*"/gu)).toHaveLength(3);
+    for (const id of expectedLatest.slice(0, 3)) expect(html).toContain(`data-video-id="${id}"`);
+    expect(html).not.toContain('hiddn000001');
+    expect(html).not.toContain('hiddn000002');
+  });
+
+  it('lazy-loads every thumbnail', async () => {
+    const library = await render(Library, { lang, items });
+    const hero = await render(Hero, { lang, demo: [items[0], items[1], items[2]] });
+    for (const [html, count] of [[library, visible.length], [hero, 3]] as const) {
+      const images = [...html.matchAll(/<img\b[^>]*>/gu)].map((match) => match[0]);
+      expect(images).toHaveLength(count);
+      for (const image of images) {
+        expect(image).toContain('loading="lazy"');
+        expect(image).toContain('decoding="async"');
+      }
+    }
+  });
+
   it('keeps the video facade a same-tab link to the watch URL', async () => {
     const html = await render(Hero, { lang, demo: [items[0], items[1]] });
     const facades = [...html.matchAll(/<a\b[^>]*class="video-facade"[^>]*>/gu)].map((match) => match[0]);

@@ -33,6 +33,11 @@ describe('slugFor', () => {
     expect(slugFor(item('A'.repeat(200))).length).toBeLessThan(80);
   });
 
+  it('trims a dash left at the 60-character cut', () => {
+    const title = `${'a'.repeat(59)} tail`;
+    expect(slugFor(item(title))).toBe(`${'a'.repeat(59)}-abc123`);
+  });
+
   it('preserves the case-sensitive ID', () => {
     expect(slugFor(item('Title', 'AbC123_xY-Z'))).toBe('title-AbC123_xY-Z');
   });

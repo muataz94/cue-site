@@ -76,9 +76,12 @@ describe('library UI', () => {
       ...valid,
       { id: 'bad-category', category: 'nope', views: '8', published: '2026-01-04T00:00:00Z' },
       { id: 'bad-views', category: 'ugc', views: '12e3', published: '2026-01-05T00:00:00Z' },
+      { id: 'bad-date', category: 'ugc', views: '8', published: 'not a date' },
     ]);
     initLibraryUi(state.root as never);
     expect(state.count.textContent).toBe('3');
+    expect(state.cards.slice(3).map(({ hidden }) => hidden)).toEqual([true, true, true]);
+    expect(state.appended.map(({ dataset }) => dataset.id)).not.toContain('bad-date');
     expect(state.appended.map(({ dataset }) => dataset.id)).not.toContain('bad-category');
     expect(state.appended.map(({ dataset }) => dataset.id)).not.toContain('bad-views');
   });
