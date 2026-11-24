@@ -131,6 +131,13 @@ describe('motion, type and direction safeguards', () => {
     }
   });
 
+  it('enables card hover zoom only when motion is allowed', () => {
+    const css = readFileSync(join(stylesDirectory, 'home.css'), 'utf8');
+    expect(css).toMatch(
+      /@media\s*\(hover:\s*hover\)\s*and\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[\s\S]*?\.card:hover\s+\.card-media\s+img\s*\{[^}]*transform:\s*scale\(/iu,
+    );
+  });
+
   it('uses only font weights 400, 500 and 600, with 400 600 font-face ranges', () => {
     const text = sourceText();
     const weights = [...text.matchAll(/font-weight\s*:\s*([^;]+);/gi)].map((match) =>

@@ -73,6 +73,10 @@
   margin-block-end: var(--s-3);
 }
 
+.demo-picker[hidden] {
+  display: none;
+}
+
 .demo-picker button,
 .chip,
 .sort-control select {
@@ -346,7 +350,7 @@ html:dir(rtl) .video-play svg {
   -webkit-line-clamp: 2;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card:hover .card-media img {
     transform: scale(1.025);
   }
@@ -370,10 +374,6 @@ html:dir(rtl) .video-play svg {
 
 .faq {
   padding-block: var(--s-9);
-}
-
-.faq > .eyebrow {
-  margin-block-end: var(--s-2);
 }
 
 .faq-list {

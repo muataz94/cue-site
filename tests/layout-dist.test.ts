@@ -80,6 +80,11 @@ describe('bilingual build output', () => {
     expect(page).toMatch(/<a\b[^>]*href="#main"/iu);
     expect(page).toMatch(/<a\b[^>]*href="#top"/iu);
     expect(page).toMatch(/<a\b(?=[^>]*class="[^"]*to-top)(?=[^>]*\bhidden(?:\s|>|=))[^>]*>/iu);
+    const target = page.match(/<([a-z][a-z0-9-]*)\b[^>]*\bid="top"[^>]*>/iu);
+    expect(target?.[1]).toBeDefined();
+    expect(target?.[1]).not.toBe('header');
+    expect(target?.[0]).toContain('class="top-target"');
+    expect(page.indexOf(target?.[0] ?? 'missing')).toBeLessThan(page.indexOf('class="site-header"'));
     for (const link of SOCIAL_LINKS) expect(page).toContain(`href="${link.url}"`);
   });
 
@@ -146,7 +151,7 @@ describe('CSP-safe and self-contained output', () => {
   it('allows only the no-cookie YouTube origin in built JavaScript', () => {
     for (const path of filesBelow(distRoot).filter((file) => extname(file) === '.js')) {
       const source = readFileSync(path, 'utf8');
-      for (const match of source.matchAll(/https:\/\/[^`'"\s)]+/gu)) {
+      for (const match of source.matchAll(/https?:\/\/[^`'"\s)]+/gu)) {
         expect(new URL(match[0]).origin, path).toBe('https://www.youtube-nocookie.com');
       }
     }
