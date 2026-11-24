@@ -2,53 +2,45 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-23 14:18 (UTC+3) by Codex
+Last updated: 2026-11-24 12:12 (UTC+3) by Codex
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
 | Phase | A (plan Tasks 1-4) |
-| Current task | Task 1: Repository, tooling and accounts |
-| Branch | `task-01-audit` |
-| Step | Step 13: audit branch handoff |
-| Status | Task 1 on main, waiting for audit |
-| PR | none; Claude will open the Task 1 audit PR |
-| Last commit on branch | `db105a0 chore: scaffold astro project and tooling` on `main`; audit handoff commit pending |
+| Current task | Task 2: Description parser |
+| Branch | `task-02-description-parser` |
+| Step | Step 5: PR open; waiting for audit |
+| Status | PR open, waiting for audit |
+| PR | #2: https://github.com/muataz94/cue-site/pull/2 |
+| Last commit on branch | `611b9ab feat: parse prompt, model and category from video descriptions`; handoff commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
 
-- [x] Step 1: tools checked; Node v22.23.5, npm 10.9.9, Git 2.55.0, GitHub CLI 2.102.0; `gh` authenticated as `muataz94`.
-- [x] Step 2: global `core.autocrlf=false`; local Git identity uses `muataz94` and the supplied GitHub noreply address.
-- [x] Step 3: confirmed `E:\Cue Clips Website\cue-site`, public GitHub repository, `main`, `AGENTS.md`, and `docs/HANDOFF.md`.
-- [x] Step 4 partial: `create-astro` 5.3.2 accepted `--typescript strict`; minimal scaffold copied into the repository; `tsconfig.json` extends `astro/tsconfigs/strict`.
-- [x] The scaffold's generic `AGENTS.md` briefly overwrote the project file; Codex caught this in robocopy output and restored the project-specific instructions captured earlier in the session.
-- [x] Step 4 complete: owner deleted temporary folder; Astro 7.4.13, Vitest 5.1.1 and tsx 4.23.15 installed; npm metadata checked; `npm audit --audit-level=high` found 0 vulnerabilities.
-- [x] Step 5: added `test` and `ingest` scripts and `vitest.config.ts` test include.
-- [x] Step 6: added required ignores, LF/UTF-8 editor rules, README, and MIT licence.
-- [x] Step 7: added the exact seven VS Code extension recommendations; scaffold launch config removed.
-- [x] Step 8: added lockfile and unsafe-HTML guard tests; baseline passed (2 files, 3 tests); each guard was deliberately made to fail for the intended reason, restored, and the full suite passed again.
-- [x] Step 9: added minimal `ci` workflow with read-only permissions, checkout credentials disabled, Node 22 npm cache, `npm ci`, tests, and build; both actions pinned to live-resolved full SHAs.
-- [x] Step 10: `npm test` passed 2 files/3 tests; `npm run build` completed and generated `dist/index.html`; ignored outputs and environment files absent from status; secret-like string scan found none.
-- [x] Step 11 partial: created the single authorised root commit on `main` with exact message `chore: scaffold astro project and tooling`; local tests and build are green.
-- [x] Step 11 complete: pushed `db105a0` to `origin/main`; GitHub Actions run 45162691936 completed successfully and every `ci` step passed.
-- [x] Step 12: owner created active `main` ruleset with no bypass, PR required at 0 approvals, required `ci`, deletion restriction, and force-push block; set Actions read-only permissions; disabled Actions PR approval; enabled secret scanning and push protection; confirmed account passkey or 2FA.
-- [x] Step 12 proof: direct push of empty commit `8ab4193 test: ruleset check` was rejected with GH013, required `ci`, and "Changes must be made through a pull request"; owner approved `git reset --hard origin/main`, returning local `main` to `db105a0`.
-- [x] Step 13 partial: created `task-01-audit` from `db105a0` and prepared this handoff for Claude.
+- [x] Step 0: verified Task 1 audit PR #1 merged, fast-forwarded `main` to `4c0c601`, read the audit results, and created `task-02-description-parser`.
+- [x] Task 2 failure scenarios identified: missing or empty `PROMPT:`, absent/empty `MODEL:`, unknown and mixed-case hashtags, first-category precedence, CRLF input, inline and multiline prompts, hashtag-only terminator, hostile HTML text, long input, mixed Arabic/English, removable and preserved invisible characters, `#productshot` alias, and linear-time performance on 200 KB input.
+- [x] Audit follow-up: `npm install --package-lock-only` changed only the root engine range to `>=22.23.4 <23`; `npm audit --audit-level=high --json` reported 0 vulnerabilities.
+- [x] Step 1: wrote `tests/parse-description.test.ts` with 29 tests covering every required behavior and edge case.
+- [x] Step 2: focused test run failed as expected: `Cannot find module '../src/lib/parse-description'`.
+- [x] Step 3: implemented exact `Category` and `Item` types plus linear, line-by-line `parseDescription`; no nested-quantifier regex or HTML interpretation.
+- [x] Step 4: focused suite passed 29 tests. Self-review added and proved a failing regression for a model after a hashtag-only prompt terminator, then separated model and prompt scans; 29 tests passed again.
+- [x] Step 4 verification: full suite passed 4 files/33 tests; `npm run build` ended `Complete!`; `dist/index.html` exists; `npm audit --audit-level=high` found 0 vulnerabilities; `git diff --check` passed; secret-like scan found none.
+- [x] Step 5: self-reviewed the complete diff, pushed `task-02-description-parser`, and opened PR #2 with the exact required title and complete verification body.
 
 ## 3. Not done yet
 
-- [ ] Claude: audit Task 1 using `AUDIT-PLAYBOOK.md`, commit the audit log and any fixes on `task-01-audit`, and open a PR titled `chore: task 1 audit fixes and handoff`.
-- [ ] Owner: squash-merge the audit PR when Claude says it is ready, then tell Codex `AUDIT DONE`.
+- [ ] Claude: audit PR #2 and push any fixes to `task-02-description-parser`.
+- [ ] Owner: squash-merge PR #2 when Claude says it is ready, then tell Codex `AUDIT DONE`.
 
 ## 4. Exact next command
 
 ```powershell
-Get-Content -Raw -LiteralPath .\AGENTS.md
+gh pr view 2 --json state,mergedAt
 ```
 
-Expected result: Claude reads the complete repository rules before auditing Task 1.
+Expected result after the owner finishes the audit and squash-merges: `state` is `MERGED` and `mergedAt` is non-null.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -82,6 +74,7 @@ Expected result: Claude reads the complete repository rules before auditing Task
 - The prescribed robocopy command copied Astro's generic `AGENTS.md` over the project-specific file. Codex restored the captured project instructions; future scaffold copies must exclude `AGENTS.md`.
 - Deleting `E:\Cue Clips Website\cue-scaffold` was blocked twice by execution policy; owner completed it manually.
 - The generated `public/favicon.ico` remains in the repository but is unreferenced; deletion was blocked once by execution policy. The active SVG favicon uses only brand colors.
+- Task 1 audit follow-up completed in Task 2: root lockfile engine range is synchronized to `>=22.23.4 <23`.
 - Interface or plan deviations (must be owner-approved): Task 4 will add optional `commitViewsOnly?: boolean` because the owner chose daily view-only commits. No other deviations.
 
 ## 8. Environment notes
@@ -93,13 +86,16 @@ Expected result: Claude reads the complete repository rules before auditing Task
 
 One block per PR. Severity: critical, high, medium, low. Critical, high and medium are fixed before merge. Low may be fixed or recorded in section 7 with the owner's agreement.
 
-### PR #<n>: <exact PR title>
+### PR #1: chore: task 1 audit fixes and handoff
 
-Audited by: <Claude> on <date>. Commit audited: <short SHA>.
-Commands: `npm ci` <ok/fail>, `npm test` <n passed>, `npm run build` <ok/fail>, `npm audit --audit-level=high` <0 high/critical>, CI `ci` <pass/fail>.
+Audited by: Claude on 2026-11-24. Commit audited: `db105a0` on `main`, `4cffe0f` on the audit branch. Merged as `4c0c601`.
+Commands: `npm ci` ok, `npm test` 3 files/4 tests passed, `npm run build` ok, `npm audit --audit-level=high` 0 vulnerabilities, CI `ci` passed.
 
 | # | Severity | File:line | Finding | Fix | Fix commit | Status |
 |---|---|---|---|---|---|---|
-| 1 | <high> | <src/lib/parse-feed.ts:42> | <what is wrong and why it matters> | <what was changed; test added> | <short SHA> | <fixed / open / accepted by owner> |
+| 1 | medium | `AGENTS.md` section 5 item 8 | Invisible-character escape example was corrupted. | Restored the `\\u202E` escape example. | `1889959` | fixed |
+| 2 | low | `package.json`, `tests/engines.test.ts` | `engines.node` allowed Node 24 despite the Node 22 requirement. | Added a failing guard test, then restricted the engine to `>=22.23.4 <23`. | `36ca3dd`, `6757874` | fixed |
+| 3 | low | `README.md` | Setup used `npm install` instead of reproducible `npm ci`. | Changed setup command to `npm ci`. | `ae723f2` | fixed |
+| 4 | low | `package-lock.json` root metadata | Root `engines.node` still had the old range because the web editor could not open the generated lockfile. | Ran `npm install --package-lock-only`; only the root engine range changed to `>=22.23.4 <23`. | Task 2 `73f8ef7` | fixed |
 
-Result: <ready to merge / blocked: reason>
+Result: merged and ready for Task 2. Other recorded low notes: unreferenced scaffold ICO; unsafe-HTML guard intentionally matches the current never-do list; CI has no timeout/concurrency yet.
