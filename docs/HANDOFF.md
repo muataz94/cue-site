@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Codex
+Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 
 ## 1. Where we are
 
@@ -12,7 +12,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
 | Step | Step 8 complete; PR open |
-| Status | PR open, waiting for audit |
+| Status | PR open, audited; audit patch `task-05-audit.patch` to apply and push |
 | PR | #5: `feat: layout, tokens and bilingual routing` |
 | Last commit on branch | `2df3759 feat: layout, tokens and bilingual routing` |
 | Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
@@ -82,7 +82,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 
 ## 4. Exact next command
 
-Ask Claude to audit PR #5 with `AUDIT-PLAYBOOK.md`; after it is merged, tell Codex `AUDIT DONE`.
+Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), run `npm test` and `npm run build`, `git push`, wait for `ci`, then the owner merges with "Squash and merge" and tells Codex `AUDIT DONE`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -174,9 +174,16 @@ Ask Claude to audit PR #5 with `AUDIT-PLAYBOOK.md`; after it is merged, tell Cod
 - Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
 - Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
-- Task 5 manual note: header and footer logo links are 32 px tall. The prompt's 44 px target explicitly covers social icons, which pass; no blocking change was requested.
-- Task 5 manual note: Arabic title/follow copy transliterates the brand as `\u0643\u064a\u0648`, while the visual wordmark remains Latin `Cue`; owner will choose the preferred Arabic brand treatment during PR review.
-- Task 5 manual note: the floating back-to-top control could not be exercised because the placeholder page (612 px) was not long enough against the 577 px viewport. The no-JS hidden state and footer link passed; retest the floating control in Task 6 when the page has scrollable content.
+- Closed in the Task 5 audit: header and footer logo links now have a 44 px minimum height (test in `tests/tokens.test.ts`).
+- Closed in the Task 5 audit: Arabic copy now writes `Cue` and `Cue Clips` in Latin script, matching the wordmark, `brand.name` and the prototype v6 string for `Follow Cue Clips`. A test bans the transliteration. If the owner prefers the transliteration, revert the audit commits for this item (test and copy) together.
+- Task 5 manual note: the floating back-to-top control could not be exercised because the placeholder page (612 px) was not long enough against the 577 px viewport. The no-JS hidden state and footer link passed. The Task 5 audit added `tests/back-to-top.test.ts` (fake `window`/`document`, no jsdom): hidden up to one viewport of scroll, shown past it, one passive listener, one update per animation frame. Still retest it in a browser in Task 6 when the page scrolls.
+- Task 5 audit low (open): the language link carries `lang` of the other language but its `aria-label` is in the page language, so a screen reader may read "Switch to Arabic" with an Arabic voice (and the Arabic label with an English voice). The markup is what the Task 5 prompt prescribed. Fix later: put `lang={other}` on an inner `<span>` around the visible name, or drop the `aria-label` so the accessible name is the language name in its own language.
+- Task 5 audit low (open): the footer `nav` labelled `lang.label` ("Language") also holds the "Back to top" link. Give the to-top link its own place outside that `nav`, or label the `nav` differently.
+- Task 5 audit low (open): Arabic `header.follow` is `\u062a\u0627\u0628\u0639 \u0627\u0644\u0642\u0646\u0627\u0629` ("Follow the channel") while English says "Follow on YouTube"; suggested `\u062a\u0627\u0628\u0639 \u0639\u0644\u0649 \u064a\u0648\u062a\u064a\u0648\u0628` ("Follow on YouTube"). Arabic `home.description` ends with "in Arabic", which mirrors English "in English" but can read as if the prompts were Arabic (prompts are always English). Owner wording decisions.
+- Task 5 audit low (open): `src/pages/index.astro` must exist for Astro i18n, but its body is ignored (Astro's i18n redirect wins, with the route-priority warning). The emitted root is a meta refresh after 2 s with English text and no `lang`. Task 10: real 301 from `/` to `/en/`.
+- Task 6 requirement (Task 5 audit): `tests/layout-dist.test.ts` checks `link`, `script` and `img` sources only. When the YouTube embed arrives, extend it to `iframe`, `source`, `video`, `audio`, `object` and `embed`, allowing only `https://www.youtube-nocookie.com/embed/<valid id>`.
+- Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
+- Task 5 audit low (open): `back-to-top.ts` updates only on scroll, not on resize; after a resize the control can be in the wrong state until the next scroll.
 
 ## 8. Environment notes
 
@@ -259,3 +266,31 @@ Mutations: 42 tried. 8 survived at first: 6 real (CLI hour gate replaced with a 
 Earlier audit fixes confirmed intact: U+2028/U+2029 marker matching, code-point ID tie-break, published-timestamp validation, plain-digit views, DOCTYPE/ENTITY rejection before parsing. Lockfile: only change is the exact `fast-xml-parser` 5.12.1 pin; all `resolved` URLs on `registry.npmjs.org`; install-script packages unchanged (esbuild, fsevents). No new dependency or npm script.
 Security scan (owner-run, 2026-11-24, 18 files): 0 verified findings; 1 low fixed (prototype-name hashtag lookup such as `#constructor` returned an inherited value instead of `other`) in the two commits on top of `59711c5` (test, then fix).
 Result: ready to merge after the patch is applied and pushed, `ci` passes, and the owner-run security scan has no unfixed high or medium finding.
+
+### PR #5: feat: layout, tokens and bilingual routing
+
+Audited by: Claude on 2026-11-24 at `16e54d4` (base `6927c44`). Fixes delivered as `task-05-audit.patch` (6 commits, last one is this audit log); commit IDs below are from the audit branch and change when the patch is applied with `git am`.
+PR: title exact, base `main`, branch `task-05-layout-i18n`, `ci` pass at `16e54d4`. PR body has all sections; [verify] results are inside "Tests and verification" (Astro redirect) rather than a separate heading.
+Commands: `npm ci` ok, `npm test` 12 files/172 tests before and 13 files/183 after, `npm run build` ok (`Complete!`, 3 pages), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. Dist checks (prompt step 4): `dist/en/index.html`, `dist/ar/index.html`, `dist/index.html` exist; `dir="rtl"` on line 1 of the AR page; no inline `<style>`, `style=`, `on*=` or inline `<script>`; no banned words or Google Fonts hosts; 4 `.woff2`; 0 `.map`; non-ASCII in `src`/`tests` only in the four binary fonts and the pre-existing feed fixtures. Hidden items: 13 of 13 hidden, 0 IDs found in `dist/`.
+D1-D19: D1 (0 invisible, 0 non-ASCII added lines), D2, D10, D11 (lockfile and `package.json` unchanged), D14, D15 (only the approved `TranslationKey` narrowing), D16 pass; D3-D9, D12, D13, D17-D19 not applicable (no parser, `scripts/` or `.github/` change). Brand colours, logical properties, weights, motion, no external requests, text-only rendering: pass after fixes.
+Mutations: 63 tried on the guard tests (tokens 15, layout-source 11, layout-dist 14, i18n 16, back-to-top 6, touch target 1). Before the audit 15 of the 56 applicable survived: `fill="white"`, `transition: all`, durations in seconds, named colour `red`, `font: 700` shorthand, a dropped footer social icon, `most-used`, Arabic "most used" without tanween, an AI name in Arabic script, U+200F in Arabic copy, Arabic-Indic digits, plus 3 below; the back-to-top script had no test. After the audit all are caught except 3: root `index.astro` redirect target (equivalent: Astro ignores that page body), `inlineStylesheets: 'auto'` (equivalent while the CSS bundle is over 4 KB; any inline `<style>` is still caught in `dist`), external `<iframe>` (not covered; Task 6 requirement in section 7).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `tests/tokens.test.ts` | Guards could not fail for rules they claim: `fill="white"` or `color: red`, `transition: all`, durations in `s`, `font: 700 ...` shorthand all passed. | Paint values only tokens or `currentColor`; no `white`/`black` anywhere; `all` removed from allowed transition words; seconds banned in transition/animation; font shorthand weights checked. | `00a5da7` | fixed |
+| 2 | high | `tests/i18n.test.ts` | Copy rules were English-only: `most-used`, Arabic "most used" without tanween, AI names in Arabic script, U+200E/U+200F/U+061C and Arabic-Indic digits all passed. | Hyphen/space-tolerant English pattern; Arabic stems and AI names after removing diacritics and unifying alef; bidi-mark and Arabic-digit checks. | `35a1746` | fixed |
+| 3 | medium | `src/i18n/ar.json` | Arabic copy transliterated the brand (8 values) while the wordmark, `brand.name` and the prototype's reused string (`Follow Cue Clips` -> Arabic with Latin `Cue Clips`) use Latin; prompt question 5 says reuse prototype strings. | Test, then Latin `Cue` / `Cue Clips` in those 8 values; no other wording changed. | `35a1746`, `22bbe2d` | fixed |
+| 4 | medium | `tests/layout-dist.test.ts:79` | Removing a footer social icon passed, because the YouTube URL is also in the header follow button. | Footer must hold exactly the four `.social-link` anchors, in order, each with its URL and translated `aria-label`. | `5a71107` | fixed |
+| 5 | medium | `src/scripts/back-to-top.ts` | Floating control untested (manual check impossible on a short page). | `tests/back-to-top.test.ts` with fake `window`/`document`; 6 mutations caught. | `5a71107` | fixed |
+| 6 | low | `public/favicon.svg:4` | Mask colours changed from white/black to bone/charcoal, so the luminance mask drew the bone ring at about 85% opacity. | Test, then the gap drawn with a charcoal circle; no mask, brand colours only. | `00a5da7`, `d0b82fd` | fixed |
+| 7 | low | `src/styles/base.css:150` | Logo home links 32 px tall (other header links 44 px). | Test, then `min-block-size: 44px` on `.brand`. | `00a5da7`, `d0b82fd` | fixed |
+| 8 | low | `src/components/LangLink.astro:17` | `aria-label` in the page language on an element with the other `lang`. | Recorded (prompt-mandated markup). | - | open (section 7) |
+| 9 | low | `src/components/Footer.astro:37` | "Back to top" sits inside the `nav` labelled "Language". | Recorded. | - | open (section 7) |
+| 10 | low | `src/i18n/ar.json` | `header.follow` drops "YouTube"; `home.description` "in Arabic" ambiguity. | Recorded as owner wording choices. | - | open (section 7) |
+| 11 | low | `src/pages/index.astro` | Page body ignored by Astro i18n; root is a 2 s meta refresh. | Recorded for Task 10. | - | open (section 7) |
+| 12 | low | `tests/layout-dist.test.ts:98` | Same-origin check skips `iframe`/`source`/`video`/`object`/`embed`. | Recorded as a Task 6 requirement. | - | open (section 7) |
+| 13 | low | `src/styles/base.css:281`, `src/scripts/back-to-top.ts:18` | Icon cut-outs charcoal on a raise footer; no resize update. | Recorded. | - | open (section 7) |
+
+Arabic review: grammar and spelling correct; key parity exact (21 keys, same order); every value except `brand.name` differs from English. Wording natural for UI (`\u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a` for "prompts" matches the prototype's usage). Brand fixed as item 3; two optional wording changes in section 7.
+Security scan: not required by the playbook (no change under `scripts/` or `.github/`; `src/scripts/back-to-top.ts` is a browser script with no network, storage or HTML writes). The owner may still run it.
+Result: ready to merge after the patch is applied and pushed and `ci` passes.
