@@ -9,7 +9,7 @@ import { slugFor } from '../src/lib/slug';
 import { SOCIAL_LINKS } from '../src/lib/site';
 import type { Item } from '../src/lib/types';
 import { visibleItems } from '../src/lib/visible-items';
-import { expectHtmlPolicy } from './helpers/html-policy';
+import { expectHtmlPolicy, isSiteMetadataLink } from './helpers/html-policy';
 
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const distRoot = join(repositoryRoot, 'dist');
@@ -230,7 +230,8 @@ describe('CSP-safe and self-contained output', () => {
       expect(page).not.toMatch(/<style\b/iu);
       expect(page).not.toMatch(/\sstyle="/iu);
       expect(page).not.toMatch(/\son[a-z]+="/iu);
-      expect(page).not.toMatch(/<script\b(?![^>]*\ssrc=)[^>]*>/iu);
+      // The only inline script is the JSON-LD data block (exact tag); the shared policy checks its content.
+      expect(page).not.toMatch(/<script\b(?![^>]*\ssrc=)(?!\s+type="application\/ld\+json">)[^>]*>/iu);
     }
   });
 
@@ -244,7 +245,8 @@ describe('CSP-safe and self-contained output', () => {
     const files = filesBelow(distRoot);
     for (const path of files.filter((file) => extname(file) === '.html')) {
       const page = readFileSync(path, 'utf8');
-      for (const match of page.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"/giu)) {
+      for (const match of page.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"[^>]*>/giu)) {
+        if (isSiteMetadataLink(match[0])) continue;
         expect(match[1]).toMatch(/^(?:\/(?!\/)|\.\.?\/)/u);
       }
     }

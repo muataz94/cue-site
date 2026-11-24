@@ -4,11 +4,13 @@ import Breadcrumbs from '../src/components/Breadcrumbs.astro';
 import CategoryView from '../src/components/CategoryView.astro';
 import PromptView from '../src/components/PromptView.astro';
 import Base from '../src/layouts/Base.astro';
+import PromptPage from '../src/pages/[lang]/p/[slug].astro';
 import { t, type Lang } from '../src/i18n';
 import { formatViews } from '../src/lib/format';
 import { categoryPath, libraryPath, promptPath } from '../src/lib/paths';
-import { presentCategories, relatedItems } from '../src/lib/routes';
+import { presentCategories, promptRoutes, relatedItems } from '../src/lib/routes';
 import { CHANNEL_URL } from '../src/lib/site';
+import { siteUrl } from '../src/lib/site-url.mjs';
 import { slugFor } from '../src/lib/slug';
 import type { Category, Item } from '../src/lib/types';
 import { filterAndSort } from '../src/scripts/library';
@@ -22,7 +24,7 @@ const hiddenIds = hidden.map(({ id }) => id);
 let container: Awaited<ReturnType<typeof AstroContainer.create>>;
 
 beforeAll(async () => {
-  container = await AstroContainer.create();
+  container = await AstroContainer.create({ astroConfig: { site: siteUrl(process.env.SITE_URL), trailingSlash: 'always' } });
 });
 
 async function render(
@@ -239,10 +241,26 @@ describe('Breadcrumbs', () => {
 describe('Base head slot', () => {
   it('places named head slot content inside the document head', async () => {
     const html = await container.renderToString(Base, {
-      props: { lang: 'en', title: 'T', description: 'D' },
+      props: { lang: 'en', title: 'T', description: 'D', path: '/en/' },
       slots: { head: '<meta name="x-slot-test" content="1">' },
     });
     const head = html.match(/<head>([\s\S]*?)<\/head>/u)?.[1] ?? '';
     expect(head).toContain('<meta name="x-slot-test" content="1">');
+    expect(html.split('x-slot-test')).toHaveLength(2);
+  });
+
+  it('places the prompt page JSON-LD inside the document head, once', async () => {
+    const route = promptRoutes(items)[0];
+    const html = await container.renderToString(PromptPage, { params: route.params, props: route.props });
+    const head = html.match(/<head>([\s\S]*?)<\/head>/u)?.[1] ?? '';
+    expect(head.match(/<script type="application\/ld\+json">/gu)).toHaveLength(1);
+    expect(html.match(/application\/ld\+json/gu)).toHaveLength(1);
+  });
+
+  it('refuses to render without a page path or without a configured site', async () => {
+    await expect(container.renderToString(Base, { props: { lang: 'en', title: 'T', description: 'D' } })).rejects.toThrow();
+    await expect(container.renderToString(Base, { props: { lang: 'en', title: 'T', description: 'D', path: '/' } })).rejects.toThrow();
+    const siteless = await AstroContainer.create();
+    await expect(siteless.renderToString(Base, { props: { lang: 'en', title: 'T', description: 'D', path: '/en/' } })).rejects.toThrow();
   });
 });

@@ -20,7 +20,7 @@ const lang = value;
 const items = filterAndSort(visibleItems(itemsData as Item[]), { category: 'all', sort: 'latest' });
 ---
 
-<Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')}>
+<Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')} path={`/${lang}/`}>
   <Hero lang={lang} demo={items} />
   <Library lang={lang} items={items} />
   <Faq lang={lang} />

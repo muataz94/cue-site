@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import CategoryView from '../../../components/CategoryView.astro';
 import itemsData from '../../../../data/items.json';
 import { isLang, t } from '../../../i18n';
+import { categoryPath } from '../../../lib/paths';
 import { categoryRoutes } from '../../../lib/routes';
 import type { Category, Item } from '../../../lib/types';
 import { visibleItems } from '../../../lib/visible-items';
@@ -25,6 +26,6 @@ const lang = value;
 const { category, items, categories } = Astro.props;
 ---
 
-<Base lang={lang} title={`${t(lang, `category.${category}`)} | ${t(lang, 'brand.name')}`} description={t(lang, 'categoryPage.description')}>
+<Base lang={lang} title={`${t(lang, `category.${category}`)} | ${t(lang, 'brand.name')}`} description={t(lang, 'categoryPage.description')} path={categoryPath(lang, category)}>
   <CategoryView lang={lang} category={category} items={items} categories={categories} />
 </Base>

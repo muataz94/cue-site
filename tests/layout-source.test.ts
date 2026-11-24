@@ -69,8 +69,16 @@ describe('layout source safety', () => {
   });
 
   it('contains no inline style, event code or unsafe Astro escape hatch', () => {
+    // Task 8: the prompt page's single JSON-LD data block is the one allowed set:html
+    // (no-unsafe-html checks its value comes from videoJsonLd); everything else is unchanged.
+    const promptPage = join(sourceRoot, 'pages', '[lang]', 'p', '[slug].astro');
+    const jsonLdElement = '<script type="application/ld+json" slot="head" set:html={jsonLd} />';
     for (const path of layoutFiles) {
-      const source = readFileSync(path, 'utf8');
+      let source = readFileSync(path, 'utf8');
+      if (path === promptPage) {
+        expect(source.split(jsonLdElement)).toHaveLength(2);
+        source = source.replace(jsonLdElement, '');
+      }
       expect(source, relative(repositoryRoot, path)).not.toMatch(/\sstyle\s*=/iu);
       expect(source, relative(repositoryRoot, path)).not.toMatch(/\son[a-z]+\s*=/iu);
       expect(source, relative(repositoryRoot, path)).not.toMatch(/\b(?:define:vars|is:inline|set:html)\b/iu);
@@ -146,10 +154,31 @@ describe('layout source safety', () => {
     }
   });
 
-  it('fills no head slot in any page yet (Task 8 adds metadata there)', () => {
+  it('fills the head slot only on the prompt page, and only with its JSON-LD block', () => {
+    const prompt = join(sourceRoot, 'pages', '[lang]', 'p', '[slug].astro');
     for (const path of filesBelow(join(sourceRoot, 'pages'), '.astro')) {
-      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/slot\s*=\s*["']head["']/iu);
+      const source = readFileSync(path, 'utf8');
+      const slots = source.match(/slot\s*=\s*["']head["']/giu) ?? [];
+      if (path === prompt) {
+        expect(slots).toHaveLength(1);
+        expect(source).toContain('<script type="application/ld+json" slot="head" set:html={jsonLd} />');
+      } else {
+        expect(slots, relative(repositoryRoot, path)).toHaveLength(0);
+      }
     }
+  });
+
+  it('gives every Base page its own path, and keeps the root redirect off Base', () => {
+    const pages = filesBelow(join(sourceRoot, 'pages'), '.astro');
+    const base = readFileSync(join(sourceRoot, 'layouts', 'Base.astro'), 'utf8');
+    expect(base).toMatch(/^\s*path: string;$/mu);
+    for (const path of pages) {
+      const source = readFileSync(path, 'utf8');
+      if (!source.includes('<Base')) continue;
+      expect(source, relative(repositoryRoot, path)).toMatch(/<Base\b[^>]*\spath=\{/u);
+    }
+    const root = readFileSync(join(sourceRoot, 'pages', 'index.astro'), 'utf8');
+    expect(root).not.toContain('Base');
   });
 
   it('declares the real 480x360 hqdefault thumbnail size', () => {
