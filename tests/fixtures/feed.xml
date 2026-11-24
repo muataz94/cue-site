@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UC739yG9R2zYRaIoA_2rsPqA"/>
+ <id>yt:channel:739yG9R2zYRaIoA_2rsPqA</id>
+ <yt:channelId>739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+ <title>Cue Clips</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA"/>
+ <author>
+  <name>Cue Clips</name>
+  <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+ </author>
+ <published>2025-09-08T11:24:03+00:00</published>
+ <entry>
+  <id>yt:video:mQK7ZMZd8vw</id>
+  <yt:videoId>mQK7ZMZd8vw</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>حوّل بودكاستك لـ 10 ريلز مجاناً | AutoClip</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/mQK7ZMZd8vw"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-23T15:31:11+00:00</published>
+  <updated>2026-11-23T21:33:22+00:00</updated>
+  <media:group>
+   <media:title>حوّل بودكاستك لـ 10 ريلز مجاناً | AutoClip</media:title>
+   <media:content url="https://www.youtube.com/v/mQK7ZMZd8vw?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/mQK7ZMZd8vw/hqdefault.jpg" width="480" height="360"/>
+   <media:description>عندك بودكاست ساعتين؟ AutoClip تطلّع منه 10 ريلز لحالها — مجانية ومفتوحة المصدر (رخصة MIT) وتشتغل على جهازك.
+
+🔗 الرابط: https://github.com/zhouxiaoka/autoclip
+
+ماذا تفعل الأداة؟
+• تستورد فيديو طويل (mp4) مع ملف ترجمة SRT اختياري
+• تختار المنصة: ريلز / تيك توك / شورتس (عمودي)
+• تطلّع حتى 10 مقاطع مرتّبة من الأفضل، ومعها غلاف وعنوان ووصف وهاشتاقات
+
+تجربة المطوّر: بودكاست 1:43 ساعة على ماك Apple Silicon ← 10 مقاطع خلال 7.5 دقيقة، بتكلفة نموذج نصي حوالي ¥0.09 (بدون التفريغ الصوتي السحابي وتوليد الصور).
+
+⚠️ ملاحظات مهمة:
+• التحليل السحابي يحتاج مفتاح API يحاسبك عليه المزوّد؛ يوجد خيار محلي عبر Ollama أو LM Studio
+• أول تفريغ صوتي بدون ترجمة يحمّل Whisper المحلي (~220 MB)
+• التثبيت المكتبي لويندوز 10/11 (x64) وماك Apple Silicon؛ ويندوز قد يعرض تحذير SmartScreen (More info ← Run anyway)
+• استخدمها فقط على محتوى تملك حقوقه وراجع النتيجة قبل النشر
+
+AI-generated video + AI voice-over | فيديو وتعليق صوتي بالذكاء الاصطناعي
+
+#Shorts #GitHubGems #AutoClip #OpenSource #ذكاء_اصطناعي #بودكاست</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="24"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:MHzZEPYSvZU</id>
+  <yt:videoId>MHzZEPYSvZU</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>FreeVideo: Free AI Video Generator on Your PC | مولّد فيديو AI مجاني على جهازك</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/MHzZEPYSvZU"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-22T15:01:38+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>FreeVideo: Free AI Video Generator on Your PC | مولّد فيديو AI مجاني على جهازك</media:title>
+   <media:content url="https://www.youtube.com/v/MHzZEPYSvZU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/MHzZEPYSvZU/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Get FreeVideo (free, open-source AI video generator that runs on your own PC): https://github.com/FlashML-org/FreeVideo
+
+FreeVideo: مولّد فيديو بالذكاء الاصطناعي مجاني ومفتوح المصدر يشتغل على جهازك. يشغّل نموذج MiniMax H3 محلياً على كرت 8GB VRAM و 16GB RAM، على ويندوز وماك ولينكس، مع وضع وكيل (Agent) يدعم Claude Code. الكود: Apache-2.0. أوزان النموذج: ترخيص MiniMax H3 المجتمعي، ويستثني أمريكا والاتحاد الأوروبي وبريطانيا وكوريا الجنوبية. اقرأ الترخيص قبل أي استخدام تجاري. التوليد أبطأ على كروت 8GB.
+
+Free open-source local AI video generator. Runs MiniMax H3 on 8 GB VRAM. Code is Apache-2.0; model weights use the MiniMax H3 community license, which excludes the US, EU, UK and South Korea. Read the license before commercial use. AI-generated video with AI voice-over. GitHub Gems 012.
+
+اشترك لتشوف جوهرة GitHub جديدة كل يوم.
+
+#Shorts #FreeVideo #ذكاء_اصطناعي #مفتوح_المصدر #GitHubGems</media:description>
+   <media:community>
+    <media:starRating count="4" average="5.00" min="1" max="5"/>
+    <media:statistics views="76"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:HsPsZrTG8-U</id>
+  <yt:videoId>HsPsZrTG8-U</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>6 مهارات مجانية لـ Claude Code لتصميم مواقع الويب | 6 Free Skills</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/HsPsZrTG8-U"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-21T16:02:29+00:00</published>
+  <updated>2026-11-23T21:43:02+00:00</updated>
+  <media:group>
+   <media:title>6 مهارات مجانية لـ Claude Code لتصميم مواقع الويب | 6 Free Skills</media:title>
+   <media:content url="https://www.youtube.com/v/HsPsZrTG8-U?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/HsPsZrTG8-U/hqdefault.jpg" width="480" height="360"/>
+   <media:description>6 مهارات مجانية لـ Claude Code (كلود كود) مصمَّمة لتحارب شكل المواقع المكرر من الذكاء الاصطناعي (AI slop)، لتصميم مواقع الويب والواجهة الأمامية (Frontend).
+
+المهارات في الفيديو:
+1. frontend-design: https://github.com/anthropics/skills
+2. ui-ux-pro-max: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill
+3. emil-design-eng: https://github.com/emilkowalski/skills
+4. taste-skill: https://github.com/Leonxlnx/taste-skill
+5. impeccable: https://github.com/pbakaus/impeccable
+6. unslop: https://github.com/heydamir/unslop (من Damir Sokolovsky، رخصة CC BY 4.0)
+
+صفحات العرض في الفيديو سوّاها Claude باستخدام قواعد كل مهارة، لمنتج وهمي. الفيديو مصنوع بأدوات ذكاء اصطناعي.
+
+6 free Claude Code skills built to fight AI slop in website design. Skills are folders of instructions that Claude Code loads for a specific kind of task; these six cover frontend and UI design.
+Licenses, checked 19 Nov 2026: ui-ux-pro-max MIT, emil-design-eng MIT, taste-skill MIT, impeccable Apache-2.0, unslop CC BY 4.0 (by Damir Sokolovsky), frontend-design has its own terms in the repo.
+The demo pages were made by Claude using each skill's rules, for a fictional product. Made with AI tools.
+
+#Shorts #ClaudeCode #تصميم_مواقع #ذكاء_اصطناعي #Frontend</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="98"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:2LGYkFHbzXw</id>
+  <yt:videoId>2LGYkFHbzXw</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Free IDM Alternative: Open Source Download Manager | بديل IDM مجاني</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/2LGYkFHbzXw"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-20T13:07:01+00:00</published>
+  <updated>2026-11-23T21:33:19+00:00</updated>
+  <media:group>
+   <media:title>Free IDM Alternative: Open Source Download Manager | بديل IDM مجاني</media:title>
+   <media:content url="https://www.youtube.com/v/2LGYkFHbzXw?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/2LGYkFHbzXw/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Free IDM alternative for Windows: Mister Download Manager is an open-source (GPL-3.0) download manager that splits files into parts, resumes after your internet drops, and handles torrents and magnet links. No ads, no account.
+
+Official site: https://misterdownloadmanager.com
+GitHub: https://github.com/anefzaoui/misterdownloadmanager
+
+بديل IDM مجاني ومفتوح المصدر للويندوز: يقسّم الملف على أجزاء، يكمّل التحميل بعد انقطاع النت، ويدعم التورنت وروابط الماغنت. بدون إعلانات وبدون حساب.
+
+Honest notes: early preview. Windows may warn because the app is not code-signed yet, so download only from the official links. The ~5x speed figure is the developer's own benchmark against IDM 6.42 on a local test server, not an independent test or real internet conditions. Try it yourself.
+
+The voice-over is AI-generated.
+
+#Shorts #idmalternative #opensource #downloadmanager</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="66"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:kWCc6q4UgmE</id>
+  <yt:videoId>kWCc6q4UgmE</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Free Grammarly Alternative (Works Offline) | بديل Grammarly مجاني</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/kWCc6q4UgmE"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-19T13:06:38+00:00</published>
+  <updated>2026-11-23T21:33:22+00:00</updated>
+  <media:group>
+   <media:title>Free Grammarly Alternative (Works Offline) | بديل Grammarly مجاني</media:title>
+   <media:content url="https://www.youtube.com/v/kWCc6q4UgmE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/kWCc6q4UgmE/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Free Grammarly alternative that checks your writing on your device, even with Wi-Fi off. No cloud, no tracking. Harper works in Chrome, Edge, Firefox and VS Code. The catch: English only, and it doesn't rewrite your sentences.
+
+Official site: https://writewithharper.com
+GitHub: https://github.com/Automattic/harper
+
+بديل Grammarly مجاني يشتغل حتى بدون إنترنت. يفحص كتابتك على جهازك، بدون سحابة وبدون تتبع. العيب: إنكليزي بس وما يعيد صياغة جملك.
+
+#Shorts #grammarlyalternative #freetools #opensource</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="27"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:RmJmQRjwYbI</id>
+  <yt:videoId>RmJmQRjwYbI</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Free ATS Resume Builder: Make a CV Recruiters Can Read | منشئ سيرة ذاتية مجاني</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/RmJmQRjwYbI"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-16T20:02:29+00:00</published>
+  <updated>2026-11-23T21:33:19+00:00</updated>
+  <media:group>
+   <media:title>Free ATS Resume Builder: Make a CV Recruiters Can Read | منشئ سيرة ذاتية مجاني</media:title>
+   <media:content url="https://www.youtube.com/v/RmJmQRjwYbI?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/RmJmQRjwYbI/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Free ATS-friendly CV builder with an ATS readability check. This open-source tool helps make your CV easier for recruitment software to read before a recruiter reviews it. It includes job-specific CV and cover-letter tailoring, PDF and Word export, password-protected sharing, and 54 languages.
+
+منشئ سيرة ذاتية مجاني ومفتوح المصدر متوافق مع أنظمة ATS، يحسّن سيرتك حسب كل وظيفة ويصدّرها PDF أو Word.
+
+Comment &quot;CV&quot; and I'll reply with the tool name. اشترك للمزيد من أدوات GitHub المجانية.
+
+#Shorts #ATSResume #JobSearch #سيرة_ذاتية #مفتوح_المصدر</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="18"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:G00YvTxEMLg</id>
+  <yt:videoId>G00YvTxEMLg</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Type With Your Voice on PC: Free Offline Dictation | اكتب بصوتك على الكمبيوتر</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/G00YvTxEMLg"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-14T16:02:11+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>Type With Your Voice on PC: Free Offline Dictation | اكتب بصوتك على الكمبيوتر</media:title>
+   <media:content url="https://www.youtube.com/v/G00YvTxEMLg?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/G00YvTxEMLg/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Type with your voice on a PC using a free offline dictation app. After the one-time model download, hold Ctrl + Space (push-to-talk), speak, then release. Your words appear in any app, like Notepad.
+
+اكتب بصوتك على الكمبيوتر بتطبيق مجاني يشتغل بدون إنترنت: اضغط Ctrl + Space وتكلم ثم اترك الزر ويكتب كلامك لوحده.
+
+Follow Cue Clips for more free open-source tools. تابعنا للمزيد من أدوات GitHub المجانية.
+
+#Shorts #SpeechToText #الإنتاجية #مفتوح_المصدر</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="69"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:eTWNyrhnV78</id>
+  <yt:videoId>eTWNyrhnV78</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Test AI Video Models for Free Before You Pay | جرّب نماذج فيديو الذكاء الاصطناعي مجاناً</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/eTWNyrhnV78"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-11T16:04:02+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>Test AI Video Models for Free Before You Pay | جرّب نماذج فيديو الذكاء الاصطناعي مجاناً</media:title>
+   <media:content url="https://www.youtube.com/v/eTWNyrhnV78?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/eTWNyrhnV78/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Before paying for an AI video generator, compare the models first. One prompt goes to two anonymous AI video models. You watch both results, vote for the better one, and only then see which model made each video. A useful way to compare text-to-video models without relying on hype. Free to try, but generation requests are limited.
+
+قبل ما تدفع لأي مولّد فيديو ذكاء اصطناعي، قارن النماذج بنفسك: برومبت واحد ينرسل لنموذجين مجهولين، تشوف النتيجتين وتصوّت للأحسن، وبعدين تعرف شنهي النموذج.
+
+Want the site? Comment FREE. اكتب FREE بالتعليقات للرابط.
+
+#Shorts #AIVideo #ذكاء_اصطناعي #FreeAITools</media:description>
+   <media:community>
+    <media:starRating count="0" average="0.00" min="1" max="5"/>
+    <media:statistics views="9"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:cVf_qjYODjU</id>
+  <yt:videoId>cVf_qjYODjU</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Claude Duet vs ChatGPT Dots vs Grok Bot: Which AI Agent Wins? | أي وكيل ذكاء اصطناعي أفضل؟</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/cVf_qjYODjU"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-10T16:03:14+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>Claude Duet vs ChatGPT Dots vs Grok Bot: Which AI Agent Wins? | أي وكيل ذكاء اصطناعي أفضل؟</media:title>
+   <media:content url="https://www.youtube.com/v/cVf_qjYODjU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/cVf_qjYODjU/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Claude Duet vs Grok Bot vs ChatGPT Dots: which AI agent is actually better for your workflow?
+
+Claude Duet focuses on priorities and approval-sensitive actions. ChatGPT Dots keeps ongoing projects moving. Grok Bot uses multiple AI teammates working together. They can all keep work moving after you step away, but one approach is very different from the other two.
+
+مقارنة بين Claude Duet و ChatGPT Dots و Grok Bot: أي وكيل ذكاء اصطناعي تثق فيه بشغلك الحقيقي؟ اكتب AGENT بالتعليقات وقل اختيارك.
+
+Subscribe for more AI agents, automation workflows and useful AI tools. اشترك للمزيد.
+
+#Shorts #AIAgents #ClaudeDuet #ذكاء_اصطناعي #AITools</media:description>
+   <media:community>
+    <media:starRating count="2" average="5.00" min="1" max="5"/>
+    <media:statistics views="30"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:ZeKq4ZQejDo</id>
+  <yt:videoId>ZeKq4ZQejDo</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>ArtCraft: Open-Source AI Video With Real Creative Control | تحكم حقيقي بفيديو الذكاء الاصطناعي</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/ZeKq4ZQejDo"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-09T10:01:49+00:00</published>
+  <updated>2026-11-23T21:33:20+00:00</updated>
+  <media:group>
+   <media:title>ArtCraft: Open-Source AI Video With Real Creative Control | تحكم حقيقي بفيديو الذكاء الاصطناعي</media:title>
+   <media:content url="https://www.youtube.com/v/ZeKq4ZQejDo?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/ZeKq4ZQejDo/hqdefault.jpg" width="480" height="360"/>
+   <media:description>ArtCraft repository: https://github.com/storytold/artcraft
+
+AI video looks incredible until you need the character moved or the camera changed. ArtCraft is an open-source creative studio for staging scenes in 3D, positioning characters, composing camera shots, and working with supported AI image and video models.
+
+أرتكرافت: أداة مفتوحة المصدر تخليك تجهّز المشهد بـ 3D وتحرّك الشخصيات والكاميرا قبل ما تولّد الفيديو.
+
+The limitation: the app is free and open source, but hosted models can require paid credits or your own provider accounts. Generated results can still vary. التطبيق مجاني، لكن بعض النماذج تحتاج رصيد مدفوع.
+
+Would you rather direct an AI scene or keep rewriting prompts? Comment your choice and subscribe for more useful GitHub repositories. اشترك للمزيد من GitHub Gems.
+
+GitHub Gems 004 | ArtCraft
+
+#Shorts #AIVideo #ArtCraft #مفتوح_المصدر #GitHubGems</media:description>
+   <media:community>
+    <media:starRating count="0" average="0.00" min="1" max="5"/>
+    <media:statistics views="24"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:9qopRfsp86s</id>
+  <yt:videoId>9qopRfsp86s</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Your Own Google Photos? Meet Immich (Free, Self-Hosted) | بديل Google Photos مجاني</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/9qopRfsp86s"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-07T13:01:58+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>Your Own Google Photos? Meet Immich (Free, Self-Hosted) | بديل Google Photos مجاني</media:title>
+   <media:content url="https://www.youtube.com/v/9qopRfsp86s?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/9qopRfsp86s/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Immich on GitHub: https://github.com/immich-app/immich
+Official website: https://immich.app
+
+Could you run your own Google Photos alternative? Immich is an open-source, self-hosted photo and video app with mobile backup, smart search, and shared albums. It lets you manage your photo library on storage you control, but you still need to maintain your own server and independent backups. It's not unlimited free cloud storage.
+
+بديل Google Photos مجاني ومفتوح المصدر: Immich يخليك تخزّن صورك على سيرفرك الخاص مع نسخ احتياطي من الموبايل وبحث ذكي. بس لازم تدير السيرفر والنسخ الاحتياطية بنفسك.
+
+Would you move your photos to a self-hosted server? Comment your answer and subscribe. اشترك للمزيد من GitHub Gems.
+
+GitHub Gems 003 | Immich
+
+#Shorts #Immich #GooglePhotosAlternative #مفتوح_المصدر #GitHubGems</media:description>
+   <media:community>
+    <media:starRating count="1" average="5.00" min="1" max="5"/>
+    <media:statistics views="56"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:wawHmQrEdYI</id>
+  <yt:videoId>wawHmQrEdYI</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Superpowers: Make Your AI Coding Agent Plan, Test &amp; Verify | خلّ وكيل البرمجة يخطط قبل ما يكتب</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/wawHmQrEdYI"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-06T20:15:41+00:00</published>
+  <updated>2026-11-23T21:33:22+00:00</updated>
+  <media:group>
+   <media:title>Superpowers: Make Your AI Coding Agent Plan, Test &amp; Verify | خلّ وكيل البرمجة يخطط قبل ما يكتب</media:title>
+   <media:content url="https://www.youtube.com/v/wawHmQrEdYI?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/wawHmQrEdYI/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Superpowers on GitHub: https://github.com/obra/superpowers
+
+Superpowers is an open-source GitHub project that brings a structured software-development workflow to AI coding agents. Instead of jumping straight into implementation, it emphasizes brainstorming, planning, focused execution, and verification. Works with Claude Code and other supported coding agents. The trade-off: more process means more steps.
+
+Superpowers مشروع مفتوح المصدر يخلي وكيل البرمجة بالذكاء الاصطناعي يشتغل بخطوات منظّمة: عصف ذهني، تخطيط، تنفيذ، ثم تحقق. المقايضة: خطوات أكثر.
+
+Subscribe for more open-source projects and developer workflows. اشترك للمزيد من GitHub Gems.
+
+#Shorts #AICoding #ClaudeCode #مفتوح_المصدر #GitHubGems</media:description>
+   <media:community>
+    <media:starRating count="2" average="5.00" min="1" max="5"/>
+    <media:statistics views="28"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:7Cov6zrQpV0</id>
+  <yt:videoId>7Cov6zrQpV0</yt:videoId>
+  <yt:channelId>UC739yG9R2zYRaIoA_2rsPqA</yt:channelId>
+  <title>Microsoft MarkItDown: Convert PDF &amp; Docs to Markdown for AI | حوّل PDF إلى Markdown</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/7Cov6zrQpV0"/>
+  <author>
+   <name>Cue Clips</name>
+   <uri>https://www.youtube.com/channel/UC739yG9R2zYRaIoA_2rsPqA</uri>
+  </author>
+  <published>2026-11-04T13:07:13+00:00</published>
+  <updated>2026-11-23T21:33:18+00:00</updated>
+  <media:group>
+   <media:title>Microsoft MarkItDown: Convert PDF &amp; Docs to Markdown for AI | حوّل PDF إلى Markdown</media:title>
+   <media:content url="https://www.youtube.com/v/7Cov6zrQpV0?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/7Cov6zrQpV0/hqdefault.jpg" width="480" height="360"/>
+   <media:description>MarkItDown on GitHub: https://github.com/microsoft/markitdown
+
+Your AI doesn't really want your PDF, it wants the information inside it. Microsoft MarkItDown is an open-source tool that converts documents and supported files into Markdown for AI and LLM workflows.
+
+MarkItDown من Microsoft أداة مفتوحة المصدر تحوّل ملفاتك (PDF وغيرها) إلى Markdown حتى يفهمها الذكاء الاصطناعي أسهل.
+
+Save this Short and subscribe to Cue Clips for more useful open-source tools. اشترك للمزيد من GitHub Gems.
+
+#Shorts #MarkItDown #OpenSource #ذكاء_اصطناعي #GitHubGems</media:description>
+   <media:community>
+    <media:starRating count="3" average="5.00" min="1" max="5"/>
+    <media:statistics views="51"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>
