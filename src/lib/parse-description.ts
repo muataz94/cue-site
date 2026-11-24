@@ -2,8 +2,8 @@ import type { Category } from './types';
 
 const invisibleCharacters =
   /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u200B\uFEFF\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]/gu;
-const promptLine = /^[ \t]*PROMPT:(.*)$/i;
-const modelLine = /^[ \t]*MODEL:(.*)$/i;
+const promptLine = /^[ \t]*PROMPT:(.*)$/is;
+const modelLine = /^[ \t]*MODEL:(.*)$/is;
 const hashtagsOnlyLine = /^[ \t]*(?:#[^\s#]+[ \t]*)+$/;
 const hashtag = /#([\p{L}\p{N}_-]+)/gu;
 
