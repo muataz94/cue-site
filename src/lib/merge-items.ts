@@ -9,6 +9,11 @@ const editableFields = [
   'hidden',
 ] as const satisfies readonly (keyof Item)[];
 
+function compareCodePoints(left: string, right: string): number {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
+}
+
 function mergeExisting(existing: Item, incoming: Item): Item {
   const merged = { ...existing };
   for (const field of editableFields) {
@@ -48,6 +53,6 @@ export function mergeItems(
 
   return result.sort(
     (left, right) =>
-      right.publishedAt.localeCompare(left.publishedAt) || left.id.localeCompare(right.id),
+      compareCodePoints(right.publishedAt, left.publishedAt) || compareCodePoints(left.id, right.id),
   );
 }
