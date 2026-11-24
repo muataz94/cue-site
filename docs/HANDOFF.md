@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 18:02 (UTC+3) by Codex
+Last updated: 2026-11-24 18:14 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,11 +11,11 @@ Last updated: 2026-11-24 18:02 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Setup: fresh branch created from merged Task 4 main |
-| Status | Waiting for detailed Task 5 prompt before TDD or implementation |
+| Step | Step 0: setup and owner decisions complete |
+| Status | in progress |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
-| Task prompt | Task 5 detailed prompt not present in the repo or supplied attachments |
+| Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -53,6 +53,8 @@ Last updated: 2026-11-24 18:02 (UTC+3) by Codex
 - [x] Step 6 finding: both live feeds currently contain 13 description elements but zero `PROMPT:` markers, so all 13 ingested records are correctly hidden with empty prompts under the agreed rules.
 - [x] Step 7: owner approved committing the filled public archive. Added a shared immutable visibility filter and a guard suite that validates all 13 normalized records, proves all are filtered, builds the site, and proves no hidden video ID appears anywhere in `dist`.
 - [x] Step 8: committed the filled archive and guard, pushed `task-04-ingest`, and opened PR #4 with the exact required title and completed verification body.
+- [x] Task 5 Step 0: verified branch, merged PR #4, Node 22, and all eight owner-supplied reference assets; recorded all nine default decisions and the failure-scenario plan.
+- [x] Task 5 Step 0: authorized Tasks 1-5 in `AGENTS.md`, ignored `docs/ref/`, and preserved all Task 4 section 7 notes.
 
 ## 3. Not done yet
 
@@ -60,11 +62,16 @@ Last updated: 2026-11-24 18:02 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Obtain the detailed Task 5 prompt, then list failure scenarios and begin TDD. Do not infer the missing layout/routing acceptance criteria from the commit title alone.
+- [ ] Task 5 Step 1: write the failing i18n suite, implement dictionaries/helpers/site constants, then verify and commit.
+- [ ] Task 5 Steps 2-8: vendor fonts and styles; implement/test layout and routing; complete automated/manual checks; open PR and stop for audit.
 
 ## 4. Exact next command
 
-Wait for the owner to provide the detailed Task 5 prompt. No implementation command should run first.
+```powershell
+npx vitest run tests/i18n.test.ts
+```
+
+Expected after the test file is written and before implementation: FAIL because `src/i18n` does not exist.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -78,6 +85,15 @@ Wait for the owner to provide the detailed Task 5 prompt. No implementation comm
 | 6 | View-count commits: (a) hourly, (b) views-only changes once a day | Option (b), daily; commit view-only changes at UTC hour 0 | 2026-11-23 |
 | 7 | Use the Shorts-only feed (asked in Task 3) | Yes; feed works and contains the same 13 channel video IDs as uploads (checked by Codex; only the uploads feed is a fixture) | 2026-11-24 |
 | 8 | Commit filled `data/items.json` in the Task 4 PR | Yes, approved by owner | 2026-11-24 |
+| 9 | Authorize Tasks 1-5 in `AGENTS.md`; keep Task 6+ unauthorized | Yes, approved default | 2026-11-24 |
+| 10 | Fonts | Option A: vendor four Fontsource OFL WOFF2 files without dependencies or lockfile changes | 2026-11-24 |
+| 11 | Footer icons and social URLs | Single-colour bone/currentColor icons; approve the four prototype-v6 URLs | 2026-11-24 |
+| 12 | Arabic JSON representation | Option A: ASCII-only `\\uXXXX` escapes plus readable PR table | 2026-11-24 |
+| 13 | Arabic copy | Reuse prototype strings; new strings remain drafts for owner/Claude PR review | 2026-11-24 |
+| 14 | Root route | Redirect `/` to `/en/`; real 301 deferred to Task 10 | 2026-11-24 |
+| 15 | Header | Logo, Library, language link, bone YouTube follow button; external links same tab | 2026-11-24 |
+| 16 | Translation key typing | Narrow `t()` to `TranslationKey`; runtime still throws on missing keys | 2026-11-24 |
+| 17 | Favicon | Replace SVG with Cue avatar and delete unused ICO | 2026-11-24 |
 
 ## 6. [verify] items and results
 
@@ -119,6 +135,11 @@ Wait for the owner to provide the detailed Task 5 prompt. No implementation comm
 - Task 9 requirement (owner-confirmed): schedule and guard the daily views-only commit so its ingest run lands during UTC hour 0; do not implement hourly views-only commits. Account for the Task 4 audit risk that a delayed/skipped run can miss the hour and that multiple runs inside hour 0 can both commit.
 - Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
+- Task 5 approved interface note: `t(lang, key)` narrows `key` from `string` to `TranslationKey`; missing or inherited keys still throw at runtime.
+- Task 6: use `Base`, `t()`, tokens and `.wrap`; add `id="library"`; source items only through `visibleItems()`; reserve the one ember action for the hero; wrap mixed-language feed titles with `dir="auto"` or `<bdi>`.
+- Task 7: prompt text uses `.u-ltr` and `--f-mono` and renders as `{text}`, never HTML; `switchLangPath` already maps localized prompt/category paths.
+- Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
+- Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
 
 ## 8. Environment notes
 
