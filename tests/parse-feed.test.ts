@@ -53,6 +53,40 @@ describe('parseFeed', () => {
     expect(item?.views).toBe(0);
   });
 
+  const validEntry =
+    '<entry><yt:videoId>valid000001</yt:videoId><title>Sample</title>' +
+    '<published>2026-01-01T00:00:00+00:00</published>' +
+    '<media:group><media:description>PROMPT: sample</media:description></media:group></entry>';
+  const wrapFeed = (body: string) =>
+    `<?xml version="1.0"?><feed xmlns:yt="y" xmlns:media="m">${body}</feed>`;
+
+  it('parses the minimal valid entry used by the guard tests', () => {
+    expect(parseFeed(wrapFeed(validEntry)).map(({ id }) => id)).toEqual(['valid000001']);
+  });
+
+  it('rejects a DOCTYPE with internal entities even when entries are valid', () => {
+    const xml = wrapFeed(validEntry).replace(
+      '<feed',
+      '<!DOCTYPE feed [<!ENTITY t "injected">]><feed',
+    );
+    expect(parseFeed(xml)).toEqual([]);
+  });
+
+  it('rejects malformed XML even when it contains a valid entry', () => {
+    expect(parseFeed(wrapFeed(validEntry).replace('</feed>', ''))).toEqual([]);
+  });
+
+  it('does not decode HTML-only entities', () => {
+    const xml = wrapFeed(validEntry.replace('<title>Sample</title>', '<title>&amp;copy;&copy;</title>'));
+    expect(parseFeed(xml)[0]?.title).toBe('&copy;&copy;');
+  });
+
+  it('emits Item keys in the declared type order', () => {
+    expect(Object.keys(parseFeed(wrapFeed(validEntry))[0])).toEqual([
+      'id', 'title', 'prompt', 'model', 'category', 'views', 'publishedAt', 'url', 'thumb', 'hidden',
+    ]);
+  });
+
   it.each([
     ['DOCTYPE', '<!DOCTYPE feed><feed></feed>'],
     ['ENTITY', '<!ENTITY x "value"><feed></feed>'],

@@ -86,6 +86,25 @@ describe('mergeItems', () => {
     expect(result.find(({ id }) => id === vanished.id)?.hidden).toBe(true);
   });
 
+  it('hides a vanished item published exactly at the oldest incoming date', () => {
+    const vanished = item({ id: 'video000003', publishedAt: '2026-01-01T00:00:00.000Z' });
+    const incoming = [item({ id: 'video000002', publishedAt: '2026-01-01T00:00:00.000Z' })];
+
+    const result = mergeItems([vanished], incoming, { feedOk: true });
+    expect(result.find(({ id }) => id === vanished.id)?.hidden).toBe(true);
+  });
+
+  it('does not mutate existing or incoming items', () => {
+    const existing = [item({ title: 'Before' }), item({ id: 'video000009', publishedAt: '2026-01-05T00:00:00.000Z' })];
+    const incoming = [item({ title: 'After', views: 20 })];
+    const existingCopy = structuredClone(existing);
+    const incomingCopy = structuredClone(incoming);
+
+    mergeItems(existing, incoming, { feedOk: true });
+    expect(existing).toEqual(existingCopy);
+    expect(incoming).toEqual(incomingCopy);
+  });
+
   it('leaves a vanished item older than the incoming date window unchanged', () => {
     const old = item({
       id: 'video000003',
