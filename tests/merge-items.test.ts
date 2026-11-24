@@ -159,7 +159,7 @@ describe('mergeItems', () => {
   });
 
   it('preserves a long mixed Arabic and English prompt byte-for-byte', () => {
-    const prompt = `لقطة بغداد cinematic ${'x'.repeat(4_000)} 🌇`;
+    const prompt = `\u0644\u0642\u0637\u0629 \u0628\u063A\u062F\u0627\u062F cinematic ${'x'.repeat(4_000)} \u{1F307}`;
     const incoming = [item({ prompt })];
     const result = mergeItems([], incoming, { feedOk: true });
 

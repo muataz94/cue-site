@@ -44,7 +44,7 @@ describe('parseFeed', () => {
 
   it('removes bidi controls from titles', () => {
     const item = parseFeed(edgeFeed).find(({ id }) => id === 'arabic00001');
-    expect(item?.title).toBe('عنوان عربي');
+    expect(item?.title).toBe('\u0639\u0646\u0648\u0627\u0646 \u0639\u0631\u0628\u064A');
     expect(item?.title).not.toContain('\u202E');
   });
 

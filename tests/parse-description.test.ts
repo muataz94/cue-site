@@ -94,7 +94,7 @@ describe('parseDescription', () => {
   });
 
   it('preserves mixed Arabic and English text', () => {
-    const prompt = 'لقطة سينمائية لمدينة بغداد at golden hour 🌇';
+    const prompt = '\u0644\u0642\u0637\u0629 \u0633\u064A\u0646\u0645\u0627\u0626\u064A\u0629 \u0644\u0645\u062F\u064A\u0646\u0629 \u0628\u063A\u062F\u0627\u062F at golden hour \u{1F307}';
     expect(parseDescription(`PROMPT: ${prompt}`).prompt).toBe(prompt);
   });
 
