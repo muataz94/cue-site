@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { cleanText } from '../src/lib/clean-text';
+import en from '../src/i18n/en.json';
+import ar from '../src/i18n/ar.json';
+import {
+  LANGS,
+  dirFor,
+  isLang,
+  otherLang,
+  switchLangPath,
+  t,
+  type TranslationKey,
+} from '../src/i18n';
+import { SOCIAL_LINKS } from '../src/lib/site';
+
+const expectedKeys = [
+  'a11y.homeLink',
+  'a11y.skip',
+  'a11y.toTop',
+  'brand.name',
+  'footer.follow',
+  'footer.tagline',
+  'footer.toTop',
+  'header.follow',
+  'header.followShort',
+  'home.description',
+  'home.heading',
+  'home.title',
+  'lang.label',
+  'lang.switchTo',
+  'lang.switchToLabel',
+  'nav.label',
+  'nav.library',
+  'social.facebook',
+  'social.instagram',
+  'social.tiktok',
+  'social.youtube',
+] as const;
+
+const aiNames = [
+  'chatgpt',
+  'openai',
+  'gpt',
+  'claude',
+  'anthropic',
+  'gemini',
+  'veo',
+  'sora',
+  'midjourney',
+  'runway',
+  'kling',
+  'flux',
+  'nano banana',
+  'copilot',
+  'codex',
+];
+
+describe('translation dictionaries', () => {
+  it('has the exact same sorted key set in both languages', () => {
+    const enKeys = Object.keys(en);
+    const arKeys = Object.keys(ar);
+
+    expect(enKeys).toEqual([...enKeys].sort());
+    expect(arKeys).toEqual([...arKeys].sort());
+    expect(enKeys).toEqual(arKeys);
+    expect(enKeys).toEqual(expectedKeys);
+  });
+
+  it('translates the library label into distinct Arabic copy', () => {
+    expect(t('ar', 'nav.library')).not.toBe('');
+    expect(t('ar', 'nav.library')).not.toBe(t('en', 'nav.library'));
+  });
+
+  it('throws for missing and inherited property names', () => {
+    expect(() => t('en', 'missing.key' as TranslationKey)).toThrow(
+      'Missing translation: en:missing.key',
+    );
+    expect(() => t('en', 'constructor' as TranslationKey)).toThrow(
+      'Missing translation: en:constructor',
+    );
+  });
+
+  it('keeps all copy trimmed, safe, neutral and genuinely translated', () => {
+    const bannedPhrases = [
+      'most used',
+      'most copied',
+      '\u0627\u0644\u0623\u0643\u062b\u0631 \u0627\u0633\u062a\u062e\u062f\u0627\u0645\u064b\u0627',
+      '\u0627\u0644\u0623\u0643\u062b\u0631 \u0646\u0633\u062e\u064b\u0627',
+    ];
+
+    for (const key of expectedKeys) {
+      for (const value of [en[key], ar[key]]) {
+        const lower = value.toLocaleLowerCase('en');
+        expect(value.length).toBeGreaterThan(0);
+        expect(value).toBe(value.trim());
+        expect(cleanText(value)).toBe(value);
+        expect(bannedPhrases.some((phrase) => lower.includes(phrase))).toBe(false);
+        expect(aiNames.some((name) => lower.includes(name))).toBe(false);
+        expect(value).not.toMatch(/[0-9]/);
+      }
+      if (key !== 'brand.name') expect(ar[key]).not.toBe(en[key]);
+    }
+  });
+});
+
+describe('language helpers', () => {
+  it('recognizes only supported languages and directions', () => {
+    expect(LANGS).toEqual(['en', 'ar']);
+    expect(isLang('en')).toBe(true);
+    expect(isLang('ar')).toBe(true);
+    expect(isLang('EN')).toBe(false);
+    expect(isLang('other')).toBe(false);
+    expect(dirFor('en')).toBe('ltr');
+    expect(dirFor('ar')).toBe('rtl');
+    expect(otherLang('en')).toBe('ar');
+    expect(otherLang('ar')).toBe('en');
+  });
+
+  it.each([
+    ['/en/', 'ar', '/ar/'],
+    ['/en/p/fox-abc123/', 'ar', '/ar/p/fox-abc123/'],
+    ['/ar/c/ugc/', 'en', '/en/c/ugc/'],
+    ['/en', 'ar', '/ar/'],
+    ['/', 'ar', '/ar/'],
+    ['/other/', 'ar', '/ar/'],
+  ] as const)('switches %s to %s as %s', (pathname, target, expected) => {
+    expect(switchLangPath(pathname, target)).toBe(expected);
+  });
+});
+
+describe('social links', () => {
+  it('contains four approved HTTPS hosts with valid label keys', () => {
+    expect(SOCIAL_LINKS).toHaveLength(4);
+    expect(SOCIAL_LINKS.map((link) => link.id)).toEqual([
+      'youtube',
+      'instagram',
+      'tiktok',
+      'facebook',
+    ]);
+    expect(SOCIAL_LINKS.map((link) => new URL(link.url).host)).toEqual([
+      'www.youtube.com',
+      'www.instagram.com',
+      'www.tiktok.com',
+      'www.facebook.com',
+    ]);
+    for (const link of SOCIAL_LINKS) {
+      expect(new URL(link.url).protocol).toBe('https:');
+      expect(Object.hasOwn(en, link.labelKey)).toBe(true);
+    }
+  });
+});

@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 18:14 (UTC+3) by Codex
+Last updated: 2026-11-24 19:18 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-24 18:14 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 0: setup and owner decisions complete |
+| Step | Step 1: i18n dictionaries and helpers complete |
 | Status | in progress |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
@@ -55,6 +55,8 @@ Last updated: 2026-11-24 18:14 (UTC+3) by Codex
 - [x] Step 8: committed the filled archive and guard, pushed `task-04-ingest`, and opened PR #4 with the exact required title and completed verification body.
 - [x] Task 5 Step 0: verified branch, merged PR #4, Node 22, and all eight owner-supplied reference assets; recorded all nine default decisions and the failure-scenario plan.
 - [x] Task 5 Step 0: authorized Tasks 1-5 in `AGENTS.md`, ignored `docs/ref/`, and preserved all Task 4 section 7 notes.
+- [x] Task 5 Step 1: i18n suite failed first because `src/i18n/en.json` was missing, then passed 12 tests after adding exact-key ASCII dictionaries, own-property translation lookup, language/path helpers, and approved social constants.
+- [x] Task 5 Step 1 verification: full suite passed 9 files/152 tests and the production build ended `Complete!`.
 
 ## 3. Not done yet
 
@@ -62,16 +64,16 @@ Last updated: 2026-11-24 18:14 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Task 5 Step 1: write the failing i18n suite, implement dictionaries/helpers/site constants, then verify and commit.
-- [ ] Task 5 Steps 2-8: vendor fonts and styles; implement/test layout and routing; complete automated/manual checks; open PR and stop for audit.
+- [ ] Task 5 Step 2: verify Fontsource 5.3.0, vendor four OFL font files/licences, write failing token tests, implement styles, verify and commit.
+- [ ] Task 5 Steps 3-8: implement/test layout and routing; complete automated/manual checks; open PR and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npx vitest run tests/i18n.test.ts
+npm view @fontsource-variable/bricolage-grotesque version
 ```
 
-Expected after the test file is written and before implementation: FAIL because `src/i18n` does not exist.
+Verify the current release before packing the owner-approved exact `5.3.0` font packages.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -116,6 +118,8 @@ Expected after the test file is written and before implementation: FAIL because 
 | Task 4 final suite and build | `npm test`; `npm run build`; output check | 8 files/112 tests passed; build complete; `dist/index.html` exists | 2026-11-24 |
 | Task 4 after audit fixes | `npm test`; `npm run build`; `npm audit --audit-level=high` | 8 files/132 tests passed; build complete; 0 vulnerabilities | 2026-11-24 |
 | Hidden items absent from `dist` (audit) | build, then search every `dist` file for all 13 IDs and titles | 0 ID hits, 0 title hits | 2026-11-24 |
+| Task 5 focused i18n suite | `npx vitest run tests/i18n.test.ts` | Failed first on missing `src/i18n/en.json`; then 1 file/12 tests passed | 2026-11-24 |
+| Task 5 after i18n | `npm test`; `npm run build` | 9 files/152 tests passed; build complete | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
