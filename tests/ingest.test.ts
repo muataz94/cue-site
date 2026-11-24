@@ -268,6 +268,26 @@ describe('fetchTextWithRetry', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('uses a 10 second timeout per attempt', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const fetchImpl = vi.fn(async () => new Response('ok', { status: 200 })) as unknown as typeof fetch;
+    try {
+      await fetchTextWithRetry(shortsUrl, fetchImpl);
+      expect(timeout).toHaveBeenCalledWith(10_000);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it.each([201, 204, 206])('rejects non-200 success status %i', async (status) => {
+    const fetchImpl = vi.fn(
+      async () => new Response(status === 204 ? null : 'ok', { status }),
+    ) as unknown as typeof fetch;
+    await expect(fetchTextWithRetry(shortsUrl, fetchImpl, async () => undefined)).rejects.toMatchObject({
+      code: `http-${status}`,
+    });
+  });
+
   it('cancels a streamed response once it exceeds 2 MB', async () => {
     const oversized = new Uint8Array(MAX_FEED_BYTES + 1);
     const response = new Response(

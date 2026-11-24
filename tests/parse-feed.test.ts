@@ -81,6 +81,14 @@ describe('parseFeed', () => {
     expect(parseFeed(xml)[0]?.title).toBe('&copy;&copy;');
   });
 
+  it('keeps numeric references to invalid code points literal without dropping the feed', () => {
+    const feed = wrapFeed(
+      validEntry.replace('<title>Sample</title>', '<title>A&#xD800;B&#x110000;C&#0;D</title>'),
+    );
+
+    expect(parseFeed(feed).map(({ title }) => title)).toEqual(['A&#xD800;B&#x110000;C&#0;D']);
+  });
+
   it('decodes numeric XML character references exactly once', () => {
     const direct = wrapFeed(
       validEntry.replace('<title>Sample</title>', '<title>A&#39;B</title>'),
