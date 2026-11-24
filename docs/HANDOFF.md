@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 12:53 (UTC+3) by Codex
+Last updated: 2026-11-24 12:54 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 12:53 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 3: Feed parser and merge |
 | Branch | `task-03-feed-merge` |
-| Step | Step 7: final self-review, commit, and PR |
-| Status | in progress |
-| PR | none |
-| Last commit on branch | `f020cfb wip(task-03): add failing feed and merge tests`; implementation commit pending |
+| Step | Step 7: PR open; waiting for audit |
+| Status | PR open, waiting for audit |
+| PR | #3: https://github.com/muataz94/cue-site/pull/3 |
+| Last commit on branch | `d67e068 feat: parse youtube feed and merge into archive`; handoff commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -31,18 +31,20 @@ Last updated: 2026-11-24 12:53 (UTC+3) by Codex
 - [x] Step 5: implemented shared text cleaning, strict XML validation and entity handling, validated-ID URL construction, stable Item key order, immutable merge updates, vanished-window hiding, stable sorting, and idempotency.
 - [x] Step 6: focused feed/merge suites passed 23 tests. Full suite passed 6 files/58 tests; build ended `Complete!`; output exists; audit found 0 vulnerabilities; whitespace check passed.
 - [x] Step 6: added explicit long mixed Arabic/English prompt merge and JSON round-trip coverage. Optional standalone `tsc` check was unavailable locally; no unapproved dependency was added.
+- [x] Step 7: reviewed the complete branch diff and dependency lockfile, found no secrets or unsafe logging, pushed the branch, and opened PR #3 with the exact required title and verification body.
 
 ## 3. Not done yet
 
-- [ ] Step 7: self-review the complete diff, create the exact final commit, push, open the Task 3 PR, update the handoff, and stop for audit.
+- [ ] Claude: audit PR #3 and push any fixes to `task-03-feed-merge`.
+- [ ] Owner: squash-merge PR #3 when Claude says it is ready, then tell Codex `AUDIT DONE`.
 
 ## 4. Exact next command
 
 ```powershell
-git diff main...HEAD
+gh pr view 3 --json state,mergedAt
 ```
 
-Expected result: only the intended dependency, fixtures, tests, feed/merge modules, shared cleaner, and handoff changes are present.
+Expected result after audit and squash merge: `state` is `MERGED` and `mergedAt` is non-null.
 
 ## 5. Owner decisions (exact answers, with date)
 
