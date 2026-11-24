@@ -4,6 +4,9 @@ import { parseDescription } from './parse-description';
 import type { Item } from './types';
 
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
+const timestampPattern =
+  /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,9})?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
+const viewsPattern = /^\d{1,15}$/;
 const forbiddenDeclarations = /<!DOCTYPE|<!ENTITY/i;
 
 type XmlRecord = Record<string, unknown>;
@@ -34,8 +37,12 @@ function asEntries(value: unknown): unknown[] {
 }
 
 function readViews(statistics: XmlRecord | null): number {
-  const value = Number(statistics?.['@views']);
-  return Number.isFinite(value) && value >= 0 ? value : 0;
+  const raw = asString(statistics?.['@views']);
+  return viewsPattern.test(raw) ? Number(raw) : 0;
+}
+
+function isTimestamp(value: string): boolean {
+  return timestampPattern.test(value) && Number.isFinite(Date.parse(value));
 }
 
 function parseEntry(value: unknown): Item | null {
@@ -44,6 +51,9 @@ function parseEntry(value: unknown): Item | null {
 
   const id = asString(entry['yt:videoId']);
   if (!videoIdPattern.test(id)) return null;
+
+  const publishedAt = asString(entry.published);
+  if (!isTimestamp(publishedAt)) return null;
 
   const mediaGroup = asRecord(entry['media:group']);
   const community = asRecord(mediaGroup?.['media:community']);
@@ -57,7 +67,7 @@ function parseEntry(value: unknown): Item | null {
     model: parsedDescription.model,
     category: parsedDescription.category,
     views: readViews(statistics),
-    publishedAt: asString(entry.published),
+    publishedAt,
     url: `https://www.youtube.com/watch?v=${id}`,
     thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
     hidden: parsedDescription.prompt === null,
