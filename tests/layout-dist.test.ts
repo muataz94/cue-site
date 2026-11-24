@@ -137,13 +137,13 @@ describe('CSP-safe and self-contained output', () => {
     for (const path of files.filter((file) => extname(file) === '.html')) {
       const page = readFileSync(path, 'utf8');
       for (const match of page.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"/giu)) {
-        expect(match[1]).toMatch(/^(?:\/|\.\.?\/)/u);
+        expect(match[1]).toMatch(/^(?:\/(?!\/)|\.\.?\/)/u);
       }
     }
     for (const path of files.filter((file) => extname(file) === '.css')) {
       const css = readFileSync(path, 'utf8');
       for (const match of css.matchAll(/url\(['"]?([^'")]+)['"]?\)/giu)) {
-        expect(match[1]).toMatch(/^(?:\/|\.\.?\/)/u);
+        expect(match[1]).toMatch(/^(?:\/(?!\/)|\.\.?\/)/u);
       }
     }
   });
@@ -154,6 +154,7 @@ describe('CSP-safe and self-contained output', () => {
       for (const match of source.matchAll(/https?:\/\/[^`'"\s)]+/gu)) {
         expect(new URL(match[0]).origin, path).toBe('https://www.youtube-nocookie.com');
       }
+      expect(source, path).not.toMatch(/[`'"]\/\/[A-Za-z0-9.-]+/u);
     }
   });
 
