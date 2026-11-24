@@ -1,6 +1,14 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Faq from '../../components/Faq.astro';
+import Hero from '../../components/Hero.astro';
+import Library from '../../components/Library.astro';
+import itemsData from '../../../data/items.json';
 import { LANGS, isLang, t } from '../../i18n';
+import type { Item } from '../../lib/types';
+import { visibleItems } from '../../lib/visible-items';
+import { filterAndSort } from '../../scripts/library';
+import '../../styles/home.css';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang } }));
@@ -9,10 +17,21 @@ export function getStaticPaths() {
 const value = Astro.params.lang ?? '';
 if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
 const lang = value;
+const items = filterAndSort(visibleItems(itemsData as Item[]), { category: 'all', sort: 'latest' });
 ---
 
 <Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')}>
-  <section class="home-intro wrap">
-    <h1>{t(lang, 'home.heading')}</h1>
-  </section>
+  <Hero lang={lang} demo={items} />
+  <Library lang={lang} items={items} />
+  <Faq lang={lang} />
 </Base>
+
+<script>
+  import '../../scripts/hero-demo';
+</script>
+<script>
+  import '../../scripts/library-ui';
+</script>
+<script>
+  import '../../scripts/video-facade';
+</script>

@@ -84,6 +84,12 @@ describe('layout source safety', () => {
     }
   });
 
+  it('keeps all component styles in the shared stylesheets, with no <style> block', () => {
+    for (const path of layoutFiles) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/<style\b/iu);
+    }
+  });
+
   it('keeps archive data out of layouts and components', () => {
     const reusable = [
       ...filesBelow(join(sourceRoot, 'layouts'), '.astro'),
@@ -94,6 +100,33 @@ describe('layout source safety', () => {
         /data\/items\.json/iu,
       );
     }
+  });
+
+  it('allows only the localized home page to import the item archive through visibleItems', () => {
+    const files = [
+      ...filesBelow(sourceRoot, '.astro'),
+      ...filesBelow(sourceRoot, '.ts'),
+    ];
+    const importers = files.filter((path) => /data[\\/]items\.json/iu.test(readFileSync(path, 'utf8')));
+    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/'))).toEqual([
+      'src/pages/[lang]/index.astro',
+    ]);
+    expect(readFileSync(importers[0], 'utf8')).toContain('visibleItems(');
+  });
+
+  it('places the top target before, and separately from, the sticky header', () => {
+    const base = readFileSync(join(sourceRoot, 'layouts', 'Base.astro'), 'utf8');
+    const header = readFileSync(join(sourceRoot, 'components', 'Header.astro'), 'utf8');
+    expect(header).not.toMatch(/<header\b[^>]*\bid="top"/iu);
+    expect(base).toMatch(/<(?!header\b)[a-z][^>]*\bid="top"[^>]*>/iu);
+    expect(base.indexOf('id="top"')).toBeLessThan(base.indexOf('<Header'));
+  });
+
+  it('keeps the hero picker hidden without JavaScript', () => {
+    const hero = readFileSync(join(sourceRoot, 'components', 'Hero.astro'), 'utf8');
+    const css = readFileSync(join(sourceRoot, 'styles', 'home.css'), 'utf8');
+    expect(hero).toMatch(/class="demo-picker"[^>]*\bhidden\b/iu);
+    expect(css).toMatch(/\.demo-picker\[hidden\]\s*\{[^}]*display:\s*none/iu);
   });
 
   it('contains no external font host or insecure URL', () => {

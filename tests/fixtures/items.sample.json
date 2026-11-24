@@ -1,0 +1,122 @@
+[
+  {
+    "id": "sample00001",
+    "title": "<script>alert(1)</script> & \"q\"",
+    "prompt": "A safe product prompt.",
+    "model": "Model A",
+    "category": "product",
+    "views": 900,
+    "publishedAt": "2026-02-03T10:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00001",
+    "thumb": "https://i.ytimg.com/vi/sample00001/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00002",
+    "title": "\u0645\u0634\u0647\u062f \u0647\u0627\u062f\u0626 \u0644\u0645\u0646\u062a\u062c \u0635\u063a\u064a\u0631",
+    "prompt": "\u0636\u0648\u0621 \u0646\u0627\u0639\u0645 \u0648\u062d\u0631\u0643\u0629 \u0643\u0627\u0645\u064a\u0631\u0627 \u0628\u0637\u064a\u0626\u0629.",
+    "model": null,
+    "category": "asmr",
+    "views": 450,
+    "publishedAt": "2026-02-05T10:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00002",
+    "thumb": "https://i.ytimg.com/vi/sample00002/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00003",
+    "title": "\u0646\u0645\u0631 cinematic portrait",
+    "prompt": "<b>x</b> with a careful mixed-language scene.",
+    "model": null,
+    "category": "portrait",
+    "views": 700,
+    "publishedAt": "2026-02-05T10:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00003",
+    "thumb": "https://i.ytimg.com/vi/sample00003/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00004",
+    "title": "LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+    "prompt": "Frame the object against a quiet charcoal background with soft directional light, restrained reflections, a slow deliberate camera move, crisp material detail, natural depth, and enough negative space for a premium editorial composition. Frame the object against a quiet charcoal background with sof\n directional light, restrained reflections, a slow deliberate camera move, crisp material detail, natural depth, and enough negative space for a premium editorial composition. Frame the object against a quiet charcoal background with soft directional light, restrained reflections, a slow deliberate ",
+    "model": "Model B",
+    "category": "ugc",
+    "views": 1200,
+    "publishedAt": "2026-02-04T10:00:00+03:00",
+    "url": "https://www.youtube.com/watch?v=sample00004",
+    "thumb": "https://i.ytimg.com/vi/sample00004/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00005",
+    "title": "Wild fox at dawn",
+    "prompt": "Track a fox through pale morning grass.",
+    "model": null,
+    "category": "wildlife",
+    "views": 450,
+    "publishedAt": "2026-02-02T08:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00005",
+    "thumb": "https://i.ytimg.com/vi/sample00005/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00006",
+    "title": "Unexpected paper sculpture",
+    "prompt": "Folded paper shifts into a geometric form.",
+    "model": null,
+    "category": "other",
+    "views": 80,
+    "publishedAt": "2026-02-01T08:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00006",
+    "thumb": "https://i.ytimg.com/vi/sample00006/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00007",
+    "title": "Hands presenting a bottle",
+    "prompt": "Natural handheld client-style product presentation.",
+    "model": null,
+    "category": "ugc",
+    "views": 1200,
+    "publishedAt": "2026-02-04T10:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00007",
+    "thumb": "https://i.ytimg.com/vi/sample00007/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "sample00008",
+    "title": "Glass and ember study",
+    "prompt": "A restrained studio product composition.",
+    "model": null,
+    "category": "product",
+    "views": 300,
+    "publishedAt": "2026-01-31T08:00:00Z",
+    "url": "https://www.youtube.com/watch?v=sample00008",
+    "thumb": "https://i.ytimg.com/vi/sample00008/hqdefault.jpg",
+    "hidden": false
+  },
+  {
+    "id": "hiddn000001",
+    "title": "Hidden with prompt",
+    "prompt": "This must never render.",
+    "model": null,
+    "category": "other",
+    "views": 9999,
+    "publishedAt": "2026-02-10T08:00:00Z",
+    "url": "https://www.youtube.com/watch?v=hiddn000001",
+    "thumb": "https://i.ytimg.com/vi/hiddn000001/hqdefault.jpg",
+    "hidden": true
+  },
+  {
+    "id": "hiddn000002",
+    "title": "Hidden empty prompt",
+    "prompt": "",
+    "model": null,
+    "category": "asmr",
+    "views": 9998,
+    "publishedAt": "2026-02-11T08:00:00Z",
+    "url": "https://www.youtube.com/watch?v=hiddn000002",
+    "thumb": "https://i.ytimg.com/vi/hiddn000002/hqdefault.jpg",
+    "hidden": true
+  }
+]

@@ -1,0 +1,57 @@
+---
+import { t, type Lang } from '../i18n';
+import { CHANNEL_URL } from '../lib/site';
+import type { Category, Item } from '../lib/types';
+import { CATEGORY_ORDER, filterAndSort } from '../scripts/library';
+import Card from './Card.astro';
+
+interface Props {
+  lang: Lang;
+  items: Item[];
+}
+
+const { lang, items } = Astro.props;
+const ordered = filterAndSort(items, { category: 'all', sort: 'latest' });
+const categories = CATEGORY_ORDER.filter((category) => ordered.some((item) => item.category === category));
+const categoryKey = (category: Category) => `category.${category}` as const;
+---
+
+<section class="library wrap" id="library" aria-labelledby="library-heading" data-library>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">{t(lang, 'library.categories')}</p>
+      <h2 id="library-heading">{t(lang, 'home.heading')}</h2>
+    </div>
+    <p>{t(lang, 'library.intro')}</p>
+  </div>
+
+  {ordered.length > 0 ? (
+    <>
+      <div class="library-controls" hidden>
+        <div class="chip-list" role="group" aria-label={t(lang, 'library.categories')}>
+          <button class="chip" type="button" data-category="all" aria-pressed="true">{t(lang, 'category.all')}</button>
+          {categories.map((category) => (
+            <button class="chip" type="button" data-category={category} aria-pressed="false">{t(lang, categoryKey(category))}</button>
+          ))}
+        </div>
+        <label class="sort-control" for="library-sort">
+          <span>{t(lang, 'library.sortLabel')}</span>
+          <select id="library-sort" data-library-sort>
+            <option value="latest">{t(lang, 'library.sortLatest')}</option>
+            <option value="views">{t(lang, 'library.sortViews')}</option>
+          </select>
+        </label>
+      </div>
+      <p class="library-count"><span>{t(lang, 'library.count')}</span> <strong data-library-count aria-live="polite">{ordered.length}</strong></p>
+      <ul class="card-grid" data-card-grid>
+        {ordered.map((item) => <Card lang={lang} item={item} />)}
+      </ul>
+      <p class="library-filter-empty" data-library-empty hidden>{t(lang, 'library.empty')}</p>
+    </>
+  ) : (
+    <div class="empty-state">
+      <p>{t(lang, 'library.empty')}</p>
+      <a href={CHANNEL_URL}>{t(lang, 'header.follow')}</a>
+    </div>
+  )}
+</section>

@@ -1,0 +1,62 @@
+---
+import { t, type Lang } from '../i18n';
+import { promptPath } from '../lib/paths';
+import { slugFor } from '../lib/slug';
+import type { Item } from '../lib/types';
+import { filterAndSort } from '../scripts/library';
+import VideoFacade from './VideoFacade.astro';
+
+interface Props {
+  lang: Lang;
+  demo: Item[];
+}
+
+const { lang, demo } = Astro.props;
+const demos = filterAndSort(demo, { category: 'all', sort: 'latest' }).slice(0, 3);
+---
+
+<section class="hero wrap" aria-labelledby="hero-heading">
+  <div class="hero-copy">
+    <h1 id="hero-heading">
+      <span>{t(lang, 'hero.line1')}</span>
+      <span>{t(lang, 'hero.line2')}</span>
+      <span>{t(lang, 'hero.line3')}</span>
+    </h1>
+    <p>{t(lang, 'hero.sub')}</p>
+    <a class="btn btn-ember" href="#library">{t(lang, 'hero.cta')}</a>
+  </div>
+
+  {demos.length > 0 && (
+    <div class="hero-demo" data-hero-demo role="region" aria-labelledby="demo-label">
+      <p class="demo-label" id="demo-label">{t(lang, 'demo.label')}</p>
+      {demos.length > 1 && (
+        <div class="demo-picker" hidden role="group" aria-label={t(lang, 'demo.pick')}>
+          {demos.map((item, index) => (
+            <button type="button" data-demo-index={index} aria-pressed={index === 0 ? 'true' : 'false'} aria-label={item.title}>
+              {index + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="demo-panels">
+        {demos.map((item, index) => (
+          <article class="demo-panel" data-demo-panel hidden={index !== 0}>
+            <VideoFacade lang={lang} item={item} />
+            <div class="demo-head">
+              <div>
+                <p class="card-category">{t(lang, `category.${item.category}`)}</p>
+                <h2 class="video-title user-text" dir="auto">{item.title}</h2>
+              </div>
+              <a href={promptPath(lang, slugFor(item))}>{t(lang, 'demo.open')}</a>
+            </div>
+            <div class="demo-prompt">
+              <pre class="demo-ghost u-ltr prompt-text" lang="en" dir="ltr" aria-hidden="true">{item.prompt}</pre>
+              <pre class="demo-live u-ltr prompt-text" lang="en" dir="ltr" aria-hidden="true">{item.prompt}</pre>
+              <p class="sr-only" lang="en" dir="ltr">{item.prompt}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  )}
+</section>

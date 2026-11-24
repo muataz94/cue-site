@@ -45,11 +45,21 @@ describe('floating back-to-top control', () => {
     expect((await load({ scrollY: 601, innerHeight: 600 })).link.hidden).toBe(false);
   });
 
-  it('registers exactly one passive scroll listener', async () => {
+  it('registers exactly one passive scroll and one passive resize listener', async () => {
     const { listeners } = await load({ scrollY: 0, innerHeight: 600 });
-    expect(listeners).toHaveLength(1);
-    expect(listeners[0].type).toBe('scroll');
-    expect(listeners[0].options).toEqual({ passive: true });
+    expect(listeners).toEqual([
+      expect.objectContaining({ type: 'scroll', options: { passive: true } }),
+      expect.objectContaining({ type: 'resize', options: { passive: true } }),
+    ]);
+  });
+
+  it('updates after a resize crosses the one-viewport threshold', async () => {
+    const { link, listeners, fakeWindow, runFrames } = await load({ scrollY: 500, innerHeight: 600 });
+    fakeWindow.innerHeight = 400;
+    listeners.find(({ type }) => type === 'resize')?.handler();
+    expect(link.hidden).toBe(true);
+    runFrames();
+    expect(link.hidden).toBe(false);
   });
 
   it('updates in an animation frame, once per frame, then hides again near the top', async () => {

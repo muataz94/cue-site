@@ -29,6 +29,7 @@ const { lang, title, description } = Astro.props;
     <slot name="head" />
   </head>
   <body>
+    <div id="top" class="top-target" tabindex="-1"></div>
     <a class="skip" href="#main">{t(lang, 'a11y.skip')}</a>
     <Header lang={lang} />
     <main id="main" tabindex="-1">

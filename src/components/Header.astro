@@ -10,7 +10,7 @@ interface Props {
 const { lang } = Astro.props;
 ---
 
-<header id="top" class="site-header" tabindex="-1">
+<header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href={`/${lang}/`} aria-label={t(lang, 'a11y.homeLink')}>
       <img src="/cue-mark-for-dark.svg" alt="" width="32" height="32" />

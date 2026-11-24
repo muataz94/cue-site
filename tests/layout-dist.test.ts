@@ -2,8 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import itemsData from '../data/items.json';
 import { t } from '../src/i18n';
 import { SOCIAL_LINKS } from '../src/lib/site';
+import type { Item } from '../src/lib/types';
+import { visibleItems } from '../src/lib/visible-items';
+import { expectHtmlPolicy } from './helpers/html-policy';
 
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const distRoot = join(repositoryRoot, 'dist');
@@ -76,6 +80,11 @@ describe('bilingual build output', () => {
     expect(page).toMatch(/<a\b[^>]*href="#main"/iu);
     expect(page).toMatch(/<a\b[^>]*href="#top"/iu);
     expect(page).toMatch(/<a\b(?=[^>]*class="[^"]*to-top)(?=[^>]*\bhidden(?:\s|>|=))[^>]*>/iu);
+    const target = page.match(/<([a-z][a-z0-9-]*)\b[^>]*\bid="top"[^>]*>/iu);
+    expect(target?.[1]).toBeDefined();
+    expect(target?.[1]).not.toBe('header');
+    expect(target?.[0]).toContain('class="top-target"');
+    expect(page.indexOf(target?.[0] ?? 'missing')).toBeLessThan(page.indexOf('class="site-header"'));
     for (const link of SOCIAL_LINKS) expect(page).toContain(`href="${link.url}"`);
   });
 
@@ -88,6 +97,21 @@ describe('bilingual build output', () => {
       expect(anchors[index]).toContain(`href="${link.url}"`);
       expect(anchors[index]).toContain(`aria-label="${t(lang, link.labelKey)}"`);
     });
+  });
+
+  it.each(['en', 'ar'] as const)('renders the complete home structure and real-data state in %s', (lang) => {
+    const page = html(`${lang}/index.html`);
+    const visible = visibleItems(itemsData as Item[]);
+    expect(page).toMatch(/\bid="library"/u);
+    expect(page).toMatch(/\bid="faq"/u);
+    expect(page.match(/<h1\b/gu)).toHaveLength(1);
+    expect(page.match(/\bbtn-ember\b/gu)).toHaveLength(1);
+    if (visible.length === 0) {
+      expect(page).toContain(t(lang, 'library.empty'));
+      expect(page).not.toMatch(/<li\b[^>]*class="[^"]*\bcard\b/iu);
+    } else {
+      expect(page.match(/<li\b[^>]*class="[^"]*\bcard\b/gu)).toHaveLength(visible.length);
+    }
   });
 });
 
@@ -102,19 +126,45 @@ describe('CSP-safe and self-contained output', () => {
     }
   });
 
+  it('applies the shared media and absolute-link policy to every built page', () => {
+    for (const path of filesBelow(distRoot).filter((file) => extname(file) === '.html')) {
+      expectHtmlPolicy(readFileSync(path, 'utf8'));
+    }
+  });
+
   it('keeps linked build assets same-origin', () => {
     const files = filesBelow(distRoot);
     for (const path of files.filter((file) => extname(file) === '.html')) {
       const page = readFileSync(path, 'utf8');
-      for (const match of page.matchAll(/<(?:link|script|img)\b[^>]*\b(?:href|src)="([^"]+)"/giu)) {
-        expect(match[1]).toMatch(/^(?:\/|\.\.?\/)/u);
+      for (const match of page.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"/giu)) {
+        expect(match[1]).toMatch(/^(?:\/(?!\/)|\.\.?\/)/u);
       }
     }
     for (const path of files.filter((file) => extname(file) === '.css')) {
       const css = readFileSync(path, 'utf8');
       for (const match of css.matchAll(/url\(['"]?([^'")]+)['"]?\)/giu)) {
-        expect(match[1]).toMatch(/^(?:\/|\.\.?\/)/u);
+        expect(match[1]).toMatch(/^(?:\/(?!\/)|\.\.?\/)/u);
       }
+    }
+  });
+
+  it('allows only the no-cookie YouTube origin in built JavaScript', () => {
+    for (const path of filesBelow(distRoot).filter((file) => extname(file) === '.js')) {
+      const source = readFileSync(path, 'utf8');
+      for (const match of source.matchAll(/https?:\/\/[^`'"\s)]+/gu)) {
+        expect(new URL(match[0]).origin, path).toBe('https://www.youtube-nocookie.com');
+      }
+      expect(source, path).not.toMatch(/[`'"]\/\/[A-Za-z0-9.-]+/u);
+    }
+  });
+
+  it.each(['en/index.html', 'ar/index.html'])('ships external home and back-to-top modules in %s', (path) => {
+    const page = html(path);
+    const sources = [...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/giu)].map((match) => match[1]);
+    expect(sources.length).toBeGreaterThanOrEqual(2);
+    const scripts = sources.map((source) => readFileSync(join(distRoot, source.replace(/^\//u, '')), 'utf8')).join('\n');
+    for (const marker of ['to-top', 'requestAnimationFrame', 'scroll', 'resize', 'data-library', 'data-hero-demo', 'youtube-nocookie']) {
+      expect(scripts, marker).toContain(marker);
     }
   });
 

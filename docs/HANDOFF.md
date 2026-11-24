@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
+Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 5 authorized after Phase A completion |
-| Current task | Task 5: Layout, tokens and bilingual routing |
-| Branch | `task-05-layout-i18n` |
-| Step | Step 8 complete; PR open |
-| Status | PR open, audited; audit patch `task-05-audit.patch` to apply and push |
-| PR | #5: `feat: layout, tokens and bilingual routing` |
-| Last commit on branch | `2df3759 feat: layout, tokens and bilingual routing` |
-| Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
+| Phase | Task 6 authorized after Task 5 completion |
+| Current task | Task 6: Home page and library |
+| Branch | `task-06-home-library` |
+| Step | Step 11: PR open and handoff complete |
+| Status | PR open, waiting for audit |
+| PR | #6: `https://github.com/muataz94/cue-site/pull/6` |
+| Last commit on branch | `c65d4ee feat: home page with hero demo and filterable library` |
+| Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -69,6 +69,19 @@ Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 - [x] Task 5 Step 5: owner checked `/en/` and `/ar/` in Chrome at 390, 820 and 1440 px; responsive layout, sticky header, RTL mirroring, responsive follow label, keyboard flow, focus treatment, reduced motion, no-JS fallback, same-host network requests, approved social URLs and Arabic wording all passed with no blocking issue.
 - [x] Task 5 Step 6: reviewed the complete diff and never-do rules; whitespace clean; no test weakened; hidden-item test, dependencies, lockfile, parsers, ingest, data and workflows unchanged; `docs/ref/` untracked; no unsafe API or secret found.
 - [x] Task 5 Step 7: pushed `task-05-layout-i18n` and opened PR #5 with the exact required title and completed review body.
+- [x] Task 5 audit: applied all six audit commits, passed 13 files/183 tests and the production build, pushed, and owner squash-merged PR #5 as `d3db4e1`.
+- [x] Task 6 Step 0: verified `main` at `d3db4e1`, PR #5 merged, Node v22.23.5, both prototype references present, created `task-06-home-library`, and recorded all thirteen approved defaults.
+- [x] Task 6 Step 1: focused tests first failed on missing `library`, `paths` and `format` modules; implemented immutable hidden-safe filtering, deterministic instant/view sorting, safe slugs, localized paths and compact Latin-digit view formatting; 25 focused tests, 208 full-suite tests and build passed.
+- [x] Task 6 Step 2: extended the exact i18n contract, observed the required missing-key failure, then added approved English and Arabic home, library, video and FAQ copy; the focused suite passed 13 tests.
+- [x] Task 6 Step 3: enabled Astro's Container API config after the existing 208-test suite passed; added the exact hostile sample fixture, shared HTML allowlist, bilingual render contracts, static hero/library/cards/video facade/FAQ, responsive home styles and the real-data page composition; 15 focused tests and the production build passed.
+- [x] Task 6 Step 4: script tests first failed on the three missing browser modules and the absent resize listener; implemented validated existing-node library filtering/sorting, bounded 100 ms hero typing with reduced-motion handling, strict click-to-load no-cookie frames, and passive scroll/resize back-to-top updates; 37 focused render/script tests and the production build passed.
+- [x] Task 6 Step 5: extended dist media/URL/home/script policy, the single archive-import boundary and ember-selector allowlist; fixed hardcoded FAQ text, one-import script blocks and approved numeric weights; proved all four guards fail on temporary external media, archive import, second ember selector and hidden-item leak mutations, deleted each scratch, then passed 48 focused tests.
+- [x] Task 6 Step 6: full suite passed 20 files/248 tests, production build ended `Complete!` with 3 pages, `hidden-items.test.ts` stayed byte-for-byte unchanged, audit found 0 vulnerabilities, exact dist scans found no inline/media/banned-copy hits, locale pages contained one ember action each, and `dist/index.html` exists.
+- [x] Task 6 Step 7: owner passed real-data EN/AR checks at 390/820/1440 px for responsive layout, empty library, FAQ, RTL, sticky-header library offset, same-origin network and no iframe; owner found the inherited sticky-header `#top` bug, so source/dist regressions were added and the target moved to a zero-height first-body element; owner retested both links in both languages at 390 px and confirmed `scrollY = 0`, focus on `#top`, and the floating control hides again.
+- [x] Task 6 Step 8: owner passed sample EN/AR checks at 390/820/1440 px for eight safe cards, hostile/long/mixed text, keyboard chips/sort, exact demo typing, no-JS fallback and click-to-load network behavior; owner found hover zoom still applied under reduced motion and picker controls visible without JS, so failing token/source regressions were added, CSS was fixed, 23 focused tests passed and the owner confirmed both fixes on fresh EN/AR loads; temporary sample data was restored with no archive diff.
+- [x] Task 6 Step 9: reviewed the complete source/test diff and never-do list; hardened archive-import and built-JS URL guards, removed stale CSS, found no secrets/unsafe APIs/test weakening/protected-path or dependency changes; final suite passed 20 files/251 tests, build ended `Complete!`, audit found 0 vulnerabilities and final dist scans were clean.
+- [x] Task 6 Step 10: committed the final feature, pushed `task-06-home-library`, and opened PR #6 with the exact title and completed review body.
+- [x] Task 6 Step 11: updated HANDOFF to PR-open/waiting-for-audit status with the exact next command; no Task 7 work started.
 
 ## 3. Not done yet
 
@@ -78,11 +91,12 @@ Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
-- [ ] Owner/Claude audit PR #5, fix any high or medium findings, confirm CI, and squash-merge.
+- [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
+- [ ] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge.
 
 ## 4. Exact next command
 
-Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), run `npm test` and `npm run build`, `git push`, wait for `ci`, then the owner merges with "Squash and merge" and tells Codex `AUDIT DONE`.
+After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if merged, switch to `main`, pull, read HANDOFF and report Task 6 complete. Do not start Task 7.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -105,6 +119,19 @@ Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), r
 | 15 | Header | Logo, Library, language link, bone YouTube follow button; external links same tab | 2026-11-24 |
 | 16 | Translation key typing | Narrow `t()` to `TranslationKey`; runtime still throws on missing keys | 2026-11-24 |
 | 17 | Favicon | Replace SVG with Cue avatar and delete unused ICO | 2026-11-24 |
+| 18 | Authorize Tasks 1-6; keep Task 7+ unauthorized | Yes, approved default | 2026-11-24 |
+| 19 | Video embed | Option (a): click-to-load `youtube-nocookie.com` facade; normal YouTube link without JavaScript; no new package | 2026-11-24 |
+| 20 | Thumbnails | Option (A): `i.ytimg.com` image with lazy loading, async decoding and `no-referrer` | 2026-11-24 |
+| 21 | Hero action | One ember “Browse the library” action; quiet “Open prompt” link; no copy button | 2026-11-24 |
+| 22 | Cards | Compact thumbnail, category, two-line title and views; one whole-card prompt link | 2026-11-24 |
+| 23 | Prompt links before Task 7 | Option (a): add `slugFor` now and link to `/<lang>/p/<slug>/` | 2026-11-24 |
+| 24 | Filters and sorting | `aria-pressed` buttons; present categories only; Latest/Most watched select; progressive enhancement; no URL/storage state | 2026-11-24 |
+| 25 | Arabic ASMR label | Use a distinct Arabic draft and keep the existing translation-difference test | 2026-11-24 |
+| 26 | FAQ | Include prototype questions 1-3 and omit the AI-tool question; answer 3 confirmed: prompts are free to use including client work, while generated-media rights depend on the model's terms | 2026-11-24 |
+| 27 | Typing demo | 100 ms ticks, finishes within 20 ticks, restarts on selection, disabled for reduced motion, full no-JS text | 2026-11-24 |
+| 28 | `filterAndSort` | Keep the exact signature and deterministic latest/views tie rules | 2026-11-24 |
+| 29 | Component tests | Astro Container API plus `getViteConfig`, no package; retain serialized test files | 2026-11-24 |
+| 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to “Follow on YouTube” | 2026-11-24 |
 
 ## 6. [verify] items and results
 
@@ -149,6 +176,33 @@ Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), r
 | Task 5 keyboard and focus manual check | Chrome keyboard-only navigation | First Tab exposes skip link with 2 px bone ring/3 px offset and focuses main; footer top link focuses header | 2026-11-24 |
 | Task 5 motion, no-JS and network manual check | Chrome reduced-motion emulation, JavaScript disabled, raw HTML and Network tab | Motion tokens become 0 s; transitions/animations removed; no-JS fallback works and floating control stays hidden; site requests only `127.0.0.1:4321`; four social URLs approved | 2026-11-24 |
 | Task 5 Arabic wording manual check | Owner read rendered primary strings | Main strings are correct and natural; full EN/AR table remains for PR audit review | 2026-11-24 |
+| Task 6 Step 1 focused TDD | `npx vitest run tests/library.test.ts tests/slug.test.ts tests/format.test.ts` | First failed because the three Task 6 modules were missing; after implementation 3 files/25 tests passed | 2026-11-24 |
+| Task 6 Step 1 full verification | `npm test`; `npm run build` | 16 files/208 tests passed; build ended `Complete!` with 3 pages | 2026-11-24 |
+| Task 6 Step 2 focused i18n TDD | `npx vitest run tests/i18n.test.ts` | First failed because the new home/library keys were absent; after adding approved bilingual copy 1 file/13 tests passed | 2026-11-24 |
+| Task 6 Step 3 Container baseline | `npm test` | After switching to `getViteConfig`, the unchanged suite passed 16 files/208 tests | 2026-11-24 |
+| Task 6 Step 3 render TDD and build | `npx vitest run tests/home-render.test.ts`; `npm run build` | First failed on missing `Card.astro`; after implementation 1 file/15 tests passed and build ended `Complete!` with 3 pages | 2026-11-24 |
+| Task 6 Step 4 script TDD | `npx vitest run tests/library-ui.test.ts tests/hero-demo.test.ts tests/video-facade.test.ts tests/back-to-top.test.ts tests/home-render.test.ts` | First failed on three missing modules plus two resize assertions; after implementation 5 files/37 tests passed | 2026-11-24 |
+| Task 6 Step 4 build | `npm run build` | Build ended `Complete!` with 3 pages; each home page emits only same-origin external module scripts, and the bundles contain library, hero, facade, scroll and resize behavior | 2026-11-24 |
+| Task 6 Step 5 guard verification | `npx vitest run tests/layout-dist.test.ts tests/layout-source.test.ts tests/tokens.test.ts tests/home-render.test.ts` | 4 files/48 tests passed after scratch cleanup; both scratch paths false and no mutation text remained | 2026-11-24 |
+| Task 6 Step 5 mutation: dist media | temporary `src/pages/scratch.astro`; `npx vitest run tests/layout-dist.test.ts` | Failed shared policy on forbidden `<video>`; received HTML also contained the evil iframe and image; scratch deleted | 2026-11-24 |
+| Task 6 Step 5 mutation: archive import | temporary `src/components/Scratch.astro`; `npx vitest run tests/layout-source.test.ts` | Failed both reusable-component archive ban and the single-importer allowlist; scratch deleted | 2026-11-24 |
+| Task 6 Step 5 mutation: ember | temporary `.other { color: var(--ember) }`; `npx vitest run tests/tokens.test.ts` | Failed because `.other` is not an approved `.btn-ember` selector; mutation removed | 2026-11-24 |
+| Task 6 Step 5 mutation: hidden leak | temporarily set `const ordered = items`; `npx vitest run tests/home-render.test.ts` | Failed with both hidden IDs rendered and only-hidden input producing cards; defensive filter restored | 2026-11-24 |
+| Task 6 Step 6 full suite | `npm test` | 20 files/248 tests passed | 2026-11-24 |
+| Task 6 Step 6 build and supply chain | `npm run build`; `npm audit --audit-level=high` | Build ended `Complete!` with 3 pages; audit found 0 vulnerabilities | 2026-11-24 |
+| Task 6 Step 6 invariants | `git diff main -- tests/hidden-items.test.ts`; exact PowerShell dist scans; `Test-Path dist/index.html` | hidden-items diff empty; inline/media and banned-copy scans empty; ember count 2 across EN/AR; root exists; non-ASCII scan matched only four binary fonts and the pre-existing XML fixtures | 2026-11-24 |
+| Task 6 Step 7 real-data manual | owner Chrome checks on `/en/` and `/ar/` at 390, 820 and 1440 px | Passed hero, one ember action, empty library, FAQ, no overflow, RTL, library anchor offset, back-to-top visibility/focus and same-origin-only network; found inherited sticky-target bug | 2026-11-24 |
+| Task 6 Step 7 top-target TDD | `npx vitest run tests/layout-source.test.ts tests/layout-dist.test.ts` | First failed because `#top` was the sticky `header`; after separate first-body target fix 2 files/24 tests passed | 2026-11-24 |
+| Task 6 Step 7 top-target manual retest | owner Chrome checks on fresh EN/AR pages at 390 px | Floating and footer links both returned `scrollY` to 0, focused separate `#top`; floating button hid again; no other issues | 2026-11-24 |
+| Task 6 Step 8 sample manual | temporary fixture build; owner Chrome checks on `/en/` and `/ar/` at 390, 820 and 1440 px | Passed 8 cards/no overflow, hostile and mixed text escaping, RTL, keyboard filter/sort and focus, exact demo text, no-JS latest cards/facade/back-to-top fallback, pre-click host allowlist and one no-cookie iframe after click; found two CSS issues | 2026-11-24 |
+| Task 6 Step 8 CSS TDD | `npx vitest run tests/tokens.test.ts tests/layout-source.test.ts tests/hero-demo.test.ts` | First failed because zoom lacked a no-preference gate and picker lacked a `[hidden]` rule; after fixes 3 files/23 tests passed, including reduced motion full text with zero timers | 2026-11-24 |
+| Task 6 Step 8 fix retest | owner fresh EN/AR sample pages | No-JS picker hidden while facade remains usable; only card zoom rule is gated by hover plus reduced-motion no-preference; both fixes confirmed | 2026-11-24 |
+| Task 6 Step 8 independent reduced-motion browser attempt | Codex Chrome connection checks | Chrome, extension and native bridge installed/enabled; extension connection failed twice and again after owner-approved new window, so skill prohibited alternate browser automation; automated zero-timer/full-text test passed | 2026-11-24 |
+| Task 6 Step 8 cleanup | `git restore -- data/items.json`; `git diff --exit-code -- data/items.json` | `DATA_ARCHIVE_RESTORED`; real 13-item archive has no diff | 2026-11-24 |
+| Task 6 verify: YouTube error 153 | official YouTube IFrame API reference and YouTube Help | Confirmed: error 153 means the request lacks an HTTP Referer or equivalent client identification; keep iframe `referrerpolicy="strict-origin-when-cross-origin"` | 2026-11-24 |
+| Task 6 final automated verification | `npm test`; `npm run build`; `npm audit --audit-level=high`; exact dist scans | 20 files/251 tests passed; build `Complete!` with 3 pages; 0 vulnerabilities; no inline/media/banned-copy hits; ember count 2; root exists | 2026-11-24 |
+| Task 6 final invariants | protected-path diffs, forbidden API scan, lockfile/data checks and full diff review | hidden-item test, archive, parsers, ingest, workflows, dependencies and lockfile unchanged; no forbidden API; no scratch residue; only known audit artifacts untracked | 2026-11-24 |
+| Task 6 PR | `git push -u origin task-06-home-library`; `gh pr create` | PR #6 opened with exact title and completed body | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -169,21 +223,29 @@ Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), r
 - Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 - Task 5 approved interface note: `t(lang, key)` narrows `key` from `string` to `TranslationKey`; missing or inherited keys still throw at runtime.
-- Task 6: use `Base`, `t()`, tokens and `.wrap`; add `id="library"`; source items only through `visibleItems()`; reserve the one ember action for the hero; wrap mixed-language feed titles with `dir="auto"` or `<bdi>`.
-- Task 7: prompt text uses `.u-ltr` and `--f-mono` and renders as `{text}`, never HTML; `switchLangPath` already maps localized prompt/category paths.
-- Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
-- Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
+- Task 6 completed: home uses `Base`, `t()`, tokens and `.wrap`; `id="library"`; only the localized page imports the archive and calls `visibleItems()`; the hero owns the only ember action; mixed-language titles use `dir="auto"`.
+- Task 7: `slugFor` and `promptPath` exist and are tested. Build `/<lang>/p/<slug>/` for every visible item and `/<lang>/c/<category>/`; add a dist test that every `/p/` and `/c/` link resolves. `PromptView` reuses `VideoFacade` and `html-policy`; its copy button becomes that page's one `.btn-ember`. Prompt text stays `.u-ltr`, `--f-mono`, `{text}` only. Extend the archive-import allowlist only to the new localized page files, each calling `visibleItems()`.
+- Task 8: home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
+- Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
 - Closed in the Task 5 audit: header and footer logo links now have a 44 px minimum height (test in `tests/tokens.test.ts`).
 - Closed in the Task 5 audit: Arabic copy now writes `Cue` and `Cue Clips` in Latin script, matching the wordmark, `brand.name` and the prototype v6 string for `Follow Cue Clips`. A test bans the transliteration. If the owner prefers the transliteration, revert the audit commits for this item (test and copy) together.
-- Task 5 manual note: the floating back-to-top control could not be exercised because the placeholder page (612 px) was not long enough against the 577 px viewport. The no-JS hidden state and footer link passed. The Task 5 audit added `tests/back-to-top.test.ts` (fake `window`/`document`, no jsdom): hidden up to one viewport of scroll, shown past it, one passive listener, one update per animation frame. Still retest it in a browser in Task 6 when the page scrolls.
+- Closed in Task 6: back-to-top was retested on long EN/AR pages, passive resize handling was added, and the inherited sticky-header anchor bug was fixed with a separate first-body `#top` target; both floating and footer links now return `scrollY` to 0 and focus the target.
 - Task 5 audit low (open): the language link carries `lang` of the other language but its `aria-label` is in the page language, so a screen reader may read "Switch to Arabic" with an Arabic voice (and the Arabic label with an English voice). The markup is what the Task 5 prompt prescribed. Fix later: put `lang={other}` on an inner `<span>` around the visible name, or drop the `aria-label` so the accessible name is the language name in its own language.
 - Task 5 audit low (open): the footer `nav` labelled `lang.label` ("Language") also holds the "Back to top" link. Give the to-top link its own place outside that `nav`, or label the `nav` differently.
-- Task 5 audit low (open): Arabic `header.follow` is `\u062a\u0627\u0628\u0639 \u0627\u0644\u0642\u0646\u0627\u0629` ("Follow the channel") while English says "Follow on YouTube"; suggested `\u062a\u0627\u0628\u0639 \u0639\u0644\u0649 \u064a\u0648\u062a\u064a\u0648\u0628` ("Follow on YouTube"). Arabic `home.description` ends with "in Arabic", which mirrors English "in English" but can read as if the prompts were Arabic (prompts are always English). Owner wording decisions.
+- Closed in Task 6: Arabic `header.follow` now says “Follow on YouTube.” Remaining wording note: Arabic `home.description` ends with “in Arabic,” which can read as if prompts were Arabic even though prompts are always English; owner/Claude may revise it in audit.
 - Task 5 audit low (open): `src/pages/index.astro` must exist for Astro i18n, but its body is ignored (Astro's i18n redirect wins, with the route-priority warning). The emitted root is a meta refresh after 2 s with English text and no `lang`. Task 10: real 301 from `/` to `/en/`.
-- Task 6 requirement (Task 5 audit): `tests/layout-dist.test.ts` checks `link`, `script` and `img` sources only. When the YouTube embed arrives, extend it to `iframe`, `source`, `video`, `audio`, `object` and `embed`, allowing only `https://www.youtube-nocookie.com/embed/<valid id>`.
+- Closed in Task 6: the shared HTML policy covers iframe/source/video/audio/track/object/embed/frame/frameset/portal/applet and exact thumbnail, watch-link and no-cookie embed allowlists; scratch external media correctly fails it.
 - Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
-- Task 5 audit low (open): `back-to-top.ts` updates only on scroll, not on resize; after a resize the control can be in the wrong state until the next scroll.
+- Closed in Task 6: `back-to-top.ts` registers exactly one passive scroll listener and one passive resize listener, with one animation-frame update.
+- Task 6 audit low (open): the typed demo `pre.demo-live` is `aria-hidden` but scrolls (`overflow: auto`, 11rem cap), so Chrome's keyboard-focusable scrollers can give it a tab stop inside `aria-hidden` for long prompts. The `p.sr-only` copy keeps the text available. Revisit with Task 7 (for example a non-scrolling clipped demo with the full prompt on the prompt page).
+- Task 6 audit low (open): `p.library-filter-empty` is rendered but `library-ui.ts` never shows it; it is only reachable if every card of a chip is skipped as malformed. Wire it or remove it.
+- Task 6 audit low (open): the library eyebrow reuses `library.categories` ("Categories") above the "Prompt library" heading. Owner wording choice: drop the eyebrow or give it its own key.
+- Task 6 audit low (open): the `aria-live` region is only the `<strong>` number, so a screen reader hears "5" without "Prompts shown". Put `aria-live` on the whole count line if it matters.
+- Task 6 audit low (open): Safari can show its native `details` marker next to the "+" (`list-style: none` does not hide `::-webkit-details-marker`).
+- Task 6 audit low (open): the facade does not skip Alt+click (download in some browsers); the prompt lists only Ctrl, Meta, Shift and non-left buttons.
+- Task 6 audit low (open): thumbnails declare `width="480" height="270"` while `hqdefault` is 480x360; CSS sets the real size, so there is no visible effect.
+- Task 6 audit note: `Base.astro` and `Header.astro` changed outside the prompt's file list to fix the owner-found `#top` bug; the change is tested in `layout-source` and `layout-dist`. Making `.top-target` sticky or positioned is not guarded (unlikely).
 
 ## 8. Environment notes
 
@@ -293,4 +355,27 @@ Mutations: 63 tried on the guard tests (tokens 15, layout-source 11, layout-dist
 
 Arabic review: grammar and spelling correct; key parity exact (21 keys, same order); every value except `brand.name` differs from English. Wording natural for UI (`\u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a` for "prompts" matches the prototype's usage). Brand fixed as item 3; two optional wording changes in section 7.
 Security scan: not required by the playbook (no change under `scripts/` or `.github/`; `src/scripts/back-to-top.ts` is a browser script with no network, storage or HTML writes). The owner may still run it.
+Result: ready to merge after the patch is applied and pushed and `ci` passes.
+
+### PR #6: feat: home page with hero demo and filterable library
+
+Audited by: Claude on 2026-11-24 at `84409c7` (base `d3db4e1`). Fixes delivered as `task-06-audit.patch` (4 commits, last one is this audit log); commit IDs below are from the audit branch and change when the patch is applied with `git am`.
+PR: title exact, base `main`, branch `task-06-home-library`, `ci` pass at `84409c7`. PR body has what changed, clarifications, owner answers, tests, guard proofs, EN/AR table, manual checks, [verify] results, open scenarios and Task 7/8/12 notes.
+Commands: `npm ci` ok, `npm test` 20 files/251 tests before and 21 files/285 after, `npm run build` ok (`Complete!`, 3 pages), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. Prompt step 6 dist scans: no inline `<style>`, `style=`, `on*=`, inline `<script>`, `<iframe>`, `<video>`, `<object>`, `<embed>`; no banned copy or Google Fonts host; `btn-ember` 2 across EN/AR; non-ASCII only in the four fonts and the pre-existing feed fixtures. `tests/hidden-items.test.ts` byte-for-byte unchanged; `data/`, `scripts/`, `.github/`, parsers, `visible-items.ts`, `package.json` and lockfile unchanged.
+D1-D19: D1 (0 invisible characters added), D2, D10, D11, D14, D15 (planned `filterAndSort`, `slugFor`, `promptPath`, `formatViews`, `embedSrc` signatures), D16 pass; D3-D9, D12, D13, D17-D19 not applicable (no parser, `scripts/` or `.github/` change). Brand tokens only, one ember action, logical properties, weights, transform/opacity motion, text-only rendering, `visibleItems` boundary, no-cookie facade built only from a validated ID, `i.ytimg.com` thumbnails with `no-referrer`, iframe `strict-origin-when-cross-origin`: pass after fixes. Client scripts: no `innerHTML`/`set:html`, URLs only from the validated ID, only `textContent`/`setAttribute`/`hidden`/`append`; no slow regex; loops bounded (20 typing ticks, one pass over cards).
+Mutations: 90 tried on the new guards. Before the audit 23 of 89 guard mutations survived (locale ID compare, in-place input sort, slug cut ending in `-`, ID regex without `^` or `$`, reduced-motion query string changed, picker never revealed, malformed card left visible, unparseable date accepted, resize update outside the frame, an ungated second hover zoom rule, protocol-relative `img`/`a`/`link`/JS URLs, eager thumbnails, ember hex aliased to another variable, hero showing hidden items or more than three, screen-reader prompt removed, a component `<style>` block, a 40 px control). After the audit all are caught except 1: making `.top-target` sticky (not guarded, recorded in section 7).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | medium | `tests/helpers/html-policy.ts:25`, `tests/layout-dist.test.ts:140` | Same-origin check (any value starting with `/`) accepted protocol-relative `//evil.example/...` for `img`, `link`, `script`, CSS `url()`; `a` check skipped `//` links; JS check skipped `'//host'` strings. A third-party request before a click could pass every guard. | `\/(?!\/)`; `a` check covers `//`; JS check bans quoted `//host`; new `tests/html-policy.test.ts` (6 accepted, 11 rejected cases). | `10949d1` | fixed |
+| 2 | medium | `src/components/Hero.astro:54` | Screen-reader copy of each prompt (`p.sr-only`) had no `lang="en" dir="ltr"`, so on `/ar/` the English prompt is read with the Arabic voice (Global Constraint: prompt text always English, ltr). | Test, then `lang="en" dir="ltr"`. | `f79cac6` | fixed |
+| 3 | medium | `src/components/VideoFacade.astro:18` | Facade link had `target="_blank" rel="noopener noreferrer"`: not in the prompt ("a normal link to `item.url`") and against the site rule that external links open in the same tab. | Test, then removed. | `f79cac6` | fixed |
+| 4 | medium | `tests/hero-demo.test.ts`, `tests/library-ui.test.ts`, `tests/back-to-top.test.ts`, `tests/video-facade.test.ts`, `tests/library.test.ts`, `tests/slug.test.ts` | Listed cases without a failing test: reduced-motion query string, picker revealed by the script, malformed cards hidden and unparseable dates skipped, resize waits for a frame, 12-character/prefixed IDs, code-point (not locale) ties, input order kept, slug cut ending in `-`. | Tests added; each matching mutation now fails. | `3b93237` | fixed |
+| 5 | medium | `tests/tokens.test.ts:134` | Owner-found reduced-motion zoom fix was guarded only by "a gated rule exists"; a second ungated `.card:hover ... transform` passed. Ember could be re-declared as `--accent: #FF5A36` and used elsewhere. | No hover transform outside the hover plus no-preference block; `#FF5A36` only once, as `--ember`. | `3b93237` | fixed |
+| 6 | low | `tests/layout-source.test.ts`, `tests/tokens.test.ts`, `tests/home-render.test.ts` | Prompt rules untested: no `<style>` blocks in components, 44 px targets, hero shows at most three visible items, thumbnails lazy. | Tests added. | `3b93237` | fixed |
+| 7 | low | `src/components/Hero.astro:56`, `src/scripts/library-ui.ts`, `src/components/Library.astro:22`, `src/styles/home.css:398`, `src/scripts/video-facade.ts:11`, `src/components/Card.astro:24` | Focusable scroller inside `aria-hidden`; unused filter-empty element; "Categories" eyebrow; count live region; Safari details marker; Alt+click; thumbnail size attributes. | Recorded. | - | open (section 7) |
+
+Owner manual-check fixes verified: `#top` target (separate first-body element; moving `id="top"` back to the header, after it, or removing it fails `layout-source` and `layout-dist`), reduced-motion zoom (ungating fails `tokens`, now also for extra rules), picker hidden without JS (removing `hidden` or the `[hidden]` rule fails `layout-source`/`home-render`).
+Arabic review: grammar and spelling correct, wording natural for UI; key parity exact (53 keys, same order); every value except `brand.name` differs from English; Latin `Cue`/`Cue Clips`; no Arabic-Indic digits (views use `ar-u-nu-latn`, for example `1.2 \u0623\u0644\u0641`). Optional: `library.empty` could say `\u0645\u0642\u0627\u0637\u0639 Shorts` instead of `\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a \u0627\u0644\u0642\u0646\u0627\u0629 \u0627\u0644\u0642\u0635\u064a\u0631\u0629` to match the English "Shorts"; the PR table shows `video.frameTitle` with a shadda that the file does not have (either spelling is correct).
+Security scan: not required by the playbook (no change under `scripts/` or `.github/`); the three new browser scripts make no network request, use no storage and write no HTML. The owner may still run it.
 Result: ready to merge after the patch is applied and pushed and `ci` passes.
