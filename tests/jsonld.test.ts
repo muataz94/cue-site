@@ -84,7 +84,8 @@ describe('videoJsonLd', () => {
     ['trailing newline', 'sample00001\n'],
     ['empty', ''],
   ])('throws for an invalid video id (%s)', (_name, id) => {
-    expect(() => videoJsonLd({ ...base, id }, pageUrl)).toThrow();
+    // The thumbnail matches the bad id, so only the id check can reject it.
+    expect(() => videoJsonLd({ ...base, id, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }, pageUrl)).toThrow(/invalid video id/u);
   });
 
   it('throws when the thumbnail was not built from the video id', () => {

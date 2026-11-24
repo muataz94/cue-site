@@ -110,6 +110,8 @@ describe('built head links', () => {
       expect(canonical, path).toEqual([`${site}${path}`]);
       const alternates = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/gu)];
       expect(alternates.map((match) => match[1]), path).toEqual(['en', 'ar', 'x-default']);
+      const pair = path.replace(/^\/(?:en|ar)\//u, '/');
+      expect(alternates.map((match) => localPath(match[2])), path).toEqual([`/en${pair}`, `/ar${pair}`, `/en${pair}`]);
       for (const match of alternates) expect(pageExists(localPath(match[2])), `${path}: ${match[2]}`).toBe(true);
       expect(html.match(/property="og:url" content="([^"]+)"/u)?.[1], path).toBe(`${site}${path}`);
       expect(html.match(/property="og:image" content="([^"]+)"/u)?.[1], path).toBe(`${site}/og-default.png`);
