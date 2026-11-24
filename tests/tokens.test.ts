@@ -66,6 +66,22 @@ describe('design colors and contrast', () => {
     expect(text).not.toMatch(
       /(?:^|[;{])\s*(?:color|background(?:-color)?|border(?:-[a-z-]+)?|fill|stroke|outline)\s*:\s*(?:white|black)\b/im,
     );
+    expect(text).not.toMatch(/(?<![\w-])(?:white|black)(?![\w-])/i);
+  });
+
+  it('gives colour properties and SVG paint attributes only tokens or currentColor', () => {
+    const text = sourceText();
+    const neutral =
+      /var\(--[a-z0-9-]+\)|#[0-9a-f]{3,8}\b|-?\d*\.?\d+(?:px|rem|em|%)?|\b(?:solid|dashed|dotted|none|transparent|currentcolor|inherit|initial|unset)\b|[\s,]/gi;
+    const declarations = text.matchAll(
+      /(?:^|[;{\s])(?:color|background(?:-color)?|border(?:-(?:block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?|fill|stroke|caret-color|accent-color|text-decoration-color|box-shadow)\s*:\s*([^;}]+)/gi,
+    );
+    for (const [declaration, value] of declarations) {
+      expect(value.replace(neutral, ''), declaration.trim()).toBe('');
+    }
+    for (const match of text.matchAll(/\s(?:fill|stroke|stop-color|color)\s*=\s*"([^"]*)"/gi)) {
+      expect(match[1], match[0].trim()).toMatch(/^(?:currentColor|none)$/);
+    }
   });
 
   it('pins the planned WCAG contrast ratios and safe text pairs', () => {
@@ -95,9 +111,10 @@ describe('motion, type and direction safeguards', () => {
     expect(text).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 
     const declarations = [...text.matchAll(/\b(?:transition|animation)(?:-[a-z-]+)?\s*:\s*([^;]+);/gi)];
-    for (const [, value] of declarations) {
+    for (const [declaration, value] of declarations) {
+      expect(value, `durations must be in ms: ${declaration}`).not.toMatch(/(?<![\w.-])\d*\.?\d+s\b/);
       const scrubbed = value
-        .replace(/\b(?:transform|opacity|none|all|ease|linear|forwards|infinite)\b/gi, '')
+        .replace(/\b(?:transform|opacity|none|ease|linear|forwards|infinite)\b/gi, '')
         .replace(/var\([^)]*\)|cubic-bezier\([^)]*\)|\d+(?:\.\d+)?(?:ms|s)?|[,\s-]/g, '');
       expect(scrubbed).toBe('');
     }
@@ -111,6 +128,12 @@ describe('motion, type and direction safeguards', () => {
     expect(weights.length).toBeGreaterThan(0);
     for (const weight of weights) {
       expect(['400', '500', '600', '400 600']).toContain(weight);
+    }
+    for (const [declaration, value] of text.matchAll(/(?:^|[;{\s])font\s*:\s*([^;}]+)/gi)) {
+      expect(value, declaration.trim()).not.toMatch(/\b(?:bold|bolder|lighter)\b/i);
+      for (const [number] of value.matchAll(/(?<![\w.])[1-9]00(?![\w.%])/g)) {
+        expect(['400', '500', '600'], declaration.trim()).toContain(number);
+      }
     }
   });
 
@@ -137,5 +160,40 @@ describe('self-hosted fonts', () => {
       expect(url).toMatch(/^\.\.\/assets\/fonts\/.+\.woff2$/);
       expect(existsSync(resolve(dirname(fontsPath), url ?? 'missing'))).toBe(true);
     }
+  });
+});
+
+function ruleBody(css: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm'));
+  if (match === null) throw new Error(`Missing rule: ${selector}`);
+  return match[1];
+}
+
+describe('touch targets', () => {
+  it('gives every header and footer link a target at least 44px tall', () => {
+    const css = readFileSync(join(stylesDirectory, 'base.css'), 'utf8');
+    for (const selector of ['.brand', '.follow-link', '.social-link', '.to-top']) {
+      const body = ruleBody(css, selector);
+      const sizes = [...body.matchAll(/(?:^|[;\s])(?:min-)?block-size\s*:\s*(\d+)px/g)].map((m) =>
+        Number(m[1]),
+      );
+      expect(sizes.length, selector).toBeGreaterThan(0);
+      expect(Math.max(...sizes), selector).toBeGreaterThanOrEqual(44);
+    }
+    const shared = ruleBody(css, '.primary-nav a,\n.lang-link,\n.footer-nav a');
+    expect(shared).toMatch(/min-block-size\s*:\s*44px/);
+  });
+});
+
+describe('favicon', () => {
+  it('uses only brand colours and no luminance mask (a bone mask dims the ring)', () => {
+    const svg = readFileSync(join(repositoryRoot, 'public', 'favicon.svg'), 'utf8');
+    const allowed = new Set(Object.values(colors).map((value) => value.toUpperCase()));
+    for (const match of svg.matchAll(/#[0-9a-f]{3,8}\b/gi)) {
+      expect(allowed.has(match[0].toUpperCase()), `unapproved color ${match[0]}`).toBe(true);
+    }
+    expect(svg).not.toMatch(/<mask\b/i);
+    expect(svg).not.toMatch(/<style\b|\sstyle=/i);
   });
 });
