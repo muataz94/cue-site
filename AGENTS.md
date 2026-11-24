@@ -78,7 +78,7 @@ Git
 5. For anything that writes files or data (merge, ingest), write an idempotency test: running it twice with the same input gives the same bytes and the second run reports no change.
 6. For each guard test (lockfile, unsafe HTML), prove it can fail: add a deliberate violation in a scratch file, run the test, see it fail, delete the scratch file, run again.
 7. Tests use no network. Use fixtures in `tests/fixtures/` and fake functions.
-8. Write invisible characters in `.ts` files as escapes (`"â€®"`), never as literal characters. Literal ones are allowed only in `tests/fixtures/feed-edge.xml`, and only where a test expects them.
+8. Write invisible characters in `.ts` files as escapes (`"\u202E"`), never as literal characters. Literal ones are allowed only in `tests/fixtures/feed-edge.xml`, and only where a test expects them.
 9. Expected values from a real fixture are read from the file, never guessed.
 
 How to run tests
