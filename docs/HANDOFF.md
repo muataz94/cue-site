@@ -11,9 +11,9 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 | Phase | Task 7 authorized after Task 6 completion |
 | Current task | Task 7: Prompt and category pages |
 | Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
-| Step | Step 9: self-review and final feature commit |
-| Status | In progress |
-| PR | not opened yet |
+| Step | Step 11: handoff; branch delivered as a patch, PR not opened yet |
+| Status | PR open, waiting for audit (once the owner pushes the branch and opens the PR; no PR number yet) |
+| PR | not opened yet: the build session could not push (GitHub App not installed, push returned 403); delivered as `task-07.patch` with `pr-07-body.md` |
 | Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
 | Task prompt | `# Prompt 05 (Codex): Cue Task 7 = prompt and category pages` (attachment, not committed) |
 
@@ -93,6 +93,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 - [x] Task 7 Step 7 (automated part): `astro preview` on real data served `/en/` and `/ar/` with 200 and `/en/p/x/`, `/en/c/ugc/`, `/ar/c/ugc/` with 404. Browser checks (layout, network tab) not run: the build agent had no browser.
 - [x] Task 7 Step 8 (automated part): with `tests/fixtures/items.sample.json` copied over `data/items.json` the whole suite passed 24 files/380 tests (including `hidden-items` and the non-empty `layout-dist` branches); build `Complete!` with 31 pages (8 prompt pages and 6 category pages per language); one `btn-ember` on every prompt and home page, none on category pages; scans clean; no hidden ID in any dist file or path; three dist mutations (broken `#library` fragment, copy script on a category page, prompt page built for hidden items) failed `layout-dist`/`hidden-items`. Preview served prompt and category pages with 200 and an unknown slug with 404. `git restore data/items.json`; archive has no diff. Browser checks (390/820/1440 px, paste into Notepad, Narrator, keyboard, reduced motion, JavaScript off, network) are still owed by the owner.
 - [x] Task 7 Step 9: reviewed the full diff and never-do list: no unsafe API, no URL from feed text, no new dependency, no test removed or weakened (removed lines are the planned allowlist extension, the dist module reader now also follows same-folder chunk imports, and the facade event fake gained `altKey`), `docs/ref/` untracked.
+- [x] Task 7 Step 11: HANDOFF set to PR-open/waiting-for-audit with the exact next command; no Task 8 work started.
 
 ## 3. Not done yet
 
@@ -104,11 +105,12 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
 - [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
 - [x] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge (`d68a957`).
-- [ ] Task 7 Steps 1-11.
+- [x] Task 7 Steps 0-9 and the handoff (commits on `task-07-prompt-pages`).
+- [ ] Push the branch, open the PR (owner), browser checks of steps 7-8 (owner), audit, Arabic review, squash-merge.
 
 ## 4. Exact next command
 
-Continue Task 7 from the current step in section 1 (task prompt section 6).
+Owner, in `cue-site` on an up-to-date `main` (`d68a957`): `git switch -c task-07-prompt-pages`, `git am <path>\task-07.patch`, `npm ci`, `npm test`, `npm run build`, `git push -u origin task-07-prompt-pages`, then `gh pr create --title "feat: prompt and category pages" --body-file <path>\pr-07-body.md`. Then ask Claude to audit the PR with `AUDIT-PLAYBOOK.md`, check the Arabic wording in the PR table, and do the browser checks of task prompt steps 7-8. After the merge: `gh pr view <n> --json state,mergedAt`; if merged, `git switch main`, `git pull`, read HANDOFF, report Task 7 complete. Do not start Task 8.
 
 ## 5. Owner decisions (exact answers, with date)
 
