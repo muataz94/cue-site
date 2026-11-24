@@ -11,7 +11,7 @@ Cue is a free bilingual website that turns Cue Clips YouTube Shorts into a searc
 ## Setup
 
 ```powershell
-npm install
+npm ci
 ```
 
 ## Commands
