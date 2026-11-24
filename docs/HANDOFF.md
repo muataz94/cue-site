@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Codex
+Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 
 ## 1. Where we are
 
@@ -238,6 +238,14 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 - Closed in Task 6: the shared HTML policy covers iframe/source/video/audio/track/object/embed/frame/frameset/portal/applet and exact thumbnail, watch-link and no-cookie embed allowlists; scratch external media correctly fails it.
 - Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
 - Closed in Task 6: `back-to-top.ts` registers exactly one passive scroll listener and one passive resize listener, with one animation-frame update.
+- Task 6 audit low (open): the typed demo `pre.demo-live` is `aria-hidden` but scrolls (`overflow: auto`, 11rem cap), so Chrome's keyboard-focusable scrollers can give it a tab stop inside `aria-hidden` for long prompts. The `p.sr-only` copy keeps the text available. Revisit with Task 7 (for example a non-scrolling clipped demo with the full prompt on the prompt page).
+- Task 6 audit low (open): `p.library-filter-empty` is rendered but `library-ui.ts` never shows it; it is only reachable if every card of a chip is skipped as malformed. Wire it or remove it.
+- Task 6 audit low (open): the library eyebrow reuses `library.categories` ("Categories") above the "Prompt library" heading. Owner wording choice: drop the eyebrow or give it its own key.
+- Task 6 audit low (open): the `aria-live` region is only the `<strong>` number, so a screen reader hears "5" without "Prompts shown". Put `aria-live` on the whole count line if it matters.
+- Task 6 audit low (open): Safari can show its native `details` marker next to the "+" (`list-style: none` does not hide `::-webkit-details-marker`).
+- Task 6 audit low (open): the facade does not skip Alt+click (download in some browsers); the prompt lists only Ctrl, Meta, Shift and non-left buttons.
+- Task 6 audit low (open): thumbnails declare `width="480" height="270"` while `hqdefault` is 480x360; CSS sets the real size, so there is no visible effect.
+- Task 6 audit note: `Base.astro` and `Header.astro` changed outside the prompt's file list to fix the owner-found `#top` bug; the change is tested in `layout-source` and `layout-dist`. Making `.top-target` sticky or positioned is not guarded (unlikely).
 
 ## 8. Environment notes
 
@@ -347,4 +355,27 @@ Mutations: 63 tried on the guard tests (tokens 15, layout-source 11, layout-dist
 
 Arabic review: grammar and spelling correct; key parity exact (21 keys, same order); every value except `brand.name` differs from English. Wording natural for UI (`\u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a` for "prompts" matches the prototype's usage). Brand fixed as item 3; two optional wording changes in section 7.
 Security scan: not required by the playbook (no change under `scripts/` or `.github/`; `src/scripts/back-to-top.ts` is a browser script with no network, storage or HTML writes). The owner may still run it.
+Result: ready to merge after the patch is applied and pushed and `ci` passes.
+
+### PR #6: feat: home page with hero demo and filterable library
+
+Audited by: Claude on 2026-11-24 at `84409c7` (base `d3db4e1`). Fixes delivered as `task-06-audit.patch` (4 commits, last one is this audit log); commit IDs below are from the audit branch and change when the patch is applied with `git am`.
+PR: title exact, base `main`, branch `task-06-home-library`, `ci` pass at `84409c7`. PR body has what changed, clarifications, owner answers, tests, guard proofs, EN/AR table, manual checks, [verify] results, open scenarios and Task 7/8/12 notes.
+Commands: `npm ci` ok, `npm test` 20 files/251 tests before and 21 files/285 after, `npm run build` ok (`Complete!`, 3 pages), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. Prompt step 6 dist scans: no inline `<style>`, `style=`, `on*=`, inline `<script>`, `<iframe>`, `<video>`, `<object>`, `<embed>`; no banned copy or Google Fonts host; `btn-ember` 2 across EN/AR; non-ASCII only in the four fonts and the pre-existing feed fixtures. `tests/hidden-items.test.ts` byte-for-byte unchanged; `data/`, `scripts/`, `.github/`, parsers, `visible-items.ts`, `package.json` and lockfile unchanged.
+D1-D19: D1 (0 invisible characters added), D2, D10, D11, D14, D15 (planned `filterAndSort`, `slugFor`, `promptPath`, `formatViews`, `embedSrc` signatures), D16 pass; D3-D9, D12, D13, D17-D19 not applicable (no parser, `scripts/` or `.github/` change). Brand tokens only, one ember action, logical properties, weights, transform/opacity motion, text-only rendering, `visibleItems` boundary, no-cookie facade built only from a validated ID, `i.ytimg.com` thumbnails with `no-referrer`, iframe `strict-origin-when-cross-origin`: pass after fixes. Client scripts: no `innerHTML`/`set:html`, URLs only from the validated ID, only `textContent`/`setAttribute`/`hidden`/`append`; no slow regex; loops bounded (20 typing ticks, one pass over cards).
+Mutations: 90 tried on the new guards. Before the audit 23 of 89 guard mutations survived (locale ID compare, in-place input sort, slug cut ending in `-`, ID regex without `^` or `$`, reduced-motion query string changed, picker never revealed, malformed card left visible, unparseable date accepted, resize update outside the frame, an ungated second hover zoom rule, protocol-relative `img`/`a`/`link`/JS URLs, eager thumbnails, ember hex aliased to another variable, hero showing hidden items or more than three, screen-reader prompt removed, a component `<style>` block, a 40 px control). After the audit all are caught except 1: making `.top-target` sticky (not guarded, recorded in section 7).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | medium | `tests/helpers/html-policy.ts:25`, `tests/layout-dist.test.ts:140` | Same-origin check (any value starting with `/`) accepted protocol-relative `//evil.example/...` for `img`, `link`, `script`, CSS `url()`; `a` check skipped `//` links; JS check skipped `'//host'` strings. A third-party request before a click could pass every guard. | `\/(?!\/)`; `a` check covers `//`; JS check bans quoted `//host`; new `tests/html-policy.test.ts` (6 accepted, 11 rejected cases). | `10949d1` | fixed |
+| 2 | medium | `src/components/Hero.astro:54` | Screen-reader copy of each prompt (`p.sr-only`) had no `lang="en" dir="ltr"`, so on `/ar/` the English prompt is read with the Arabic voice (Global Constraint: prompt text always English, ltr). | Test, then `lang="en" dir="ltr"`. | `f79cac6` | fixed |
+| 3 | medium | `src/components/VideoFacade.astro:18` | Facade link had `target="_blank" rel="noopener noreferrer"`: not in the prompt ("a normal link to `item.url`") and against the site rule that external links open in the same tab. | Test, then removed. | `f79cac6` | fixed |
+| 4 | medium | `tests/hero-demo.test.ts`, `tests/library-ui.test.ts`, `tests/back-to-top.test.ts`, `tests/video-facade.test.ts`, `tests/library.test.ts`, `tests/slug.test.ts` | Listed cases without a failing test: reduced-motion query string, picker revealed by the script, malformed cards hidden and unparseable dates skipped, resize waits for a frame, 12-character/prefixed IDs, code-point (not locale) ties, input order kept, slug cut ending in `-`. | Tests added; each matching mutation now fails. | `3b93237` | fixed |
+| 5 | medium | `tests/tokens.test.ts:134` | Owner-found reduced-motion zoom fix was guarded only by "a gated rule exists"; a second ungated `.card:hover ... transform` passed. Ember could be re-declared as `--accent: #FF5A36` and used elsewhere. | No hover transform outside the hover plus no-preference block; `#FF5A36` only once, as `--ember`. | `3b93237` | fixed |
+| 6 | low | `tests/layout-source.test.ts`, `tests/tokens.test.ts`, `tests/home-render.test.ts` | Prompt rules untested: no `<style>` blocks in components, 44 px targets, hero shows at most three visible items, thumbnails lazy. | Tests added. | `3b93237` | fixed |
+| 7 | low | `src/components/Hero.astro:56`, `src/scripts/library-ui.ts`, `src/components/Library.astro:22`, `src/styles/home.css:398`, `src/scripts/video-facade.ts:11`, `src/components/Card.astro:24` | Focusable scroller inside `aria-hidden`; unused filter-empty element; "Categories" eyebrow; count live region; Safari details marker; Alt+click; thumbnail size attributes. | Recorded. | - | open (section 7) |
+
+Owner manual-check fixes verified: `#top` target (separate first-body element; moving `id="top"` back to the header, after it, or removing it fails `layout-source` and `layout-dist`), reduced-motion zoom (ungating fails `tokens`, now also for extra rules), picker hidden without JS (removing `hidden` or the `[hidden]` rule fails `layout-source`/`home-render`).
+Arabic review: grammar and spelling correct, wording natural for UI; key parity exact (53 keys, same order); every value except `brand.name` differs from English; Latin `Cue`/`Cue Clips`; no Arabic-Indic digits (views use `ar-u-nu-latn`, for example `1.2 \u0623\u0644\u0641`). Optional: `library.empty` could say `\u0645\u0642\u0627\u0637\u0639 Shorts` instead of `\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a \u0627\u0644\u0642\u0646\u0627\u0629 \u0627\u0644\u0642\u0635\u064a\u0631\u0629` to match the English "Shorts"; the PR table shows `video.frameTitle` with a shadda that the file does not have (either spelling is correct).
+Security scan: not required by the playbook (no change under `scripts/` or `.github/`); the three new browser scripts make no network request, use no storage and write no HTML. The owner may still run it.
 Result: ready to merge after the patch is applied and pushed and `ci` passes.
