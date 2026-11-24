@@ -11,7 +11,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 | Phase | Task 7 authorized after Task 6 completion |
 | Current task | Task 7: Prompt and category pages |
 | Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
-| Step | Step 2: prompt and category strings |
+| Step | Step 3: prompt and category views |
 | Status | In progress |
 | PR | not opened yet |
 | Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
@@ -86,6 +86,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 - [x] Task 7 Step 0: `main` at `d68a957`, PR #6 merged, Node v22.23.5; created `task-07-prompt-pages`; owner answered all twelve questions with the defaults (section 5, decisions 31-42); AGENTS.md now authorises Tasks 1-7.
 - [x] Task 7 Step 1: `tests/routes.test.ts` failed first on the missing `src/lib/routes` module; added `routes.ts` (`presentCategories`, `relatedItems`, `promptRoutes` with the case-insensitive slug guard, `categoryRoutes`) and `categoryPath`/`libraryPath`; slug same-title case added (passes already, `slugFor` is from Task 6); full suite 22 files/304 tests and build passed.
 - [x] Task 7 Step 2: extended the i18n key contract (14 keys), saw the missing-key failure, added English copy and Arabic (prototype where available, drafts otherwise) as `\uXXXX`; i18n suite 13 tests passed.
+- [x] Task 7 Step 3: `tests/prompt-render.test.ts` failed first on the missing `CategoryView.astro`; added `Breadcrumbs`, `PromptView`, `CategoryView`, `prompt.css` and both pages. The render test found that Astro leaves `<` unescaped inside attribute values, so the facade's `aria-label` carried `<script>` from a hostile title (inert, but it trips every inline-script scan on sample data); the title moved into the facade's `sr-only` text (same accessible name) and a test bans `<` inside any rendered attribute. Shared Vite chunk for `video-facade` made the dist module test follow same-folder imports; archive-import allowlist extended to the two new pages. Full suite 23 files/349 tests passed; build `Complete!` with 3 pages and no `dist/en/p`.
 
 ## 3. Not done yet
 

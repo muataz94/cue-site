@@ -15,7 +15,6 @@ const { lang, item } = Astro.props;
   href={item.url}
   data-video-id={item.id}
   data-frame-title={t(lang, 'video.frameTitle')}
-  aria-label={`${t(lang, 'video.play')}: ${item.title}`}
 >
   <img src={item.thumb} alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
   <span class="video-play" aria-hidden="true">
@@ -23,5 +22,5 @@ const { lang, item } = Astro.props;
       <path fill="currentColor" d="M8 5v14l11-7z"></path>
     </svg>
   </span>
-  <span class="sr-only">{t(lang, 'video.play')}</span>
+  <span class="sr-only">{t(lang, 'video.play')}: <span dir="auto">{item.title}</span></span>
 </a>

@@ -102,16 +102,18 @@ describe('layout source safety', () => {
     }
   });
 
-  it('allows only the localized home page to import the item archive through visibleItems', () => {
+  it('allows only the three localized pages to import the item archive, each through visibleItems', () => {
     const files = [
       ...filesBelow(sourceRoot, '.astro'),
       ...filesBelow(sourceRoot, '.ts'),
     ];
     const importers = files.filter((path) => /data[\\/]items\.json/iu.test(readFileSync(path, 'utf8')));
-    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/'))).toEqual([
+    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/')).sort()).toEqual([
+      'src/pages/[lang]/c/[category].astro',
       'src/pages/[lang]/index.astro',
+      'src/pages/[lang]/p/[slug].astro',
     ]);
-    expect(readFileSync(importers[0], 'utf8')).toContain('visibleItems(');
+    for (const path of importers) expect(readFileSync(path, 'utf8'), path).toContain('visibleItems(');
   });
 
   it('places the top target before, and separately from, the sticky header', () => {

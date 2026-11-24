@@ -1,0 +1,49 @@
+---
+import { t, type Lang } from '../i18n';
+import { categoryPath, libraryPath } from '../lib/paths';
+import { CHANNEL_URL } from '../lib/site';
+import type { Category, Item } from '../lib/types';
+import { filterAndSort } from '../scripts/library';
+import Breadcrumbs from './Breadcrumbs.astro';
+import Card from './Card.astro';
+
+interface Props {
+  lang: Lang;
+  category: Category;
+  items: Item[];
+  categories: Category[];
+}
+
+const { lang, category, items, categories } = Astro.props;
+const ordered = filterAndSort([...items], { category, sort: 'latest' });
+const label = (value: Category) => t(lang, `category.${value}`);
+---
+
+<section class="category-page wrap" aria-labelledby="category-heading">
+  <Breadcrumbs lang={lang} items={[{ label: t(lang, 'nav.library'), href: libraryPath(lang) }, { label: label(category) }]} />
+  <div class="category-head">
+    <h1 id="category-heading">{label(category)}</h1>
+    <p class="category-intro">{t(lang, 'categoryPage.intro')}</p>
+  </div>
+  {categories.length > 0 && (
+    <nav class="category-nav" aria-label={t(lang, 'library.categories')}>
+      <ul>
+        {categories.map((value) => (
+          <li>
+            <a href={categoryPath(lang, value)} aria-current={value === category ? 'page' : undefined}>{label(value)}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+  {ordered.length > 0 ? (
+    <ul class="card-grid">
+      {ordered.map((item) => <Card lang={lang} item={item} />)}
+    </ul>
+  ) : (
+    <div class="empty-state">
+      <p>{t(lang, 'library.empty')}</p>
+      <a href={CHANNEL_URL}>{t(lang, 'header.follow')}</a>
+    </div>
+  )}
+</section>

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import itemsData from '../data/items.json';
 import { t } from '../src/i18n';
@@ -22,6 +22,25 @@ function filesBelow(directory: string): string[] {
 
 function html(path: string): string {
   return readFileSync(join(distRoot, path), 'utf8');
+}
+
+// The text of every module a page loads: its external <script src> files plus the
+// same-folder chunks they import (Vite moves shared modules into their own chunk).
+function pageScripts(page: string): string {
+  const seen = new Set<string>();
+  const queue = [...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/giu)].map((match) => match[1].replace(/^\//u, ''));
+  const texts: string[] = [];
+  while (queue.length > 0) {
+    const path = queue.shift() as string;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const source = readFileSync(join(distRoot, path), 'utf8');
+    texts.push(source);
+    for (const match of source.matchAll(/(?:\bimport\s*|\bfrom\s*)["'`]\.\/([^"'`]+\.js)["'`]/gu)) {
+      queue.push(join(dirname(path), match[1]).replaceAll('\\', '/'));
+    }
+  }
+  return texts.join('\n');
 }
 
 beforeAll(() => {
@@ -162,7 +181,7 @@ describe('CSP-safe and self-contained output', () => {
     const page = html(path);
     const sources = [...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/giu)].map((match) => match[1]);
     expect(sources.length).toBeGreaterThanOrEqual(2);
-    const scripts = sources.map((source) => readFileSync(join(distRoot, source.replace(/^\//u, '')), 'utf8')).join('\n');
+    const scripts = pageScripts(page);
     for (const marker of ['to-top', 'requestAnimationFrame', 'scroll', 'resize', 'data-library', 'data-hero-demo', 'youtube-nocookie']) {
       expect(scripts, marker).toContain(marker);
     }
