@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 13:47 (UTC+3) by Codex
+Last updated: 2026-11-24 13:54 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-24 13:47 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 4: Ingest script |
 | Branch | `task-04-ingest` |
-| Step | Step 5: ingest implementation and focused tests complete |
-| Status | in progress |
+| Step | Step 7: waiting for owner archive-commit decision |
+| Status | verification green; owner decision required |
 | PR | none |
 | Last commit on branch | `3d8ec41 feat: parse youtube feed and merge into archive` (merged PR #3) |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
@@ -46,18 +46,20 @@ Last updated: 2026-11-24 13:47 (UTC+3) by Codex
 - [x] Step 4: focused ingest run failed as expected: `Cannot find module '../scripts/ingest'`.
 - [x] Step 5: implemented validated Shorts URL construction, bounded/retried fetching, safe feed-failure handling, stable serialization, views-only daily policy, local JSON validation, exclusive locking, atomic replacement, and count-only CLI output.
 - [x] Step 5: focused ingest suite passed 30 tests, including HTTP 404/429/500, timeout/network/redirect errors, 1 s/2 s retry waits, the 2 MB streaming bound, UTC-hour policy, CLI isolation, and log privacy.
+- [x] Step 6: full suite passed 7 files/109 tests; build completed with `dist/index.html`; audit found 0 vulnerabilities.
+- [x] Step 6: first real ingest wrote 13 items; second run reported no changes; `data/items.json` was the only changed data file.
+- [x] Step 6: live uploads and Shorts feeds independently rechecked at 13 validated IDs each with identical sets and zero unique IDs on either side.
+- [x] Step 6: sampled IDs `mQK7ZMZd8vw`, `MHzZEPYSvZU`, and `HsPsZrTG8-U`; all three canonical URLs resolved through YouTube oEmbed with HTTP 200 and author `Cue Clips`.
+- [x] Step 6 finding: both live feeds currently contain 13 description elements but zero `PROMPT:` markers, so all 13 ingested records are correctly hidden with empty prompts under the agreed rules.
 
 ## 3. Not done yet
 
-- [ ] Steps 6-8: run full verification and real ingest twice, inspect three videos with owner, decide whether to commit filled archive, open PR, and stop for audit.
+- [ ] Step 7: owner decides whether the filled public `data/items.json` is committed (default/recommendation: yes).
+- [ ] Step 8: final commit, push, open PR, update handoff, and stop for audit.
 
 ## 4. Exact next command
 
-```powershell
-npm test
-```
-
-Expected: all tests pass before the build, audit, and real ingest checks.
+Wait for the owner's answer on whether to commit the filled `data/items.json`; no command should run first.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -84,6 +86,11 @@ Expected: all tests pass before the build, audit, and real ingest checks.
 | `media:statistics` path and `views` attribute | fixture structural check | Present at `media:group/media:community/media:statistics/@views`; first value 24 | 2026-11-24 |
 | Shorts feed `playlist_id=UUSH...` works | `curl.exe` | Yes; 13 entries and same validated IDs as uploads | 2026-11-24 |
 | Ruleset blocks direct push to `main` | rejected `git push origin HEAD:main` | Yes; GH013 reported required `ci` and "Changes must be made through a pull request" | 2026-11-23 |
+| Task 4 focused ingest tests | `npx vitest run tests/ingest.test.ts` | 1 file/30 tests passed | 2026-11-24 |
+| Task 4 full suite and build | `npm test`; `npm run build`; output check | 7 files/109 tests passed; build complete; `dist/index.html` exists | 2026-11-24 |
+| Task 4 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-24 |
+| Real ingest idempotency | `npm run ingest` twice | First run wrote 13 items; second reported no changes; only `data/items.json` changed | 2026-11-24 |
+| Three real video URLs | YouTube oEmbed for three validated IDs | HTTP 200 and author `Cue Clips` for all three | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -97,6 +104,7 @@ Expected: all tests pass before the build, audit, and real ingest checks.
 - Closed in Task 4: numeric XML character references decode once without decoding HTML-only or double-encoded references.
 - Closed in Task 4: merge sorting and vanished windows compare parsed instants, not timestamp text.
 - Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
+- Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 
 ## 8. Environment notes
 
