@@ -136,6 +136,13 @@ describe('runIngest', () => {
     expect(options.writeItems).not.toHaveBeenCalled();
   });
 
+  it('keeps existing items for a valid feed padded over 2 MB', async () => {
+    const padded = `${feedXml()}${' '.repeat(MAX_FEED_BYTES)}`;
+    const options = makeOptions({ fetchText: vi.fn(async () => padded) });
+    await expect(runIngest(options)).resolves.toEqual({ changed: false });
+    expect(options.writeItems).not.toHaveBeenCalled();
+  });
+
   it('adds items on a good fetch and writes once', async () => {
     const options = makeOptions();
     await expect(runIngest(options)).resolves.toEqual({ changed: true });
