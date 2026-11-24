@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 19:18 (UTC+3) by Codex
+Last updated: 2026-11-24 19:24 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,7 +11,7 @@ Last updated: 2026-11-24 19:18 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 1: i18n dictionaries and helpers complete |
+| Step | Step 2: vendored fonts, tokens and base styles complete |
 | Status | in progress |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
@@ -57,6 +57,9 @@ Last updated: 2026-11-24 19:18 (UTC+3) by Codex
 - [x] Task 5 Step 0: authorized Tasks 1-5 in `AGENTS.md`, ignored `docs/ref/`, and preserved all Task 4 section 7 notes.
 - [x] Task 5 Step 1: i18n suite failed first because `src/i18n/en.json` was missing, then passed 12 tests after adding exact-key ASCII dictionaries, own-property translation lookup, language/path helpers, and approved social constants.
 - [x] Task 5 Step 1 verification: full suite passed 9 files/152 tests and the production build ended `Complete!`.
+- [x] Task 5 Step 2: verified all four exact Fontsource Variable packages report current version `5.3.0`; used `npm pack` only, copied the four specified WOFF2 files and OFL licences, and made no dependency or lockfile change.
+- [x] Task 5 Step 2: token suite failed first on missing `tokens.css`/`fonts.css`, then passed 6 tests after adding approved color/type/space/motion tokens, four local font faces, logical base styles, focus treatment and reduced-motion rules.
+- [x] Task 5 Step 2 verification: full suite passed 10 files/158 tests and the production build ended `Complete!`.
 
 ## 3. Not done yet
 
@@ -64,16 +67,16 @@ Last updated: 2026-11-24 19:18 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Task 5 Step 2: verify Fontsource 5.3.0, vendor four OFL font files/licences, write failing token tests, implement styles, verify and commit.
-- [ ] Task 5 Steps 3-8: implement/test layout and routing; complete automated/manual checks; open PR and stop for audit.
+- [ ] Task 5 Step 3: write failing source/dist layout suites, serialize build-owning tests, implement layout/components/routing/favicon, prove guards fail, verify and commit.
+- [ ] Task 5 Steps 4-8: complete automated/manual checks; self-review; open PR and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npm view @fontsource-variable/bricolage-grotesque version
+npx vitest run tests/layout-source.test.ts tests/layout-dist.test.ts
 ```
 
-Verify the current release before packing the owner-approved exact `5.3.0` font packages.
+Expected after the test files are written and before layout implementation: FAIL because components, layouts and bilingual pages are missing.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -120,6 +123,13 @@ Verify the current release before packing the owner-approved exact `5.3.0` font 
 | Hidden items absent from `dist` (audit) | build, then search every `dist` file for all 13 IDs and titles | 0 ID hits, 0 title hits | 2026-11-24 |
 | Task 5 focused i18n suite | `npx vitest run tests/i18n.test.ts` | Failed first on missing `src/i18n/en.json`; then 1 file/12 tests passed | 2026-11-24 |
 | Task 5 after i18n | `npm test`; `npm run build` | 9 files/152 tests passed; build complete | 2026-11-24 |
+| Fontsource versions | `npm view <exact-package> version` for Bricolage Grotesque, Instrument Sans, Readex Pro and JetBrains Mono variable packages | All current at `5.3.0` | 2026-11-24 |
+| Bricolage WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `A79FDB52D4A5C76552452F69202ADD96E287401FFF03D3E8C0E38B4DCB5A99CD` | 2026-11-24 |
+| Instrument Sans WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `2EE17598A98D8A59E4DF8152D015BEC9AB8E4D5672CC0AB42BEF806B568E3971` | 2026-11-24 |
+| JetBrains Mono WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `18BE452724BFDC236C074CA94A249A7F41A86752C7D04AB258CE9ED5651F6A7E` | 2026-11-24 |
+| Readex Pro WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `B5815B71C48E513B5E65EB281DD53E5D6A556D6DAC511A5D2CD00D628850D5C4` | 2026-11-24 |
+| Task 5 focused token suite | `npx vitest run tests/tokens.test.ts` | Failed first on missing styles; then 1 file/6 tests passed | 2026-11-24 |
+| Task 5 after styles | `npm test`; `npm run build` | 10 files/158 tests passed; build complete | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
