@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { CHANNEL_URL, SOCIAL_LINKS } from '../../src/lib/site';
 import { siteUrl } from '../../src/lib/site-url.mjs';
@@ -8,6 +9,9 @@ const youtubeEmbed = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-
 const youtubeThumbnail = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/hqdefault\.jpg$/u;
 const youtubeWatch = /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/u;
 const sameOrigin = /^(?:\/(?!\/)|\.\.?\/)/u;
+// An unbundled Astro module request (`X.astro?astro&type=script...`). Built pages only
+// ever load bundled /_astro/*.js, so this never belongs in a page.
+const unbundledAstroModule = /\.astro\?/u;
 const allowedAbsoluteLinks = new Set([CHANNEL_URL, ...SOCIAL_LINKS.map(({ url }) => url)]);
 
 const siteOrigin = siteUrl(process.env.SITE_URL);
@@ -69,6 +73,7 @@ export function expectHtmlPolicy(source: string): void {
   for (const match of html.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"[^>]*>/giu)) {
     if (isSiteMetadataLink(match[0])) continue;
     expect(match[1]).toMatch(sameOrigin);
+    expect(match[1]).not.toMatch(unbundledAstroModule);
   }
   for (const match of html.matchAll(/<meta\b[^>]*>/giu)) {
     const content = tagAttribute(match[0], 'content');
@@ -85,4 +90,35 @@ export function expectHtmlPolicy(source: string): void {
   for (const value of attributeValues(html)) {
     expect(value).not.toMatch(/(?:javascript|data):/iu);
   }
+}
+
+// This checkout's root with forward slashes and no trailing slash, as Vite writes it
+// (`/home/u/cue-site` on Linux, `E:/Cue Clips Website/cue-site` on Windows).
+export const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url)).replaceAll('\\', '/').replace(/\/+$/u, '');
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+}
+
+function rootPattern(root: string): string {
+  const escaped = (value: string) => escapeRegExp(value).replace(/^([A-Za-z]):/u, (_m, d: string) => `[${d.toUpperCase()}${d.toLowerCase()}]:`);
+  return [...new Set([root, encodeURI(root)])].map(escaped).join('|');
+}
+
+// Test-only. The Astro container API renders each hoisted <script> as
+// `<root>/src/<path>.astro?astro&type=script&index=N&lang.ts`, an absolute filesystem path
+// that a real build never emits (dist has bundled /_astro/*.js). This rewrites exactly that
+// shape, in <script src> only, to a same-origin placeholder so expectHtmlPolicy can check
+// container pages on any OS. Anything else (another root, `..`, outside src/, a style
+// request, a fragment, a link or img) is left as is and still fails the policy.
+// Never call this on built dist HTML.
+export function normalizeContainerScripts(html: string, root: string = PROJECT_ROOT): string {
+  const segment = '[A-Za-z0-9_\\[\\]-][A-Za-z0-9_.\\[\\]-]*';
+  const src = new RegExp(
+    `(\\ssrc=")(?:${rootPattern(root)})(/src(?:/${segment})*/${segment}\\.astro)\\?astro&(?:amp;)?type=script&(?:amp;)?index=(\\d+)&(?:amp;)?lang\\.ts(")`,
+    'u',
+  );
+  return html.replace(/<script\b[^>]*>/giu, (tag) =>
+    tag.replace(src, (_m, open: string, path: string, index: string, close: string) => `${open}/_container${path}.script-${index}.js${close}`),
+  );
 }

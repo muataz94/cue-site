@@ -11,7 +11,7 @@ import { siteUrl } from '../src/lib/site-url.mjs';
 import { slugFor } from '../src/lib/slug';
 import type { Item } from '../src/lib/types';
 import fixture from './fixtures/items.sample.json';
-import { expectHtmlPolicy } from './helpers/html-policy';
+import { expectHtmlPolicy, normalizeContainerScripts, PROJECT_ROOT } from './helpers/html-policy';
 
 const site = siteUrl(process.env.SITE_URL);
 const items = fixture as Item[];
@@ -95,6 +95,37 @@ for (const route of categoryRoutes(items)) {
 
 const builtPaths = new Set(cases.map(({ path }) => path));
 
+describe('container hoisted scripts', () => {
+  // The container writes hoisted scripts as absolute filesystem paths; reproduce the
+  // owner's Windows checkout (drive letter, spaces) from real container output.
+  const windowsRoot = 'E:/Cue Clips Website/cue-site';
+
+  it('renders hoisted scripts under this checkout, which the policy alone rejects', async () => {
+    const html = await cases[0].html();
+    // Drive-letter case may differ between Vite and import.meta.url on Windows.
+    expect(html.toLowerCase()).toContain(`src="${PROJECT_ROOT}/src/components/backtotop.astro?astro&type=script&index=0&lang.ts"`.toLowerCase());
+    expect(() => expectHtmlPolicy(html)).toThrow();
+  });
+
+  it('passes the policy on a Windows-style root only after normalising', async () => {
+    const html = (await cases[0].html()).replace(/(\ssrc=")[^"]*?(\/src\/[^"]*\.astro\?astro&type=script)/gu, `$1${windowsRoot}$2`);
+    expect(html).toContain(`src="${windowsRoot}/src/components/BackToTop.astro?`);
+    expect(() => expectHtmlPolicy(html)).toThrow();
+    expect(() => expectHtmlPolicy(normalizeContainerScripts(html))).toThrow();
+    const normalised = normalizeContainerScripts(html, windowsRoot);
+    expect(normalised).not.toContain(windowsRoot);
+    expect(() => expectHtmlPolicy(normalised)).not.toThrow();
+  });
+
+  it('still rejects an external or protocol-relative script added to a page', async () => {
+    const html = await cases[0].html();
+    for (const src of ['//evil.example/x.js', 'https://evil.example/x.js']) {
+      const tampered = html.replace('</head>', `<script type="module" src="${src}"></script></head>`);
+      expect(() => expectHtmlPolicy(normalizeContainerScripts(tampered))).toThrow();
+    }
+  });
+});
+
 describe('page head metadata', () => {
   it('covers home, prompt and category pages in both languages', () => {
     expect(cases.filter(({ name }) => name.startsWith('home'))).toHaveLength(2);
@@ -104,7 +135,7 @@ describe('page head metadata', () => {
 
   it.each(cases.map((entry) => [entry.name, entry] as const))('%s', async (_name, entry) => {
     const html = await entry.html();
-    expectHtmlPolicy(html);
+    expectHtmlPolicy(normalizeContainerScripts(html));
     const head = headOf(html);
     const canonicalUrl = `${site}${entry.path}`;
     const otherPath = entry.path.replace(/^\/(en|ar)\//u, entry.lang === 'en' ? '/ar/' : '/en/');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { siteUrl } from '../src/lib/site-url.mjs';
-import { expectHtmlPolicy } from './helpers/html-policy';
+import { expectHtmlPolicy, normalizeContainerScripts, PROJECT_ROOT } from './helpers/html-policy';
 
 const site = siteUrl(process.env.SITE_URL);
 const jsonLd = '{"@context":"https://schema.org","@type":"VideoObject","description":"\\u003c/script\\u003e x=\'javascript:1\'","embedUrl":"https://www.youtube-nocookie.com/embed/sample00001","thumbnailUrl":"https://i.ytimg.com/vi/sample00001/hqdefault.jpg"}';
@@ -85,5 +85,74 @@ describe('site metadata and JSON-LD exemptions', () => {
     '<script type="application/ld+json">{}',
   ])('rejects %s', (html) => {
     expect(() => expectHtmlPolicy(html)).toThrow();
+  });
+});
+
+// The Astro container API (used by seo-head) emits each hoisted <script> as the absolute
+// filesystem path of its source module. On Linux that starts with "/" and passed the
+// same-origin rule by accident; on Windows it starts with a drive letter and failed.
+// The built site only ever has bundled /_astro/*.js, so the policy now rejects any
+// unbundled `?astro&type=script` src, and only container test HTML is normalised.
+describe('container-rendered hoisted scripts', () => {
+  const tail = '/src/components/BackToTop.astro?astro&type=script&index=0&lang.ts';
+  const script = (src: string) => `<script type="module" src="${src}"></script>`;
+  const windowsRoot = 'E:/Cue Clips Website/cue-site';
+
+  it.each([
+    `${windowsRoot}${tail}`,
+    `/home/u/cue-site${tail}`,
+    `${PROJECT_ROOT}${tail}`,
+    `/src/pages/[lang]/index.astro?astro&type=script&index=2&lang.ts`,
+  ])('the policy alone rejects the raw container src %s', (src) => {
+    expect(() => expectHtmlPolicy(script(src))).toThrow();
+  });
+
+  it.each([
+    [windowsRoot, tail],
+    ['e:/Cue Clips Website/cue-site', tail],
+    [windowsRoot, '/src/pages/[lang]/index.astro?astro&type=script&index=2&lang.ts'],
+    ['/home/u/cue-site', tail],
+  ])('normalises a container src under root %s', (root, path) => {
+    const html = `<head>${script(`${root}${path}`)}${script(`${encodeURI(root)}${path}`)}</head>`;
+    const normalised = normalizeContainerScripts(html, root);
+    expect(normalised).not.toContain(root);
+    expect(normalised).not.toContain('?astro&type=script');
+    expect(() => expectHtmlPolicy(normalised)).not.toThrow();
+  });
+
+  it('uses this checkout as the default root, with forward slashes', () => {
+    expect(PROJECT_ROOT).not.toContain('\\');
+    expect(PROJECT_ROOT.endsWith('/')).toBe(false);
+    const html = script(`${PROJECT_ROOT}${tail}`);
+    expect(() => expectHtmlPolicy(normalizeContainerScripts(html))).not.toThrow();
+  });
+
+  it.each([
+    '//evil.example/x.js',
+    'https://evil.example/x.js',
+    'http://evil.example/src/components/BackToTop.astro?astro&type=script&index=0&lang.ts',
+    `//evil.example${tail}`,
+    `https://evil.example${tail}`,
+    `E:/Other Project${tail}`,
+    `${windowsRoot}/../evil${tail}`,
+    `${windowsRoot}/src/../../evil.astro?astro&type=script&index=0&lang.ts`,
+    `${windowsRoot}/node_modules/x/y.astro?astro&type=script&index=0&lang.ts`,
+    `${windowsRoot}/src/components/BackToTop.astro?astro&type=script&index=0&lang.ts#//evil.example`,
+    `${windowsRoot}/src/components/BackToTop.astro?astro&type=style&index=0&lang.css`,
+    `${windowsRoot}/src/scripts/back-to-top.ts`,
+    `${windowsRoot}x${tail}`,
+  ])('still rejects %s after normalising', (src) => {
+    expect(() => expectHtmlPolicy(normalizeContainerScripts(script(src), windowsRoot))).toThrow();
+  });
+
+  it('touches only script src attributes, not text, links or images', () => {
+    const text = `<p>${windowsRoot}${tail}</p>`;
+    const link = `<link rel="modulepreload" href="${windowsRoot}${tail}">`;
+    const img = `<img src="${windowsRoot}${tail}" alt="">`;
+    for (const html of [text, link, img]) {
+      expect(normalizeContainerScripts(html, windowsRoot)).toBe(html);
+    }
+    expect(() => expectHtmlPolicy(normalizeContainerScripts(link, windowsRoot))).toThrow();
+    expect(() => expectHtmlPolicy(normalizeContainerScripts(img, windowsRoot))).toThrow();
   });
 });
