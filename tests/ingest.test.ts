@@ -418,6 +418,30 @@ describe('ingest CLI', () => {
     expect(existsSync(`${result.itemsPath}.tmp`)).toBe(false);
   });
 
+  it('maps unexpected local write errors to a fixed code without paths', () => {
+    const root = mkdtempSync(join(tmpdir(), 'cue-ingest-'));
+    temporaryDirectories.push(root);
+    const dataDirectory = join(root, 'data');
+    mkdirSync(dataDirectory);
+    writeFileSync(
+      join(dataDirectory, 'channels.json'),
+      `${JSON.stringify([{ id: channelId, feed: 'shorts' }])}\n`,
+      'utf8',
+    );
+    writeFileSync(join(dataDirectory, 'items.json'), '[]\n', 'utf8');
+    mkdirSync(join(dataDirectory, 'items.json.tmp'));
+
+    const result = spawnSync(process.execPath, ['--import', 'tsx', scriptPath], {
+      cwd: repositoryRoot,
+      encoding: 'utf8',
+      env: { ...process.env, CUE_DATA_DIR: dataDirectory, CUE_FEED_FILE: edgeFixture },
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe('ERROR ingest: local-error');
+    expect(readFileSync(join(dataDirectory, 'items.json'), 'utf8')).toBe('[]\n');
+  });
+
   it('refuses to run while the exclusive lock exists', () => {
     const result = runCli({ createLock: true });
     expect(result.status).toBe(1);
