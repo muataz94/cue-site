@@ -155,4 +155,24 @@ describe('parseDescription', () => {
     expect(result.prompt).toHaveLength(200 * 1024);
     expect(elapsed).toBeLessThan(100);
   });
+
+  it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf'])(
+    'maps the Object.prototype name #%s to other',
+    (name) => {
+      expect(parseDescription(`PROMPT: Test\n#${name}`).category).toBe('other');
+    },
+  );
+
+  it('skips inherited names and uses the first known hashtag', () => {
+    expect(
+      parseDescription('PROMPT: Test\n#constructor #__proto__ #toString #hasOwnProperty #portrait')
+        .category,
+    ).toBe('portrait');
+  });
+
+  it('still maps known hashtags after inherited names are ignored', () => {
+    expect(parseDescription('#toString #productshot').category).toBe('product');
+    expect(parseDescription('#ugc #constructor').category).toBe('ugc');
+    expect(parseDescription('#CONSTRUCTOR #Wildlife').category).toBe('wildlife');
+  });
 });
