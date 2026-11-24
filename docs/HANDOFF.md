@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
+Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 6 authorized after Task 5 completion |
-| Current task | Task 6: Home page and library |
-| Branch | `task-06-home-library` |
-| Step | Step 11: PR open and handoff complete |
-| Status | PR open, waiting for audit |
-| PR | #6: `https://github.com/muataz94/cue-site/pull/6` |
-| Last commit on branch | `c65d4ee feat: home page with hero demo and filterable library` |
-| Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
+| Phase | Task 7 authorized after Task 6 completion |
+| Current task | Task 7: Prompt and category pages |
+| Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
+| Step | Step 0: setup and owner decisions |
+| Status | In progress |
+| PR | not opened yet |
+| Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
+| Task prompt | `# Prompt 05 (Codex): Cue Task 7 = prompt and category pages` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -82,6 +82,8 @@ Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 - [x] Task 6 Step 9: reviewed the complete source/test diff and never-do list; hardened archive-import and built-JS URL guards, removed stale CSS, found no secrets/unsafe APIs/test weakening/protected-path or dependency changes; final suite passed 20 files/251 tests, build ended `Complete!`, audit found 0 vulnerabilities and final dist scans were clean.
 - [x] Task 6 Step 10: committed the final feature, pushed `task-06-home-library`, and opened PR #6 with the exact title and completed review body.
 - [x] Task 6 Step 11: updated HANDOFF to PR-open/waiting-for-audit status with the exact next command; no Task 7 work started.
+- [x] Task 6 audit: four audit commits applied; PR #6 squash-merged as `d68a957` with the audit fixes.
+- [x] Task 7 Step 0: `main` at `d68a957`, PR #6 merged, Node v22.23.5; created `task-07-prompt-pages`; owner answered all twelve questions with the defaults (section 5, decisions 31-42); AGENTS.md now authorises Tasks 1-7.
 
 ## 3. Not done yet
 
@@ -92,11 +94,12 @@ Last updated: 2026-11-24 (UTC+3) by Claude (PR #6 audit)
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
 - [x] Owner/Claude audit PR #5 completed; audit fixes passed locally and in CI; PR squash-merged as `d3db4e1`.
-- [ ] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge.
+- [x] Owner/Claude audit PR #6, owner Arabic copy review, and owner squash-merge (`d68a957`).
+- [ ] Task 7 Steps 1-11.
 
 ## 4. Exact next command
 
-After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if merged, switch to `main`, pull, read HANDOFF and report Task 6 complete. Do not start Task 7.
+Continue Task 7 from the current step in section 1 (task prompt section 6).
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -132,6 +135,18 @@ After the owner says `AUDIT DONE`, run `gh pr view 6 --json state,mergedAt`; if 
 | 28 | `filterAndSort` | Keep the exact signature and deterministic latest/views tie rules | 2026-11-24 |
 | 29 | Component tests | Astro Container API plus `getViteConfig`, no package; retain serialized test files | 2026-11-24 |
 | 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to “Follow on YouTube” | 2026-11-24 |
+| 31 | Authorise Tasks 1-7 in `AGENTS.md`; keep Task 8+ unauthorized | Yes, default | 2026-11-25 |
+| 32 | Category pages | (a) build `/<lang>/c/<category>/` only for categories with at least one visible item; no `noindex` | 2026-11-25 |
+| 33 | Copy fallback | (a) select the prompt text and show the failure message; no `document.execCommand` | 2026-11-25 |
+| 34 | Copy feedback | `data-state="copied"`, polite status line (2000 ms success, failure kept until next click); button `hidden` in HTML and revealed by the script; the page's one ember action | 2026-11-25 |
+| 35 | Prompt page content | Breadcrumb, title, facts (model only when set, category link, views), prompt box with copy in the head and full `pre`, facade, quiet same-tab watch link, related | 2026-11-25 |
+| 36 | Related items | Up to 4 visible items of the same category, latest first; omitted when none | 2026-11-25 |
+| 37 | Navigation | Breadcrumb Library > category > title; no separate back link | 2026-11-25 |
+| 38 | Category page content | Breadcrumb, `h1`, intro, category `nav`, card grid; no script, sort or ember | 2026-11-25 |
+| 39 | Titles and descriptions | `${title} | Cue` with `prompt.description`; `${label} | Cue` with `categoryPage.description`; no canonical/OG/hreflang/JSON-LD in Task 7 | 2026-11-25 |
+| 40 | Task 6 lows | Fix all three: non-scrolling demo `pre`, facade ignores Alt+click, thumbnails `480x360` | 2026-11-25 |
+| 41 | Styles | New `src/styles/prompt.css`; both pages also import `home.css`; no rules moved | 2026-11-25 |
+| 42 | Strings | Reuse prototype Arabic; new Arabic strings are drafts in the PR table | 2026-11-25 |
 
 ## 6. [verify] items and results
 
