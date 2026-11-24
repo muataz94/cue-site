@@ -117,6 +117,28 @@ describe('copy button', () => {
     expect(state.status.textContent).toBe('');
   });
 
+  it('lets the latest click decide the result when an earlier write settles late', async () => {
+    let rejectFirst: (error: Error) => void = () => undefined;
+    let calls = 0;
+    const writeText = () => {
+      calls += 1;
+      if (calls === 1) return new Promise<void>((_resolve, reject) => { rejectFirst = reject; });
+      return Promise.resolve();
+    };
+    const state = await load({ clipboard: { writeText } });
+    const first = state.click();
+    await state.click();
+    expect(state.status.textContent).toBe(COPIED);
+    rejectFirst(new Error('late'));
+    await first;
+    expect(state.status.textContent).toBe(COPIED);
+    expect(state.button.dataset.state).toBe('copied');
+    expect(state.selection.selectAllChildren).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(2000);
+    expect(state.status.textContent).toBe('');
+  });
+
   it.each([
     ['a rejected write', { writeText: () => Promise.reject(new Error('denied')) }],
     ['a throwing write', { writeText: () => { throw new Error('sync'); } }],

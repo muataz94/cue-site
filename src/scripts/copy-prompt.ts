@@ -23,6 +23,7 @@ export function initCopyButtons(root: ParentNode = document): void {
     if (target === null) return;
     const status = button.parentElement?.querySelector<HTMLElement>('.copy-status') ?? null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let latest = 0;
 
     const clearTimer = () => {
       if (timer !== null) clearTimeout(timer);
@@ -34,10 +35,13 @@ export function initCopyButtons(root: ParentNode = document): void {
 
     button.hidden = false;
     button.addEventListener('click', async () => {
+      latest += 1;
+      const click = latest;
       clearTimer();
       delete button.dataset.state;
       show('');
       const copied = await copyText(target.textContent ?? '', globalThis.navigator?.clipboard);
+      if (click !== latest) return;
       clearTimer();
       if (copied) {
         button.dataset.state = 'copied';
