@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 12:54 (UTC+3) by Codex
+Last updated: 2026-11-24 13:15 (UTC+3) by Claude
 
 ## 1. Where we are
 
@@ -11,16 +11,16 @@ Last updated: 2026-11-24 12:54 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 3: Feed parser and merge |
 | Branch | `task-03-feed-merge` |
-| Step | Step 7: PR open; waiting for audit |
-| Status | PR open, waiting for audit |
+| Step | Step 7: PR open; audit done, fixes ready as a patch |
+| Status | Audit fixes committed locally by Claude (push was refused), waiting for owner to apply and push |
 | PR | #3: https://github.com/muataz94/cue-site/pull/3 |
-| Last commit on branch | `d67e068 feat: parse youtube feed and merge into archive`; handoff commit pending |
+| Last commit on branch | `db0813f wip(task-03): handoff` (remote); audit commits in `task-03-audit.patch` |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
 
 - [x] Step 0: verified Task 2 PR #2 merged as `551be90`, fast-forwarded `main`, read the merged audit commits, and created `task-03-feed-merge`.
-- [x] Task 2 audit: Claude added coverage for C1 controls and U+2028/U+2029 around marker lines, then fixed marker matching; merged commits `eb30661` and `ee04ad3`.
+- [x] Task 2 audit: Claude added coverage for C1 controls and U+2028/U+2029 around marker lines, then fixed marker matching; merged commits `eb30661` and `ee04ad3` (audit log in section 9).
 - [x] Task 3 failure scenarios identified: malformed/empty/garbage XML, DOCTYPE/ENTITY, invalid IDs, hostile thumbnails, missing prompts/statistics, entity double-decoding, invisible title controls, feed failure, empty incoming feeds, edited title/prompt fields, vanished items inside/outside the date window, reappearing videos, stable sorting, and idempotent merges.
 - [x] Step 1: captured the real uploads fixture with 13 entries; first ID `mQK7ZMZd8vw`, first views `24`; descriptions and statistics present; views are under `media:community/media:statistics/@views`; thumbnail hosts are `i1`-`i4.ytimg.com`.
 - [x] Step 1: Shorts-only feed works with 13 validated IDs identical to uploads. Owner's prior answer selects it for Task 4.
@@ -35,16 +35,17 @@ Last updated: 2026-11-24 12:54 (UTC+3) by Codex
 
 ## 3. Not done yet
 
-- [ ] Claude: audit PR #3 and push any fixes to `task-03-feed-merge`.
-- [ ] Owner: squash-merge PR #3 when Claude says it is ready, then tell Codex `AUDIT DONE`.
+- [x] Claude: audited PR #3 at `db0813f` (section 9). Fixes are local commits saved as `task-03-audit.patch`; Claude's push was refused (403).
+- [ ] Owner or Codex: apply the patch to `task-03-feed-merge`, run `npm test` and `npm run build`, push, wait for `ci` pass.
+- [ ] Owner: squash-merge PR #3, then tell Codex `AUDIT DONE`.
 
 ## 4. Exact next command
 
 ```powershell
-gh pr view 3 --json state,mergedAt
+git switch task-03-feed-merge; git pull; git am --3way task-03-audit.patch; npm test; npm run build; git push
 ```
 
-Expected result after audit and squash merge: `state` is `MERGED` and `mergedAt` is non-null.
+Expected: 6 files/75 tests pass, build ends `Complete!`, push succeeds, then `gh pr checks 3` shows `ci` pass. After the squash merge: `gh pr view 3 --json state,mergedAt` shows `MERGED`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -56,7 +57,7 @@ Expected result after audit and squash merge: `state` is `MERGED` and `mergedAt`
 | 4 | Git email is the GitHub noreply address | Yes, configured locally (address intentionally omitted here) | 2026-11-23 |
 | 5 | `#product` only, or also `#productshot` as alias | Accept both `#product` and `#productshot` | 2026-11-23 |
 | 6 | View-count commits: (a) hourly, (b) views-only changes once a day | Option (b), daily; commit view-only changes at UTC hour 0 | 2026-11-23 |
-| 7 | Use the Shorts-only feed (asked in Task 3) | Yes; feed works and contains the same 13 channel video IDs as uploads | 2026-11-24 |
+| 7 | Use the Shorts-only feed (asked in Task 3) | Yes; feed works and contains the same 13 channel video IDs as uploads (checked by Codex; only the uploads feed is a fixture) | 2026-11-24 |
 | 8 | Commit filled `data/items.json` in the Task 4 PR | Not asked yet | |
 
 ## 6. [verify] items and results
@@ -79,7 +80,11 @@ Expected result after audit and squash merge: `state` is `MERGED` and `mergedAt`
 - Deleting `E:\Cue Clips Website\cue-scaffold` was blocked twice by execution policy; owner completed it manually.
 - The generated `public/favicon.ico` remains in the repository but is unreferenced; deletion was blocked once by execution policy. The active SVG favicon uses only brand colors.
 - Task 1 audit follow-up completed in Task 2: root lockfile engine range is synchronized to `>=22.23.4 <23`.
-- Interface or plan deviations (must be owner-approved): Task 4 will add optional `commitViewsOnly?: boolean` because the owner chose daily view-only commits. No other deviations.
+- Interface or plan deviations (must be owner-approved): Task 4 will add optional `commitViewsOnly?: boolean` because the owner chose daily view-only commits. Task 3 audit: `parseFeed` also drops entries whose `published` is not a full ISO 8601 timestamp, and reads views only as a plain integer (otherwise 0). Signatures unchanged.
+- Open low (Task 2): a hashtag-only line separated by a Unicode space (for example U+00A0) is not treated as the end of the prompt, so it stays in the prompt text.
+- Open low (Task 3): numeric character references such as `&#39;` are kept literally (plan decodes only the five named XML entities). The real fixture has none.
+- Open low (Task 3): `publishedAt` is compared as text, so mixed UTC offsets would sort wrongly. YouTube sends `+00:00` for every entry.
+- Open low (Task 3): `fast-xml-parser` 5.12.1 and `fast-xml-builder` 1.3.2 were published on 2026-11-13; all 8 new packages have one maintainer (the long-time author). Locked by sha512; no install scripts.
 
 ## 8. Environment notes
 
@@ -108,10 +113,32 @@ Result: merged and ready for Task 2. Other recorded low notes: unreferenced scaf
 ### PR #2: feat: parse prompt, model and category from video descriptions
 
 Audited by: Claude on 2026-11-24. Merged as `551be90`.
-Commands before audit: focused suite 29 passed, full suite 33 passed, build ok, audit 0 vulnerabilities; CI passed before merge.
+Commands: focused suite 29 passed, full suite 33 passed, build ok, audit 0 vulnerabilities; CI passed before merge.
 
 | # | Severity | File:line | Finding | Fix | Fix commit | Status |
 |---|---|---|---|---|---|---|
-| 1 | medium | `src/lib/parse-description.ts`, `tests/parse-description.test.ts` | C1 separators and U+2028/U+2029 around `PROMPT:`/`MODEL:` markers needed explicit coverage and robust matching. | Added failing coverage, then updated marker matching. | `eb30661`, `ee04ad3` | fixed |
+| 1 | medium | `src/lib/parse-description.ts` | U+2028/U+2029 inside a `PROMPT:` or `MODEL:` line broke marker matching. | Failing test, then `s` flag on the marker patterns. | `eb30661`, `ee04ad3` | fixed |
+| 2 | low | `tests/parse-description.test.ts` | No test for C1 control characters. | Added test. | `eb30661` | fixed |
+| 3 | low | `src/lib/parse-description.ts` | Hashtag-only line with a Unicode space is not treated as the prompt end. | None yet. | - | open (section 7) |
+| 4 | low | `tests/parse-description.test.ts` | Literal Arabic and emoji in test source (ASCII-only rule). | Converted to `\u` escapes. | Task 3 audit `4f8bfe4` | fixed |
+| 5 | low | `docs/HANDOFF.md` | Stale status line. | Rewritten in Task 3 handoff and audit. | Task 3 | fixed |
 
 Result: merged and ready for Task 3.
+
+### PR #3: feat: parse youtube feed and merge into archive
+
+Audited by: Claude on 2026-11-24 at `db0813f`. Fix commits are local (push refused) and are in `task-03-audit.patch`; their SHAs change when applied with `git am`.
+Commands: `npm ci` ok, `npm test` 6 files/58 tests before and 75 after (focused 23 before, 40 after), `npm run build` ok, `npm audit --audit-level=high` 0 vulnerabilities, lockfile 361 packages all `https://registry.npmjs.org/` with sha512.
+D1-D19: D1, D2, D3, D4, D5, D10, D11, D14, D15, D16, D17, D18 pass; D6-D9, D12, D13, D19 not applicable (no scripts or workflow changes). Mutations: 18 tried; 6 survived at first (DOCTYPE check, XML validator, HTML entities, window `>=`, input mutation, key order), all caught after the audit tests.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `tests/parse-feed.test.ts`, `tests/merge-items.test.ts` | Six mutations survived; the DOCTYPE test passed even without the DOCTYPE check, because its input had no entries. | Guard tests with a valid entry; boundary, immutability and key-order tests. | `8b90811` | fixed |
+| 2 | medium | `src/lib/parse-feed.ts:60` | `published` not validated; an empty date became the oldest window date and hid every vanished archive item. | Drop entries without a valid ISO 8601 timestamp. | `5c16966`, `1172feb` | fixed |
+| 3 | medium | `src/lib/merge-items.ts:51` | Sort used `localeCompare`, so ID order depends on the machine locale (PC and CI could write different bytes). | Code-point comparison. | `5c16966`, `1e49aed` | fixed |
+| 4 | low | `src/lib/parse-feed.ts:36` | Views accepted `1e3`, `12.5`, `0x10` and unsafe integers. | Plain digits only, else 0. | `5c16966`, `1172feb` | fixed |
+| 5 | low | `tests/parse-feed.test.ts`, `tests/merge-items.test.ts` | Literal Arabic and emoji in test source. | `\u` escapes. | `4f8bfe4` | fixed |
+| 6 | low | `docs/HANDOFF.md` | "handoff commit pending" stale; PR #2 audit log incomplete; open lows missing from section 7. | Updated. | this commit | fixed |
+| 7 | low | `src/lib/parse-feed.ts` | Numeric character references kept literally; text date comparison; new dependency published 11 days ago. | Recorded. | - | open (section 7) |
+
+Result: ready to merge after the patch is applied and `ci` passes.
