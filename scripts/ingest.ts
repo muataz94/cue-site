@@ -235,7 +235,7 @@ function changedCounts(existing: Item[], written: Item[]) {
   return { added, updated, hidden };
 }
 
-async function cliMain(): Promise<number> {
+export async function cliMain(now: Date = new Date()): Promise<number> {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const dataDirectory = process.env.CUE_DATA_DIR
     ? resolve(process.env.CUE_DATA_DIR)
@@ -275,7 +275,7 @@ async function cliMain(): Promise<number> {
         writeItemsAtomically(itemsPath, items);
         written = structuredClone(items);
       },
-      commitViewsOnly: shouldCommitViewsOnly(new Date()),
+      commitViewsOnly: shouldCommitViewsOnly(now),
     });
 
     if (failureReason !== null) {

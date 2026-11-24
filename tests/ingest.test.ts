@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FeedFetchError,
+  cliMain,
   MAX_FEED_BYTES,
   fetchTextWithRetry,
   runIngest,
@@ -312,6 +313,50 @@ describe('daily views-only policy', () => {
     expect(shouldCommitViewsOnly(new Date('2026-11-24T00:59:59Z'))).toBe(true);
     expect(shouldCommitViewsOnly(new Date('2026-11-24T03:30:00+03:00'))).toBe(true);
     expect(shouldCommitViewsOnly(new Date('2026-11-24T01:00:00Z'))).toBe(false);
+  });
+});
+
+describe('ingest CLI clock', () => {
+  function runCliAt(now: Date) {
+    const root = mkdtempSync(join(tmpdir(), 'cue-ingest-clock-'));
+    temporaryDirectories.push(root);
+    const dataDirectory = join(root, 'data');
+    mkdirSync(dataDirectory);
+    const itemsPath = join(dataDirectory, 'items.json');
+    const feedPath = join(root, 'feed.xml');
+    writeFileSync(
+      join(dataDirectory, 'channels.json'),
+      `${JSON.stringify([{ id: channelId, name: 'Cue Clips', feed: 'shorts' }], null, 2)}\n`,
+      'utf8',
+    );
+    const original = serializeItems([storedItem({ views: 10 })]);
+    writeFileSync(itemsPath, original, 'utf8');
+    writeFileSync(feedPath, feedXml({ views: 20 }), 'utf8');
+
+    const previousData = process.env.CUE_DATA_DIR;
+    const previousFeed = process.env.CUE_FEED_FILE;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    process.env.CUE_DATA_DIR = dataDirectory;
+    process.env.CUE_FEED_FILE = feedPath;
+    return cliMain(now).finally(() => {
+      log.mockRestore();
+      if (previousData === undefined) delete process.env.CUE_DATA_DIR;
+      else process.env.CUE_DATA_DIR = previousData;
+      if (previousFeed === undefined) delete process.env.CUE_FEED_FILE;
+      else process.env.CUE_FEED_FILE = previousFeed;
+    }).then((code) => ({ code, original, written: readFileSync(itemsPath, 'utf8') }));
+  }
+
+  it('skips views-only changes outside UTC hour 0', async () => {
+    const result = await runCliAt(new Date('2026-11-24T05:00:00Z'));
+    expect(result.code).toBe(0);
+    expect(result.written).toBe(result.original);
+  });
+
+  it('writes views-only changes during UTC hour 0', async () => {
+    const result = await runCliAt(new Date('2026-11-24T00:30:00Z'));
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.written)[0].views).toBe(20);
   });
 });
 
