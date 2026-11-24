@@ -11,7 +11,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 | Phase | Task 7 authorized after Task 6 completion |
 | Current task | Task 7: Prompt and category pages |
 | Branch | `task-07-prompt-pages` (from `main` at `d68a957`) |
-| Step | Step 4: copy button and facade alt click |
+| Step | Step 5: dist routes, links and guards |
 | Status | In progress |
 | PR | not opened yet |
 | Last commit on main | `d68a957 feat: home page with hero demo and filterable library (#6)` |
@@ -88,6 +88,7 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 7 build, in place of Codex)
 - [x] Task 7 Step 2: extended the i18n key contract (14 keys), saw the missing-key failure, added English copy and Arabic (prototype where available, drafts otherwise) as `\uXXXX`; i18n suite 13 tests passed.
 - [x] Task 7 Step 3: `tests/prompt-render.test.ts` failed first on the missing `CategoryView.astro`; added `Breadcrumbs`, `PromptView`, `CategoryView`, `prompt.css` and both pages. The render test found that Astro leaves `<` unescaped inside attribute values, so the facade's `aria-label` carried `<script>` from a hostile title (inert, but it trips every inline-script scan on sample data); the title moved into the facade's `sr-only` text (same accessible name) and a test bans `<` inside any rendered attribute. Shared Vite chunk for `video-facade` made the dist module test follow same-folder imports; archive-import allowlist extended to the two new pages. Full suite 23 files/349 tests passed; build `Complete!` with 3 pages and no `dist/en/p`.
 - [x] Task 7 Step 4: `tests/copy-prompt.test.ts` failed first on the missing module and the new facade `altKey` case failed on `preventDefault`; added `src/scripts/copy-prompt.ts` (exact `textContent`, success state for 2000 ms with one timer even for overlapping clicks, failure text plus `selectAllChildren`, never throws, no `execCommand`) and the `altKey` ignore; wired the script into the prompt page. Full suite 24 files/362 tests passed; build `Complete!`.
+- [x] Task 7 Step 5: new `tokens` (demo `pre` clipped) and `layout-source` (480x360 thumbnails) checks failed first, then the three Task 6 lows were fixed; extended `html-policy` (1 accepted, 4 rejected cases), `layout-source` (copy button hidden, `[hidden]` rule, no `user-select: none`, no head slot), `tokens` (full prompt without scroller, 44 px targets, opacity-only tick inside no-preference) and `layout-dist` (prompt/category folders equal real data, no hidden ID in any dist path, every same-origin link and fragment resolves, per-page ember/pre/language link/module checks with plain loops). All seven prompt-listed mutations failed the named tests and were reverted (PR body). Full suite 24 files/380 tests passed.
 
 ## 3. Not done yet
 

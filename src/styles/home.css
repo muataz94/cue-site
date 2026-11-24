@@ -195,6 +195,10 @@ html:dir(rtl) .video-play svg {
   white-space: pre-wrap;
 }
 
+.demo-prompt pre {
+  overflow: hidden;
+}
+
 .demo-ghost {
   visibility: hidden;
 }

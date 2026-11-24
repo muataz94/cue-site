@@ -131,6 +131,36 @@ describe('layout source safety', () => {
     expect(css).toMatch(/\.demo-picker\[hidden\]\s*\{[^}]*display:\s*none/iu);
   });
 
+  it('ships the prompt copy button hidden until the script reveals it', () => {
+    const view = readFileSync(join(sourceRoot, 'components', 'PromptView.astro'), 'utf8');
+    const css = readFileSync(join(sourceRoot, 'styles', 'prompt.css'), 'utf8');
+    const button = view.match(/<button\b[^>]*class="btn btn-ember copy-button"[^>]*>/u)?.[0] ?? '';
+    expect(button).not.toBe('');
+    expect(button).toMatch(/\shidden\s*>|\shidden\s/u);
+    expect(css).toMatch(/\.copy-button\[hidden\]\s*\{[^}]*display:\s*none/iu);
+  });
+
+  it('never blocks text selection in any stylesheet', () => {
+    for (const path of filesBelow(join(sourceRoot, 'styles'), '.css')) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/user-select\s*:\s*none/iu);
+    }
+  });
+
+  it('fills no head slot in any page yet (Task 8 adds metadata there)', () => {
+    for (const path of filesBelow(join(sourceRoot, 'pages'), '.astro')) {
+      expect(readFileSync(path, 'utf8'), relative(repositoryRoot, path)).not.toMatch(/slot\s*=\s*["']head["']/iu);
+    }
+  });
+
+  it('declares the real 480x360 hqdefault thumbnail size', () => {
+    for (const name of ['Card.astro', 'VideoFacade.astro']) {
+      const source = readFileSync(join(sourceRoot, 'components', name), 'utf8');
+      const image = source.match(/<img\b[^>]*>/u)?.[0] ?? '';
+      expect(image, name).toContain('width="480"');
+      expect(image, name).toContain('height="360"');
+    }
+  });
+
   it('contains no external font host or insecure URL', () => {
     const text = layoutFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
     expect(text).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com/iu);

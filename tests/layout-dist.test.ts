@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, extname, join, relative, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import itemsData from '../data/items.json';
-import { t } from '../src/i18n';
+import { LANGS, otherLang, t } from '../src/i18n';
+import { presentCategories } from '../src/lib/routes';
+import { slugFor } from '../src/lib/slug';
 import { SOCIAL_LINKS } from '../src/lib/site';
 import type { Item } from '../src/lib/types';
 import { visibleItems } from '../src/lib/visible-items';
@@ -130,6 +132,93 @@ describe('bilingual build output', () => {
       expect(page).not.toMatch(/<li\b[^>]*class="[^"]*\bcard\b/iu);
     } else {
       expect(page.match(/<li\b[^>]*class="[^"]*\bcard\b/gu)).toHaveLength(visible.length);
+    }
+  });
+});
+
+describe('prompt and category pages in the build', () => {
+  const archive = itemsData as Item[];
+  const visible = visibleItems(archive);
+  const hiddenIds = archive.filter(({ hidden }) => hidden).map(({ id }) => id);
+
+  function folders(path: string): string[] {
+    const directory = join(distRoot, path);
+    if (!existsSync(directory)) return [];
+    return readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+  }
+
+  it('emits exactly one prompt folder per visible item and one category folder per present category', () => {
+    const slugs = visible.map(slugFor).sort();
+    const categories = [...presentCategories(archive)].sort();
+    for (const lang of LANGS) {
+      expect(folders(`${lang}/p`), `${lang}/p`).toEqual(slugs);
+      expect(folders(`${lang}/c`), `${lang}/c`).toEqual(categories);
+      for (const slug of slugs) expect(existsSync(join(distRoot, lang, 'p', slug, 'index.html')), slug).toBe(true);
+      for (const category of categories) expect(existsSync(join(distRoot, lang, 'c', category, 'index.html')), category).toBe(true);
+    }
+  });
+
+  it('puts no hidden video ID into any dist file or folder path', () => {
+    const paths = filesBelow(distRoot).map((path) => relative(distRoot, path).replaceAll('\\', '/'));
+    for (const id of hiddenIds) {
+      for (const path of paths) expect(path).not.toContain(id);
+    }
+  });
+
+  it('resolves every same-origin link and fragment in every built page', () => {
+    const pages = filesBelow(distRoot).filter((file) => extname(file) === '.html');
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      const source = readFileSync(page, 'utf8');
+      const here = `/${relative(distRoot, page).replaceAll('\\', '/')}`;
+      for (const match of source.matchAll(/<(?:a|link)\b[^>]*\bhref="([^"]+)"/giu)) {
+        const href = match[1];
+        if (!/^(?:\/(?!\/)|#)/u.test(href)) continue;
+        const [beforeHash, fragment = ''] = href.split('#', 2);
+        const pathname = beforeHash.split('?')[0];
+        let file = here;
+        if (pathname !== '') file = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+        const target = join(distRoot, file.replace(/^\//u, ''));
+        expect(existsSync(target) && statSync(target).isFile(), `${here}: ${href}`).toBe(true);
+        if (fragment !== '') {
+          expect(readFileSync(target, 'utf8'), `${here}: ${href}`).toContain(`id="${fragment}"`);
+        }
+      }
+    }
+  });
+
+  it('builds each prompt page with one ember copy button, English prompt text and the copy module', () => {
+    for (const item of visible) {
+      const slug = slugFor(item);
+      for (const lang of LANGS) {
+        const page = html(`${lang}/p/${slug}/index.html`);
+        expect(page.match(/<h1\b/gu), slug).toHaveLength(1);
+        expect(page.match(/\bbtn-ember\b/gu), slug).toHaveLength(1);
+        expect(page).toMatch(/<pre\b(?=[^>]*\bid="prompt-full")(?=[^>]*\blang="en")(?=[^>]*\bdir="ltr")[^>]*>/u);
+        const other = otherLang(lang);
+        expect(page).toMatch(new RegExp(`<a\\b(?=[^>]*href="/${other}/p/${slug}/")(?=[^>]*hreflang="${other}")[^>]*>`, 'u'));
+        const scripts = pageScripts(page);
+        for (const marker of ['clipboard', 'selectAllChildren', 'data-copy-target', 'youtube-nocookie']) {
+          expect(scripts, `${slug}: ${marker}`).toContain(marker);
+        }
+      }
+    }
+  });
+
+  it('builds each category page without ember or copy code', () => {
+    for (const category of presentCategories(archive)) {
+      for (const lang of LANGS) {
+        const page = html(`${lang}/c/${category}/index.html`);
+        expect(page.match(/<h1\b/gu), category).toHaveLength(1);
+        expect(page, category).not.toContain('btn-ember');
+        const scripts = pageScripts(page);
+        for (const marker of ['clipboard', 'selectAllChildren', 'data-copy-target']) expect(scripts, category).not.toContain(marker);
+        const other = otherLang(lang);
+        expect(page).toContain(`href="/${other}/c/${category}/"`);
+      }
     }
   });
 });
