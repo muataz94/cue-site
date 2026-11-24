@@ -11,10 +11,10 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 | Phase | Task 6 authorized after Task 5 completion |
 | Current task | Task 6: Home page and library |
 | Branch | `task-06-home-library` |
-| Step | Step 0: setup and owner decisions complete |
+| Step | Step 1: filter/sort, slugs, paths and view formatting complete |
 | Status | in progress |
 | PR | none |
-| Last commit on branch | `d3db4e1 feat: layout, tokens and bilingual routing (#5)` |
+| Last commit on branch | `dc40916 wip(task-06): setup and owner decisions` |
 | Task prompt | `# Prompt 04 (Codex): Cue Task 6 = home page and library` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -71,6 +71,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 5 Step 7: pushed `task-05-layout-i18n` and opened PR #5 with the exact required title and completed review body.
 - [x] Task 5 audit: applied all six audit commits, passed 13 files/183 tests and the production build, pushed, and owner squash-merged PR #5 as `d3db4e1`.
 - [x] Task 6 Step 0: verified `main` at `d3db4e1`, PR #5 merged, Node v22.23.5, both prototype references present, created `task-06-home-library`, and recorded all thirteen approved defaults.
+- [x] Task 6 Step 1: focused tests first failed on missing `library`, `paths` and `format` modules; implemented immutable hidden-safe filtering, deterministic instant/view sorting, safe slugs, localized paths and compact Latin-digit view formatting; 25 focused tests, 208 full-suite tests and build passed.
 
 ## 3. Not done yet
 
@@ -85,7 +86,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 
 ## 4. Exact next command
 
-Write `tests/library.test.ts`, `tests/slug.test.ts` and `tests/format.test.ts`, then run those focused tests and confirm they fail because the Task 6 modules do not exist.
+Extend the expected i18n key list, run the focused i18n test to see the missing-key failure, then add the approved English and Arabic home/library strings.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -165,6 +166,8 @@ Write `tests/library.test.ts`, `tests/slug.test.ts` and `tests/format.test.ts`, 
 | Task 5 keyboard and focus manual check | Chrome keyboard-only navigation | First Tab exposes skip link with 2 px bone ring/3 px offset and focuses main; footer top link focuses header | 2026-11-24 |
 | Task 5 motion, no-JS and network manual check | Chrome reduced-motion emulation, JavaScript disabled, raw HTML and Network tab | Motion tokens become 0 s; transitions/animations removed; no-JS fallback works and floating control stays hidden; site requests only `127.0.0.1:4321`; four social URLs approved | 2026-11-24 |
 | Task 5 Arabic wording manual check | Owner read rendered primary strings | Main strings are correct and natural; full EN/AR table remains for PR audit review | 2026-11-24 |
+| Task 6 Step 1 focused TDD | `npx vitest run tests/library.test.ts tests/slug.test.ts tests/format.test.ts` | First failed because the three Task 6 modules were missing; after implementation 3 files/25 tests passed | 2026-11-24 |
+| Task 6 Step 1 full verification | `npm test`; `npm run build` | 16 files/208 tests passed; build ended `Complete!` with 3 pages | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
