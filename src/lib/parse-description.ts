@@ -21,8 +21,8 @@ function cleanDescription(description: string, stats?: TextCleanStats): string {
 
 function findCategory(description: string): Category {
   for (const match of description.matchAll(hashtag)) {
-    const category = categoryByHashtag[match[1].toLowerCase()];
-    if (category !== undefined) return category;
+    const tag = match[1].toLowerCase();
+    if (Object.hasOwn(categoryByHashtag, tag)) return categoryByHashtag[tag];
   }
   return 'other';
 }
