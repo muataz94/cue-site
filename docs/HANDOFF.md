@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 19:36 (UTC+3) by Codex
+Last updated: 2026-11-24 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-24 19:36 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 4 complete; waiting for owner manual browser checks |
-| Status | automated verification green; manual review pending |
+| Step | Step 5 complete; final self-review and PR pending |
+| Status | automated and owner manual verification green |
 | PR | none |
 | Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
 | Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
@@ -66,6 +66,7 @@ Last updated: 2026-11-24 19:36 (UTC+3) by Codex
 - [x] Task 5 Step 4: full suite passed 12 files/172 tests; standalone build ended `Complete!`; audit found 0 vulnerabilities.
 - [x] Task 5 Step 4 dist checks: `/en/`, `/ar/` and root redirect exist; Arabic is RTL; no inline style/event/script, banned copy, external font host or source map; exactly four WOFF2 files ship.
 - [x] Task 5 Step 4 source check: no non-ASCII text outside the four binary fonts and the pre-existing feed fixtures explicitly allowed by `AGENTS.md`.
+- [x] Task 5 Step 5: owner checked `/en/` and `/ar/` in Chrome at 390, 820 and 1440 px; responsive layout, sticky header, RTL mirroring, responsive follow label, keyboard flow, focus treatment, reduced motion, no-JS fallback, same-host network requests, approved social URLs and Arabic wording all passed with no blocking issue.
 
 ## 3. Not done yet
 
@@ -73,12 +74,12 @@ Last updated: 2026-11-24 19:36 (UTC+3) by Codex
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
-- [ ] Task 5 Step 5: owner checks `/en/` and `/ar/` at 390, 820 and 1440 px, keyboard focus/skip/top, reduced motion, no-JS fallback, same-host network, and Arabic wording.
+- [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
 - [ ] Task 5 Steps 6-8: self-review; final commit; open PR and stop for audit.
 
 ## 4. Exact next command
 
-Run `npm run preview`, then complete the manual checks listed in Task 5 Step 5 and record the owner's result.
+Run `git diff main...HEAD` and complete the Task 5 Step 6 self-review.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -141,6 +142,10 @@ Run `npm run preview`, then complete the manual checks listed in Task 5 Step 5 a
 | Task 5 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-24 |
 | Task 5 built-output checks | prescribed PowerShell searches/counts | Arabic RTL found; no inline/banned/external-font hits; 4 WOFF2; 0 maps | 2026-11-24 |
 | Task 5 ASCII source check | prescribed `git grep`, then exclusion of approved binaries/fixtures | Broad command reports only four binary fonts and pre-existing allowed feed fixtures; no non-ASCII text elsewhere | 2026-11-24 |
+| Task 5 responsive and RTL manual check | Chrome at 390, 820 and 1440 px on `/en/` and `/ar/` | No horizontal overflow; sticky 65 px header; Arabic `lang`, `dir`, logo position, Readex Pro and 1.7 line-height correct; responsive follow labels correct | 2026-11-24 |
+| Task 5 keyboard and focus manual check | Chrome keyboard-only navigation | First Tab exposes skip link with 2 px bone ring/3 px offset and focuses main; footer top link focuses header | 2026-11-24 |
+| Task 5 motion, no-JS and network manual check | Chrome reduced-motion emulation, JavaScript disabled, raw HTML and Network tab | Motion tokens become 0 s; transitions/animations removed; no-JS fallback works and floating control stays hidden; site requests only `127.0.0.1:4321`; four social URLs approved | 2026-11-24 |
+| Task 5 Arabic wording manual check | Owner read rendered primary strings | Main strings are correct and natural; full EN/AR table remains for PR audit review | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -166,6 +171,9 @@ Run `npm run preview`, then complete the manual checks listed in Task 5 Step 5 a
 - Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
 - Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
+- Task 5 manual note: header and footer logo links are 32 px tall. The prompt's 44 px target explicitly covers social icons, which pass; no blocking change was requested.
+- Task 5 manual note: Arabic title/follow copy transliterates the brand as `\u0643\u064a\u0648`, while the visual wordmark remains Latin `Cue`; owner will choose the preferred Arabic brand treatment during PR review.
+- Task 5 manual note: the floating back-to-top control could not be exercised because the placeholder page (612 px) was not long enough against the 577 px viewport. The no-JS hidden state and footer link passed; retest the floating control in Task 6 when the page has scrollable content.
 
 ## 8. Environment notes
 
