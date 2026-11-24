@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LANGS, isLang, t } from '../../i18n';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+---
+
+<Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')}>
+  <section class="home-intro wrap">
+    <h1>{t(lang, 'home.heading')}</h1>
+  </section>
+</Base>

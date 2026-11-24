@@ -17,6 +17,7 @@ dist/
 data/*.tmp
 data/*.lock
 docs/pr-body.md
+docs/ref/
 
 # Logs and local editor/OS files
 npm-debug.log*

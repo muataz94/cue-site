@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 14:55 (UTC+3) by Claude (PR #4 audit)
+Last updated: 2026-11-24 (UTC+3) by Claude (Task 5 audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | A (plan Tasks 1-4) |
-| Current task | Task 4: Ingest script |
-| Branch | `task-04-ingest` |
-| Step | Step 8: Claude audit done; audit fixes delivered as `task-04-audit.patch` (not pushed) |
-| Status | Audit fixes waiting to be applied and pushed; then owner security scan and merge |
-| PR | #4: `feat: add youtube ingest script` |
-| Last commit on branch | `313f2ad wip(task-04): handoff` (audited head); audit patch adds 7 commits on top |
-| Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
+| Phase | Task 5 authorized after Phase A completion |
+| Current task | Task 5: Layout, tokens and bilingual routing |
+| Branch | `task-05-layout-i18n` |
+| Step | Step 8 complete; PR open |
+| Status | PR open, audited; audit patch `task-05-audit.patch` to apply and push |
+| PR | #5: `feat: layout, tokens and bilingual routing` |
+| Last commit on branch | `2df3759 feat: layout, tokens and bilingual routing` |
+| Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -53,35 +53,36 @@ Last updated: 2026-11-24 14:55 (UTC+3) by Claude (PR #4 audit)
 - [x] Step 6 finding: both live feeds currently contain 13 description elements but zero `PROMPT:` markers, so all 13 ingested records are correctly hidden with empty prompts under the agreed rules.
 - [x] Step 7: owner approved committing the filled public archive. Added a shared immutable visibility filter and a guard suite that validates all 13 normalized records, proves all are filtered, builds the site, and proves no hidden video ID appears anywhere in `dist`.
 - [x] Step 8: committed the filled archive and guard, pushed `task-04-ingest`, and opened PR #4 with the exact required title and completed verification body.
+- [x] Task 5 Step 0: verified branch, merged PR #4, Node 22, and all eight owner-supplied reference assets; recorded all nine default decisions and the failure-scenario plan.
+- [x] Task 5 Step 0: authorized Tasks 1-5 in `AGENTS.md`, ignored `docs/ref/`, and preserved all Task 4 section 7 notes.
+- [x] Task 5 Step 1: i18n suite failed first because `src/i18n/en.json` was missing, then passed 12 tests after adding exact-key ASCII dictionaries, own-property translation lookup, language/path helpers, and approved social constants.
+- [x] Task 5 Step 1 verification: full suite passed 9 files/152 tests and the production build ended `Complete!`.
+- [x] Task 5 Step 2: verified all four exact Fontsource Variable packages report current version `5.3.0`; used `npm pack` only, copied the four specified WOFF2 files and OFL licences, and made no dependency or lockfile change.
+- [x] Task 5 Step 2: token suite failed first on missing `tokens.css`/`fonts.css`, then passed 6 tests after adding approved color/type/space/motion tokens, four local font faces, logical base styles, focus treatment and reduced-motion rules.
+- [x] Task 5 Step 2 verification: full suite passed 10 files/158 tests and the production build ended `Complete!`.
+- [x] Task 5 Step 3: source/dist suites failed first because components, `/en/`, `/ar/`, redirect and built fonts were missing; after implementation both focused suites passed 14 tests.
+- [x] Task 5 Step 3: added CSP-safe Base/Header/Footer/LangLink/SocialIcon/BackToTop components, external back-to-top module, minimal bilingual pages, Astro i18n/build settings, responsive logical CSS, Cue mark/favicon, and script-free root redirect.
+- [x] Task 5 Step 3 guard proofs: temporary `Scratch.astro` failed on hardcoded `Hello` and `style="x"`, then passed after removal; temporary public JS containing `most used` failed the dist guard, then all 9 dist tests passed after removal.
+- [x] Task 5 Step 4: full suite passed 12 files/172 tests; standalone build ended `Complete!`; audit found 0 vulnerabilities.
+- [x] Task 5 Step 4 dist checks: `/en/`, `/ar/` and root redirect exist; Arabic is RTL; no inline style/event/script, banned copy, external font host or source map; exactly four WOFF2 files ship.
+- [x] Task 5 Step 4 source check: no non-ASCII text outside the four binary fonts and the pre-existing feed fixtures explicitly allowed by `AGENTS.md`.
+- [x] Task 5 Step 5: owner checked `/en/` and `/ar/` in Chrome at 390, 820 and 1440 px; responsive layout, sticky header, RTL mirroring, responsive follow label, keyboard flow, focus treatment, reduced motion, no-JS fallback, same-host network requests, approved social URLs and Arabic wording all passed with no blocking issue.
+- [x] Task 5 Step 6: reviewed the complete diff and never-do rules; whitespace clean; no test weakened; hidden-item test, dependencies, lockfile, parsers, ingest, data and workflows unchanged; `docs/ref/` untracked; no unsafe API or secret found.
+- [x] Task 5 Step 7: pushed `task-05-layout-i18n` and opened PR #5 with the exact required title and completed review body.
 
 ## 3. Not done yet
 
-- [x] Claude audited PR #4 at `313f2ad` (section 9). Fixes are in `task-04-audit.patch`.
-- [ ] Owner applies the patch on `task-04-ingest` (`git am task-04-audit.patch`), runs `npm test` and `npm run build`, pushes, and waits for `ci` to pass.
-- [ ] Owner runs `/claude-security:claude-security` and chooses "scan changes" (playbook section 5 step 6); high and medium findings are fixed before merge.
-- [ ] Owner squash-merges PR #4 and replies `AUDIT DONE`.
+- [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
+- [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
+- [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
+- [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
+- [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
+- [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
+- [ ] Owner/Claude audit PR #5, fix any high or medium findings, confirm CI, and squash-merge.
 
 ## 4. Exact next command
 
-Owner, on branch `task-04-ingest` (apply the audit commits, check, push):
-
-```powershell
-git switch task-04-ingest
-git pull
-git am task-04-audit.patch
-npm test
-npm run build
-git push
-gh pr checks 4 --watch
-```
-
-Then the owner runs `/claude-security:claude-security` ("scan changes"), merges with "Squash and merge", and tells Codex `AUDIT DONE`. Codex then runs:
-
-```powershell
-gh pr view 4 --json state,mergedAt
-```
-
-If merged, switch to `main`, pull, read this handoff and the audit log, then report Phase A completion. Do not start Task 5 without a new owner prompt.
+Apply the audit patch on `task-05-layout-i18n` (`git am task-05-audit.patch`), run `npm test` and `npm run build`, `git push`, wait for `ci`, then the owner merges with "Squash and merge" and tells Codex `AUDIT DONE`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -95,6 +96,15 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 | 6 | View-count commits: (a) hourly, (b) views-only changes once a day | Option (b), daily; commit view-only changes at UTC hour 0 | 2026-11-23 |
 | 7 | Use the Shorts-only feed (asked in Task 3) | Yes; feed works and contains the same 13 channel video IDs as uploads (checked by Codex; only the uploads feed is a fixture) | 2026-11-24 |
 | 8 | Commit filled `data/items.json` in the Task 4 PR | Yes, approved by owner | 2026-11-24 |
+| 9 | Authorize Tasks 1-5 in `AGENTS.md`; keep Task 6+ unauthorized | Yes, approved default | 2026-11-24 |
+| 10 | Fonts | Option A: vendor four Fontsource OFL WOFF2 files without dependencies or lockfile changes | 2026-11-24 |
+| 11 | Footer icons and social URLs | Single-colour bone/currentColor icons; approve the four prototype-v6 URLs | 2026-11-24 |
+| 12 | Arabic JSON representation | Option A: ASCII-only `\\uXXXX` escapes plus readable PR table | 2026-11-24 |
+| 13 | Arabic copy | Reuse prototype strings; new strings remain drafts for owner/Claude PR review | 2026-11-24 |
+| 14 | Root route | Redirect `/` to `/en/`; real 301 deferred to Task 10 | 2026-11-24 |
+| 15 | Header | Logo, Library, language link, bone YouTube follow button; external links same tab | 2026-11-24 |
+| 16 | Translation key typing | Narrow `t()` to `TranslationKey`; runtime still throws on missing keys | 2026-11-24 |
+| 17 | Favicon | Replace SVG with Cue avatar and delete unused ICO | 2026-11-24 |
 
 ## 6. [verify] items and results
 
@@ -117,6 +127,28 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 | Task 4 final suite and build | `npm test`; `npm run build`; output check | 8 files/112 tests passed; build complete; `dist/index.html` exists | 2026-11-24 |
 | Task 4 after audit fixes | `npm test`; `npm run build`; `npm audit --audit-level=high` | 8 files/132 tests passed; build complete; 0 vulnerabilities | 2026-11-24 |
 | Hidden items absent from `dist` (audit) | build, then search every `dist` file for all 13 IDs and titles | 0 ID hits, 0 title hits | 2026-11-24 |
+| Task 5 focused i18n suite | `npx vitest run tests/i18n.test.ts` | Failed first on missing `src/i18n/en.json`; then 1 file/12 tests passed | 2026-11-24 |
+| Task 5 after i18n | `npm test`; `npm run build` | 9 files/152 tests passed; build complete | 2026-11-24 |
+| Fontsource versions | `npm view <exact-package> version` for Bricolage Grotesque, Instrument Sans, Readex Pro and JetBrains Mono variable packages | All current at `5.3.0` | 2026-11-24 |
+| Bricolage WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `A79FDB52D4A5C76552452F69202ADD96E287401FFF03D3E8C0E38B4DCB5A99CD` | 2026-11-24 |
+| Instrument Sans WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `2EE17598A98D8A59E4DF8152D015BEC9AB8E4D5672CC0AB42BEF806B568E3971` | 2026-11-24 |
+| JetBrains Mono WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `18BE452724BFDC236C074CA94A249A7F41A86752C7D04AB258CE9ED5651F6A7E` | 2026-11-24 |
+| Readex Pro WOFF2 SHA-256 | `Get-FileHash -Algorithm SHA256` | `B5815B71C48E513B5E65EB281DD53E5D6A556D6DAC511A5D2CD00D628850D5C4` | 2026-11-24 |
+| Task 5 focused token suite | `npx vitest run tests/tokens.test.ts` | Failed first on missing styles; then 1 file/6 tests passed | 2026-11-24 |
+| Task 5 after styles | `npm test`; `npm run build` | 10 files/158 tests passed; build complete | 2026-11-24 |
+| Task 5 focused layout suites | `npx vitest run tests/layout-source.test.ts tests/layout-dist.test.ts` | Failed first on missing bilingual shell/output; then 2 files/14 tests passed | 2026-11-24 |
+| Root locale redirect | built `dist/index.html` | Astro emitted meta refresh and canonical link to `/en/` with no script | 2026-11-24 |
+| Layout source guard mutation | temporary `Scratch.astro` | Correctly failed on hardcoded `Hello` and inline `style="x"`; passed after removal | 2026-11-24 |
+| Banned-copy dist guard mutation | temporary public JS input | Correctly failed on `most used`; 9 dist tests passed after removal | 2026-11-24 |
+| Task 5 final automated suite | `npm test` | 12 files/172 tests passed, including untouched hidden-item protection | 2026-11-24 |
+| Task 5 standalone build | `npm run build`; `Test-Path` | `Complete!`; EN, AR and root index files all exist | 2026-11-24 |
+| Task 5 dependency audit | `npm audit --audit-level=high` | 0 vulnerabilities | 2026-11-24 |
+| Task 5 built-output checks | prescribed PowerShell searches/counts | Arabic RTL found; no inline/banned/external-font hits; 4 WOFF2; 0 maps | 2026-11-24 |
+| Task 5 ASCII source check | prescribed `git grep`, then exclusion of approved binaries/fixtures | Broad command reports only four binary fonts and pre-existing allowed feed fixtures; no non-ASCII text elsewhere | 2026-11-24 |
+| Task 5 responsive and RTL manual check | Chrome at 390, 820 and 1440 px on `/en/` and `/ar/` | No horizontal overflow; sticky 65 px header; Arabic `lang`, `dir`, logo position, Readex Pro and 1.7 line-height correct; responsive follow labels correct | 2026-11-24 |
+| Task 5 keyboard and focus manual check | Chrome keyboard-only navigation | First Tab exposes skip link with 2 px bone ring/3 px offset and focuses main; footer top link focuses header | 2026-11-24 |
+| Task 5 motion, no-JS and network manual check | Chrome reduced-motion emulation, JavaScript disabled, raw HTML and Network tab | Motion tokens become 0 s; transitions/animations removed; no-JS fallback works and floating control stays hidden; site requests only `127.0.0.1:4321`; four social URLs approved | 2026-11-24 |
+| Task 5 Arabic wording manual check | Owner read rendered primary strings | Main strings are correct and natural; full EN/AR table remains for PR audit review | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
@@ -132,10 +164,26 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 - Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
 - Task 4 audit low (open): a run killed before cleanup (Ctrl-C, power loss) leaves `data/items.json.lock`; every later run exits 1 with `ERROR ingest: ingest-locked` until the file is deleted. The lock is not in the plan, and exit 1 is wider than "malformed local files only". CI is not affected (fresh checkout, file is ignored). Fix if cheap later: treat a lock older than a few minutes as stale, or document the delete step.
 - Task 4 audit low (open): entity text inside a CDATA section is now decoded once (`&amp;` in CDATA becomes `&`), because parser entity processing was replaced with one manual pass. YouTube feeds do not use CDATA; output is still text only.
-- Task 4 audit low (open): the views-only daily commit depends on one scheduled run landing in UTC hour 0. If GitHub delays or skips that run, that day's view counts are not committed; two runs inside hour 0 can both commit. Revisit in Task 9 (cron minute choice).
-- Task 4 audit low (open): Task 9 must add a guard that no workflow sets `CUE_FEED_FILE` or `CUE_DATA_DIR`.
+- Task 9 requirement (owner-confirmed): add a workflow guard test that fails if any workflow sets either test-only override, `CUE_FEED_FILE` or `CUE_DATA_DIR`.
+- Task 9 requirement (owner-confirmed): schedule and guard the daily views-only commit so its ingest run lands during UTC hour 0; do not implement hourly views-only commits. Account for the Task 4 audit risk that a delayed/skipped run can miss the hour and that multiple runs inside hour 0 can both commit.
 - Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
+- Task 5 approved interface note: `t(lang, key)` narrows `key` from `string` to `TranslationKey`; missing or inherited keys still throw at runtime.
+- Task 6: use `Base`, `t()`, tokens and `.wrap`; add `id="library"`; source items only through `visibleItems()`; reserve the one ember action for the hero; wrap mixed-language feed titles with `dir="auto"` or `<bdi>`.
+- Task 7: prompt text uses `.u-ltr` and `--f-mono` and renders as `{text}`, never HTML; `switchLangPath` already maps localized prompt/category paths.
+- Task 8: add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes.
+- Task 12: keep CSP strict with `style-src 'self'` and `script-src 'self'`; Task 5 must leave no inline styles or scripts.
+- Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
+- Closed in the Task 5 audit: header and footer logo links now have a 44 px minimum height (test in `tests/tokens.test.ts`).
+- Closed in the Task 5 audit: Arabic copy now writes `Cue` and `Cue Clips` in Latin script, matching the wordmark, `brand.name` and the prototype v6 string for `Follow Cue Clips`. A test bans the transliteration. If the owner prefers the transliteration, revert the audit commits for this item (test and copy) together.
+- Task 5 manual note: the floating back-to-top control could not be exercised because the placeholder page (612 px) was not long enough against the 577 px viewport. The no-JS hidden state and footer link passed. The Task 5 audit added `tests/back-to-top.test.ts` (fake `window`/`document`, no jsdom): hidden up to one viewport of scroll, shown past it, one passive listener, one update per animation frame. Still retest it in a browser in Task 6 when the page scrolls.
+- Task 5 audit low (open): the language link carries `lang` of the other language but its `aria-label` is in the page language, so a screen reader may read "Switch to Arabic" with an Arabic voice (and the Arabic label with an English voice). The markup is what the Task 5 prompt prescribed. Fix later: put `lang={other}` on an inner `<span>` around the visible name, or drop the `aria-label` so the accessible name is the language name in its own language.
+- Task 5 audit low (open): the footer `nav` labelled `lang.label` ("Language") also holds the "Back to top" link. Give the to-top link its own place outside that `nav`, or label the `nav` differently.
+- Task 5 audit low (open): Arabic `header.follow` is `\u062a\u0627\u0628\u0639 \u0627\u0644\u0642\u0646\u0627\u0629` ("Follow the channel") while English says "Follow on YouTube"; suggested `\u062a\u0627\u0628\u0639 \u0639\u0644\u0649 \u064a\u0648\u062a\u064a\u0648\u0628` ("Follow on YouTube"). Arabic `home.description` ends with "in Arabic", which mirrors English "in English" but can read as if the prompts were Arabic (prompts are always English). Owner wording decisions.
+- Task 5 audit low (open): `src/pages/index.astro` must exist for Astro i18n, but its body is ignored (Astro's i18n redirect wins, with the route-priority warning). The emitted root is a meta refresh after 2 s with English text and no `lang`. Task 10: real 301 from `/` to `/en/`.
+- Task 6 requirement (Task 5 audit): `tests/layout-dist.test.ts` checks `link`, `script` and `img` sources only. When the YouTube embed arrives, extend it to `iframe`, `source`, `video`, `audio`, `object` and `embed`, allowing only `https://www.youtube-nocookie.com/embed/<valid id>`.
+- Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
+- Task 5 audit low (open): `back-to-top.ts` updates only on scroll, not on resize; after a resize the control can be in the wrong state until the next scroll.
 
 ## 8. Environment notes
 
@@ -218,3 +266,31 @@ Mutations: 42 tried. 8 survived at first: 6 real (CLI hour gate replaced with a 
 Earlier audit fixes confirmed intact: U+2028/U+2029 marker matching, code-point ID tie-break, published-timestamp validation, plain-digit views, DOCTYPE/ENTITY rejection before parsing. Lockfile: only change is the exact `fast-xml-parser` 5.12.1 pin; all `resolved` URLs on `registry.npmjs.org`; install-script packages unchanged (esbuild, fsevents). No new dependency or npm script.
 Security scan (owner-run, 2026-11-24, 18 files): 0 verified findings; 1 low fixed (prototype-name hashtag lookup such as `#constructor` returned an inherited value instead of `other`) in the two commits on top of `59711c5` (test, then fix).
 Result: ready to merge after the patch is applied and pushed, `ci` passes, and the owner-run security scan has no unfixed high or medium finding.
+
+### PR #5: feat: layout, tokens and bilingual routing
+
+Audited by: Claude on 2026-11-24 at `16e54d4` (base `6927c44`). Fixes delivered as `task-05-audit.patch` (6 commits, last one is this audit log); commit IDs below are from the audit branch and change when the patch is applied with `git am`.
+PR: title exact, base `main`, branch `task-05-layout-i18n`, `ci` pass at `16e54d4`. PR body has all sections; [verify] results are inside "Tests and verification" (Astro redirect) rather than a separate heading.
+Commands: `npm ci` ok, `npm test` 12 files/172 tests before and 13 files/183 after, `npm run build` ok (`Complete!`, 3 pages), `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean after build and tests. Dist checks (prompt step 4): `dist/en/index.html`, `dist/ar/index.html`, `dist/index.html` exist; `dir="rtl"` on line 1 of the AR page; no inline `<style>`, `style=`, `on*=` or inline `<script>`; no banned words or Google Fonts hosts; 4 `.woff2`; 0 `.map`; non-ASCII in `src`/`tests` only in the four binary fonts and the pre-existing feed fixtures. Hidden items: 13 of 13 hidden, 0 IDs found in `dist/`.
+D1-D19: D1 (0 invisible, 0 non-ASCII added lines), D2, D10, D11 (lockfile and `package.json` unchanged), D14, D15 (only the approved `TranslationKey` narrowing), D16 pass; D3-D9, D12, D13, D17-D19 not applicable (no parser, `scripts/` or `.github/` change). Brand colours, logical properties, weights, motion, no external requests, text-only rendering: pass after fixes.
+Mutations: 63 tried on the guard tests (tokens 15, layout-source 11, layout-dist 14, i18n 16, back-to-top 6, touch target 1). Before the audit 15 of the 56 applicable survived: `fill="white"`, `transition: all`, durations in seconds, named colour `red`, `font: 700` shorthand, a dropped footer social icon, `most-used`, Arabic "most used" without tanween, an AI name in Arabic script, U+200F in Arabic copy, Arabic-Indic digits, plus 3 below; the back-to-top script had no test. After the audit all are caught except 3: root `index.astro` redirect target (equivalent: Astro ignores that page body), `inlineStylesheets: 'auto'` (equivalent while the CSS bundle is over 4 KB; any inline `<style>` is still caught in `dist`), external `<iframe>` (not covered; Task 6 requirement in section 7).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `tests/tokens.test.ts` | Guards could not fail for rules they claim: `fill="white"` or `color: red`, `transition: all`, durations in `s`, `font: 700 ...` shorthand all passed. | Paint values only tokens or `currentColor`; no `white`/`black` anywhere; `all` removed from allowed transition words; seconds banned in transition/animation; font shorthand weights checked. | `00a5da7` | fixed |
+| 2 | high | `tests/i18n.test.ts` | Copy rules were English-only: `most-used`, Arabic "most used" without tanween, AI names in Arabic script, U+200E/U+200F/U+061C and Arabic-Indic digits all passed. | Hyphen/space-tolerant English pattern; Arabic stems and AI names after removing diacritics and unifying alef; bidi-mark and Arabic-digit checks. | `35a1746` | fixed |
+| 3 | medium | `src/i18n/ar.json` | Arabic copy transliterated the brand (8 values) while the wordmark, `brand.name` and the prototype's reused string (`Follow Cue Clips` -> Arabic with Latin `Cue Clips`) use Latin; prompt question 5 says reuse prototype strings. | Test, then Latin `Cue` / `Cue Clips` in those 8 values; no other wording changed. | `35a1746`, `22bbe2d` | fixed |
+| 4 | medium | `tests/layout-dist.test.ts:79` | Removing a footer social icon passed, because the YouTube URL is also in the header follow button. | Footer must hold exactly the four `.social-link` anchors, in order, each with its URL and translated `aria-label`. | `5a71107` | fixed |
+| 5 | medium | `src/scripts/back-to-top.ts` | Floating control untested (manual check impossible on a short page). | `tests/back-to-top.test.ts` with fake `window`/`document`; 6 mutations caught. | `5a71107` | fixed |
+| 6 | low | `public/favicon.svg:4` | Mask colours changed from white/black to bone/charcoal, so the luminance mask drew the bone ring at about 85% opacity. | Test, then the gap drawn with a charcoal circle; no mask, brand colours only. | `00a5da7`, `d0b82fd` | fixed |
+| 7 | low | `src/styles/base.css:150` | Logo home links 32 px tall (other header links 44 px). | Test, then `min-block-size: 44px` on `.brand`. | `00a5da7`, `d0b82fd` | fixed |
+| 8 | low | `src/components/LangLink.astro:17` | `aria-label` in the page language on an element with the other `lang`. | Recorded (prompt-mandated markup). | - | open (section 7) |
+| 9 | low | `src/components/Footer.astro:37` | "Back to top" sits inside the `nav` labelled "Language". | Recorded. | - | open (section 7) |
+| 10 | low | `src/i18n/ar.json` | `header.follow` drops "YouTube"; `home.description` "in Arabic" ambiguity. | Recorded as owner wording choices. | - | open (section 7) |
+| 11 | low | `src/pages/index.astro` | Page body ignored by Astro i18n; root is a 2 s meta refresh. | Recorded for Task 10. | - | open (section 7) |
+| 12 | low | `tests/layout-dist.test.ts:98` | Same-origin check skips `iframe`/`source`/`video`/`object`/`embed`. | Recorded as a Task 6 requirement. | - | open (section 7) |
+| 13 | low | `src/styles/base.css:281`, `src/scripts/back-to-top.ts:18` | Icon cut-outs charcoal on a raise footer; no resize update. | Recorded. | - | open (section 7) |
+
+Arabic review: grammar and spelling correct; key parity exact (21 keys, same order); every value except `brand.name` differs from English. Wording natural for UI (`\u0628\u0631\u0648\u0645\u0628\u062a\u0627\u062a` for "prompts" matches the prototype's usage). Brand fixed as item 3; two optional wording changes in section 7.
+Security scan: not required by the playbook (no change under `scripts/` or `.github/`; `src/scripts/back-to-top.ts` is a browser script with no network, storage or HTML writes). The owner may still run it.
+Result: ready to merge after the patch is applied and pushed and `ci` passes.

@@ -1,0 +1,60 @@
+:root {
+  --charcoal: #1B1D22;
+  --bone: #F1EEE8;
+  --ember: #FF5A36;
+  --raise: #23262C;
+  --line: #353941;
+  --muted: #A2A6AD;
+  --t-meta: 0.75rem;
+  --t-sec: 0.875rem;
+  --t-body: 1rem;
+  --t-1: 1.2rem;
+  --t-2: 1.44rem;
+  --t-3: 1.728rem;
+  --t-4: 2.074rem;
+  --t-5: 2.488rem;
+  --t-6: 2.986rem;
+  --t-7: 3.583rem;
+  --t-8: 4.3rem;
+  --w-reg: 400;
+  --w-med: 500;
+  --w-semi: 600;
+  --f-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --f-body: "Instrument Sans", system-ui, sans-serif;
+  --f-ar: "Readex Pro", "Instrument Sans", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+  --r-label: 4px;
+  --r-control: 8px;
+  --r-box: 12px;
+  --m-100: 100ms;
+  --m-150: 150ms;
+  --m-200: 200ms;
+  --m-300: 300ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  --vp-wide: 1280px;
+  --gutter: 20px;
+  --header-h: 64px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 48px;
+  }
+}
