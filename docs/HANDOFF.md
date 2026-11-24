@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 14:55 (UTC+3) by Claude (PR #4 audit)
+Last updated: 2026-11-24 18:02 (UTC+3) by Codex
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | A (plan Tasks 1-4) |
-| Current task | Task 4: Ingest script |
-| Branch | `task-04-ingest` |
-| Step | Step 8: Claude audit done; audit fixes delivered as `task-04-audit.patch` (not pushed) |
-| Status | Audit fixes waiting to be applied and pushed; then owner security scan and merge |
-| PR | #4: `feat: add youtube ingest script` |
-| Last commit on branch | `313f2ad wip(task-04): handoff` (audited head); audit patch adds 7 commits on top |
-| Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
+| Phase | Task 5 authorized after Phase A completion |
+| Current task | Task 5: Layout, tokens and bilingual routing |
+| Branch | `task-05-layout-i18n` |
+| Step | Setup: fresh branch created from merged Task 4 main |
+| Status | Waiting for detailed Task 5 prompt before TDD or implementation |
+| PR | none |
+| Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
+| Task prompt | Task 5 detailed prompt not present in the repo or supplied attachments |
 
 ## 2. Done in this task
 
@@ -56,32 +56,15 @@ Last updated: 2026-11-24 14:55 (UTC+3) by Claude (PR #4 audit)
 
 ## 3. Not done yet
 
-- [x] Claude audited PR #4 at `313f2ad` (section 9). Fixes are in `task-04-audit.patch`.
-- [ ] Owner applies the patch on `task-04-ingest` (`git am task-04-audit.patch`), runs `npm test` and `npm run build`, pushes, and waits for `ci` to pass.
-- [ ] Owner runs `/claude-security:claude-security` and chooses "scan changes" (playbook section 5 step 6); high and medium findings are fixed before merge.
-- [ ] Owner squash-merges PR #4 and replies `AUDIT DONE`.
+- [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
+- [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
+- [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
+- [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
+- [ ] Obtain the detailed Task 5 prompt, then list failure scenarios and begin TDD. Do not infer the missing layout/routing acceptance criteria from the commit title alone.
 
 ## 4. Exact next command
 
-Owner, on branch `task-04-ingest` (apply the audit commits, check, push):
-
-```powershell
-git switch task-04-ingest
-git pull
-git am task-04-audit.patch
-npm test
-npm run build
-git push
-gh pr checks 4 --watch
-```
-
-Then the owner runs `/claude-security:claude-security` ("scan changes"), merges with "Squash and merge", and tells Codex `AUDIT DONE`. Codex then runs:
-
-```powershell
-gh pr view 4 --json state,mergedAt
-```
-
-If merged, switch to `main`, pull, read this handoff and the audit log, then report Phase A completion. Do not start Task 5 without a new owner prompt.
+Wait for the owner to provide the detailed Task 5 prompt. No implementation command should run first.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -132,8 +115,8 @@ If merged, switch to `main`, pull, read this handoff and the audit log, then rep
 - Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
 - Task 4 audit low (open): a run killed before cleanup (Ctrl-C, power loss) leaves `data/items.json.lock`; every later run exits 1 with `ERROR ingest: ingest-locked` until the file is deleted. The lock is not in the plan, and exit 1 is wider than "malformed local files only". CI is not affected (fresh checkout, file is ignored). Fix if cheap later: treat a lock older than a few minutes as stale, or document the delete step.
 - Task 4 audit low (open): entity text inside a CDATA section is now decoded once (`&amp;` in CDATA becomes `&`), because parser entity processing was replaced with one manual pass. YouTube feeds do not use CDATA; output is still text only.
-- Task 4 audit low (open): the views-only daily commit depends on one scheduled run landing in UTC hour 0. If GitHub delays or skips that run, that day's view counts are not committed; two runs inside hour 0 can both commit. Revisit in Task 9 (cron minute choice).
-- Task 4 audit low (open): Task 9 must add a guard that no workflow sets `CUE_FEED_FILE` or `CUE_DATA_DIR`.
+- Task 9 requirement (owner-confirmed): add a workflow guard test that fails if any workflow sets either test-only override, `CUE_FEED_FILE` or `CUE_DATA_DIR`.
+- Task 9 requirement (owner-confirmed): schedule and guard the daily views-only commit so its ingest run lands during UTC hour 0; do not implement hourly views-only commits. Account for the Task 4 audit risk that a delayed/skipped run can miss the hour and that multiple runs inside hour 0 can both commit.
 - Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 
