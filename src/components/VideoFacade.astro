@@ -15,8 +15,6 @@ const { lang, item } = Astro.props;
   href={item.url}
   data-video-id={item.id}
   data-frame-title={t(lang, 'video.frameTitle')}
-  target="_blank"
-  rel="noopener noreferrer"
   aria-label={`${t(lang, 'video.play')}: ${item.title}`}
 >
   <img src={item.thumb} alt="" width="480" height="270" loading="lazy" decoding="async" referrerpolicy="no-referrer" />

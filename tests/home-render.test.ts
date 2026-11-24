@@ -96,6 +96,32 @@ describe.each(['en', 'ar'] as const)('home components in %s', (lang: Lang) => {
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 
+  it('gives screen readers each full prompt as English left-to-right text', async () => {
+    const demoItems = [items[0], items[1], items[2]];
+    const html = await render(Hero, { lang, demo: demoItems });
+    const copies = [...html.matchAll(/<p\b([^>]*)\bclass="sr-only"([^>]*)>([^<]*)<\/p>/gu)];
+    expect(copies).toHaveLength(3);
+    for (const [, before, after] of copies) {
+      expect(`${before} ${after}`).toMatch(/\blang="en"/u);
+      expect(`${before} ${after}`).toMatch(/\bdir="ltr"/u);
+    }
+    const decode = (text: string) => text
+      .replace(/&#(\d+);/gu, (_m, code: string) => String.fromCodePoint(Number(code)))
+      .replace(/&#x([0-9a-f]+);/giu, (_m, code: string) => String.fromCodePoint(parseInt(code, 16)))
+      .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+    expect(copies.map((match) => decode(match[3])).sort()).toEqual(demoItems.map((item) => item.prompt).sort());
+  });
+
+  it('keeps the video facade a same-tab link to the watch URL', async () => {
+    const html = await render(Hero, { lang, demo: [items[0], items[1]] });
+    const facades = [...html.matchAll(/<a\b[^>]*class="video-facade"[^>]*>/gu)].map((match) => match[0]);
+    expect(facades).toHaveLength(2);
+    for (const facade of facades) {
+      expect(facade).not.toMatch(/\starget=/u);
+      expect(facade).toMatch(/\shref="https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}"/u);
+    }
+  });
+
   it('keeps the hero CTA but omits an empty demo and a one-item picker', async () => {
     const empty = await render(Hero, { lang, demo: [] });
     const one = await render(Hero, { lang, demo: [items[0]] });
