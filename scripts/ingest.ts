@@ -142,20 +142,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const itemKeys = [
+  'id',
+  'title',
+  'prompt',
+  'model',
+  'category',
+  'views',
+  'publishedAt',
+  'url',
+  'thumb',
+  'hidden',
+].join(',');
+const videoIdPattern = /^[A-Za-z0-9_-]{11}$/;
+
 function isItem(value: unknown): value is Item {
   if (!isRecord(value)) return false;
   return (
+    Object.keys(value).join(',') === itemKeys &&
     typeof value.id === 'string' &&
+    videoIdPattern.test(value.id) &&
     typeof value.title === 'string' &&
     typeof value.prompt === 'string' &&
     (typeof value.model === 'string' || value.model === null) &&
     typeof value.category === 'string' &&
     categoryValues.has(value.category as Category) &&
     typeof value.views === 'number' &&
-    Number.isFinite(value.views) &&
+    Number.isSafeInteger(value.views) &&
+    value.views >= 0 &&
     typeof value.publishedAt === 'string' &&
-    typeof value.url === 'string' &&
-    typeof value.thumb === 'string' &&
+    Number.isFinite(Date.parse(value.publishedAt)) &&
+    value.url === `https://www.youtube.com/watch?v=${value.id}` &&
+    value.thumb === `https://i.ytimg.com/vi/${value.id}/hqdefault.jpg` &&
     typeof value.hidden === 'boolean'
   );
 }
@@ -194,6 +212,7 @@ function readItems(path: string): Item[] {
     throw new Error('invalid-items');
   }
   if (!Array.isArray(value) || !value.every(isItem)) throw new Error('invalid-items');
+  if (new Set(value.map((item) => item.id)).size !== value.length) throw new Error('invalid-items');
   return value;
 }
 

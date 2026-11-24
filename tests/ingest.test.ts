@@ -368,6 +368,28 @@ describe('ingest CLI', () => {
     expect(readFileSync(result.itemsPath, 'utf8')).toBe(original);
   });
 
+  it.each([
+    ['url not built from the id', [storedItem({ url: 'javascript:alert(1)' })]],
+    ['thumb on another host', [storedItem({ thumb: 'https://evil.example/x.jpg' })]],
+    ['invalid id', [storedItem({ id: 'x" onload=' })]],
+    ['negative views', [storedItem({ views: -1 })]],
+    ['fractional views', [storedItem({ views: 1.5 })]],
+    ['unparseable publishedAt', [storedItem({ publishedAt: 'yesterday' })]],
+    ['extra key', [{ ...storedItem(), extra: 'x' }]],
+    ['missing key', [(({ hidden: _hidden, ...rest }) => rest)(storedItem())]],
+    ['duplicate id', [storedItem(), storedItem()]],
+  ])('exits 1 and preserves items.json with %s', (_case, items) => {
+    const original = `${JSON.stringify(items, null, 2)}\n`;
+    const result = runCli({ itemsText: original });
+    expect(result.status).toBe(1);
+    expect(readFileSync(result.itemsPath, 'utf8')).toBe(original);
+  });
+
+  it('accepts a normalized stored archive', () => {
+    const result = runCli({ itemsText: serializeItems([storedItem()]) });
+    expect(result.status).toBe(0);
+  });
+
   it('exits 1 for malformed channels.json', () => {
     const result = runCli({ channelsText: '{not json}\n' });
     expect(result.status).toBe(1);
