@@ -72,6 +72,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 5 audit: applied all six audit commits, passed 13 files/183 tests and the production build, pushed, and owner squash-merged PR #5 as `d3db4e1`.
 - [x] Task 6 Step 0: verified `main` at `d3db4e1`, PR #5 merged, Node v22.23.5, both prototype references present, created `task-06-home-library`, and recorded all thirteen approved defaults.
 - [x] Task 6 Step 1: focused tests first failed on missing `library`, `paths` and `format` modules; implemented immutable hidden-safe filtering, deterministic instant/view sorting, safe slugs, localized paths and compact Latin-digit view formatting; 25 focused tests, 208 full-suite tests and build passed.
+- [x] Task 6 Step 2: extended the exact i18n contract, observed the required missing-key failure, then added approved English and Arabic home, library, video and FAQ copy; the focused suite passed 13 tests.
 
 ## 3. Not done yet
 
@@ -168,6 +169,7 @@ Extend the expected i18n key list, run the focused i18n test to see the missing-
 | Task 5 Arabic wording manual check | Owner read rendered primary strings | Main strings are correct and natural; full EN/AR table remains for PR audit review | 2026-11-24 |
 | Task 6 Step 1 focused TDD | `npx vitest run tests/library.test.ts tests/slug.test.ts tests/format.test.ts` | First failed because the three Task 6 modules were missing; after implementation 3 files/25 tests passed | 2026-11-24 |
 | Task 6 Step 1 full verification | `npm test`; `npm run build` | 16 files/208 tests passed; build ended `Complete!` with 3 pages | 2026-11-24 |
+| Task 6 Step 2 focused i18n TDD | `npx vitest run tests/i18n.test.ts` | First failed because the new home/library keys were absent; after adding approved bilingual copy 1 file/13 tests passed | 2026-11-24 |
 
 ## 7. Known issues and deviations
 
