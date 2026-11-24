@@ -11,10 +11,10 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 | Phase | Task 5 authorized after Phase A completion |
 | Current task | Task 5: Layout, tokens and bilingual routing |
 | Branch | `task-05-layout-i18n` |
-| Step | Step 5 complete; final self-review and PR pending |
-| Status | automated and owner manual verification green |
-| PR | none |
-| Last commit on branch | `6927c44 feat: add youtube ingest script (#4)` (merged PR #4) |
+| Step | Step 8 complete; PR open |
+| Status | PR open, waiting for audit |
+| PR | #5: `feat: layout, tokens and bilingual routing` |
+| Last commit on branch | `2df3759 feat: layout, tokens and bilingual routing` |
 | Task prompt | `# Prompt 03 (Codex): Cue Task 5 = design tokens, layout and i18n` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -67,6 +67,8 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 5 Step 4 dist checks: `/en/`, `/ar/` and root redirect exist; Arabic is RTL; no inline style/event/script, banned copy, external font host or source map; exactly four WOFF2 files ship.
 - [x] Task 5 Step 4 source check: no non-ASCII text outside the four binary fonts and the pre-existing feed fixtures explicitly allowed by `AGENTS.md`.
 - [x] Task 5 Step 5: owner checked `/en/` and `/ar/` in Chrome at 390, 820 and 1440 px; responsive layout, sticky header, RTL mirroring, responsive follow label, keyboard flow, focus treatment, reduced motion, no-JS fallback, same-host network requests, approved social URLs and Arabic wording all passed with no blocking issue.
+- [x] Task 5 Step 6: reviewed the complete diff and never-do rules; whitespace clean; no test weakened; hidden-item test, dependencies, lockfile, parsers, ingest, data and workflows unchanged; `docs/ref/` untracked; no unsafe API or secret found.
+- [x] Task 5 Step 7: pushed `task-05-layout-i18n` and opened PR #5 with the exact required title and completed review body.
 
 ## 3. Not done yet
 
@@ -75,11 +77,12 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Old local `task-04-ingest` branch deleted; its remote branch was already absent.
 - [x] Fresh `task-05-layout-i18n` branch created from updated `main` at `6927c44`.
 - [x] Task 5 Step 5: owner manual browser checks passed with no blocking issue.
-- [ ] Task 5 Steps 6-8: self-review; final commit; open PR and stop for audit.
+- [x] Task 5 Steps 6-8: self-review, final feature commit, push and PR handoff completed.
+- [ ] Owner/Claude audit PR #5, fix any high or medium findings, confirm CI, and squash-merge.
 
 ## 4. Exact next command
 
-Run `git diff main...HEAD` and complete the Task 5 Step 6 self-review.
+Ask Claude to audit PR #5 with `AUDIT-PLAYBOOK.md`; after it is merged, tell Codex `AUDIT DONE`.
 
 ## 5. Owner decisions (exact answers, with date)
 
