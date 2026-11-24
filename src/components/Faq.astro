@@ -1,0 +1,23 @@
+---
+import { t, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const entries = [1, 2, 3] as const;
+---
+
+<section class="faq wrap" id="faq" aria-labelledby="faq-heading">
+  <p class="eyebrow">FAQ</p>
+  <h2 id="faq-heading">{t(lang, 'faq.heading')}</h2>
+  <div class="faq-list">
+    {entries.map((entry) => (
+      <details>
+        <summary>{t(lang, `faq.q${entry}`)}</summary>
+        <p>{t(lang, `faq.a${entry}`)}</p>
+      </details>
+    ))}
+  </div>
+</section>

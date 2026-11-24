@@ -73,6 +73,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 6 Step 0: verified `main` at `d3db4e1`, PR #5 merged, Node v22.23.5, both prototype references present, created `task-06-home-library`, and recorded all thirteen approved defaults.
 - [x] Task 6 Step 1: focused tests first failed on missing `library`, `paths` and `format` modules; implemented immutable hidden-safe filtering, deterministic instant/view sorting, safe slugs, localized paths and compact Latin-digit view formatting; 25 focused tests, 208 full-suite tests and build passed.
 - [x] Task 6 Step 2: extended the exact i18n contract, observed the required missing-key failure, then added approved English and Arabic home, library, video and FAQ copy; the focused suite passed 13 tests.
+- [x] Task 6 Step 3: enabled Astro's Container API config after the existing 208-test suite passed; added the exact hostile sample fixture, shared HTML allowlist, bilingual render contracts, static hero/library/cards/video facade/FAQ, responsive home styles and the real-data page composition; 15 focused tests and the production build passed.
 
 ## 3. Not done yet
 
@@ -170,6 +171,8 @@ Extend the expected i18n key list, run the focused i18n test to see the missing-
 | Task 6 Step 1 focused TDD | `npx vitest run tests/library.test.ts tests/slug.test.ts tests/format.test.ts` | First failed because the three Task 6 modules were missing; after implementation 3 files/25 tests passed | 2026-11-24 |
 | Task 6 Step 1 full verification | `npm test`; `npm run build` | 16 files/208 tests passed; build ended `Complete!` with 3 pages | 2026-11-24 |
 | Task 6 Step 2 focused i18n TDD | `npx vitest run tests/i18n.test.ts` | First failed because the new home/library keys were absent; after adding approved bilingual copy 1 file/13 tests passed | 2026-11-24 |
+| Task 6 Step 3 Container baseline | `npm test` | After switching to `getViteConfig`, the unchanged suite passed 16 files/208 tests | 2026-11-24 |
+| Task 6 Step 3 render TDD and build | `npx vitest run tests/home-render.test.ts`; `npm run build` | First failed on missing `Card.astro`; after implementation 1 file/15 tests passed and build ended `Complete!` with 3 pages | 2026-11-24 |
 
 ## 7. Known issues and deviations
 

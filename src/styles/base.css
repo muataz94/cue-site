@@ -209,19 +209,6 @@ main {
   min-block-size: 55vh;
 }
 
-.home-intro {
-  display: grid;
-  min-block-size: min(62vh, 640px);
-  place-items: center;
-  padding-block: var(--s-8);
-  text-align: center;
-}
-
-.home-intro h1 {
-  max-inline-size: 18ch;
-  font-size: clamp(var(--t-4), 7vw, var(--t-7));
-}
-
 .site-footer {
   border-block-start: 1px solid var(--line);
   background: var(--raise);

@@ -1,0 +1,33 @@
+---
+import { t, type Lang } from '../i18n';
+import { formatViews } from '../lib/format';
+import { promptPath } from '../lib/paths';
+import { slugFor } from '../lib/slug';
+import type { Item } from '../lib/types';
+
+interface Props {
+  lang: Lang;
+  item: Item;
+}
+
+const { lang, item } = Astro.props;
+---
+
+<li
+  class="card"
+  data-id={item.id}
+  data-category={item.category}
+  data-views={item.views}
+  data-published-at={item.publishedAt}
+>
+  <a class="card-link" href={promptPath(lang, slugFor(item))}>
+    <div class="card-media">
+      <img src={item.thumb} alt="" width="480" height="270" loading="lazy" decoding="async" />
+    </div>
+    <div class="card-copy">
+      <p class="card-category">{t(lang, `category.${item.category}`)}</p>
+      <h3 class="card-title user-text" dir="auto">{item.title}</h3>
+      <p class="card-views"><span class="u-ltr">{formatViews(item.views, lang)}</span> {t(lang, 'card.views')}</p>
+    </div>
+  </a>
+</li>

@@ -1,0 +1,50 @@
+---
+import { t, type Lang } from '../i18n';
+import type { Item } from '../lib/types';
+import { filterAndSort } from '../scripts/library';
+import VideoFacade from './VideoFacade.astro';
+
+interface Props {
+  lang: Lang;
+  items: Item[];
+}
+
+const { lang, items } = Astro.props;
+const demos = filterAndSort(items, { category: 'all', sort: 'latest' }).slice(0, 3);
+---
+
+<section class="hero wrap" aria-labelledby="hero-heading">
+  <div class="hero-copy">
+    <h1 id="hero-heading">
+      <span>{t(lang, 'hero.line1')}</span>
+      <span>{t(lang, 'hero.line2')}</span>
+      <span>{t(lang, 'hero.line3')}</span>
+    </h1>
+    <p>{t(lang, 'hero.sub')}</p>
+    <a class="btn btn-ember" href="#library">{t(lang, 'hero.cta')}</a>
+  </div>
+
+  {demos.length > 0 && (
+    <div class="hero-demo" data-hero-demo>
+      <p class="demo-label">{t(lang, 'demo.label')}</p>
+      {demos.length > 1 && (
+        <div class="demo-picker" hidden aria-label={t(lang, 'demo.pick')}>
+          {demos.map((item, index) => (
+            <button type="button" data-demo-index={index} aria-pressed={index === 0 ? 'true' : 'false'}>
+              <span class="sr-only">{t(lang, 'demo.open')}: </span>{index + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="demo-panels">
+        {demos.map((item, index) => (
+          <article class="demo-panel" data-demo-panel hidden={index !== 0}>
+            <VideoFacade lang={lang} item={item} />
+            <h2 class="video-title user-text" dir="auto">{item.title}</h2>
+            <pre class="prompt-text" lang="en" dir="ltr">{item.prompt}</pre>
+          </article>
+        ))}
+      </div>
+    </div>
+  )}
+</section>
