@@ -75,6 +75,7 @@ Last updated: 2026-11-24 (UTC+3) by Codex
 - [x] Task 6 Step 2: extended the exact i18n contract, observed the required missing-key failure, then added approved English and Arabic home, library, video and FAQ copy; the focused suite passed 13 tests.
 - [x] Task 6 Step 3: enabled Astro's Container API config after the existing 208-test suite passed; added the exact hostile sample fixture, shared HTML allowlist, bilingual render contracts, static hero/library/cards/video facade/FAQ, responsive home styles and the real-data page composition; 15 focused tests and the production build passed.
 - [x] Task 6 Step 4: script tests first failed on the three missing browser modules and the absent resize listener; implemented validated existing-node library filtering/sorting, bounded 100 ms hero typing with reduced-motion handling, strict click-to-load no-cookie frames, and passive scroll/resize back-to-top updates; 37 focused render/script tests and the production build passed.
+- [x] Task 6 Step 5: extended dist media/URL/home/script policy, the single archive-import boundary and ember-selector allowlist; fixed hardcoded FAQ text, one-import script blocks and approved numeric weights; proved all four guards fail on temporary external media, archive import, second ember selector and hidden-item leak mutations, deleted each scratch, then passed 48 focused tests.
 
 ## 3. Not done yet
 
@@ -176,6 +177,11 @@ Extend the expected i18n key list, run the focused i18n test to see the missing-
 | Task 6 Step 3 render TDD and build | `npx vitest run tests/home-render.test.ts`; `npm run build` | First failed on missing `Card.astro`; after implementation 1 file/15 tests passed and build ended `Complete!` with 3 pages | 2026-11-24 |
 | Task 6 Step 4 script TDD | `npx vitest run tests/library-ui.test.ts tests/hero-demo.test.ts tests/video-facade.test.ts tests/back-to-top.test.ts tests/home-render.test.ts` | First failed on three missing modules plus two resize assertions; after implementation 5 files/37 tests passed | 2026-11-24 |
 | Task 6 Step 4 build | `npm run build` | Build ended `Complete!` with 3 pages; each home page emits only same-origin external module scripts, and the bundles contain library, hero, facade, scroll and resize behavior | 2026-11-24 |
+| Task 6 Step 5 guard verification | `npx vitest run tests/layout-dist.test.ts tests/layout-source.test.ts tests/tokens.test.ts tests/home-render.test.ts` | 4 files/48 tests passed after scratch cleanup; both scratch paths false and no mutation text remained | 2026-11-24 |
+| Task 6 Step 5 mutation: dist media | temporary `src/pages/scratch.astro`; `npx vitest run tests/layout-dist.test.ts` | Failed shared policy on forbidden `<video>`; received HTML also contained the evil iframe and image; scratch deleted | 2026-11-24 |
+| Task 6 Step 5 mutation: archive import | temporary `src/components/Scratch.astro`; `npx vitest run tests/layout-source.test.ts` | Failed both reusable-component archive ban and the single-importer allowlist; scratch deleted | 2026-11-24 |
+| Task 6 Step 5 mutation: ember | temporary `.other { color: var(--ember) }`; `npx vitest run tests/tokens.test.ts` | Failed because `.other` is not an approved `.btn-ember` selector; mutation removed | 2026-11-24 |
+| Task 6 Step 5 mutation: hidden leak | temporarily set `const ordered = items`; `npx vitest run tests/home-render.test.ts` | Failed with both hidden IDs rendered and only-hidden input producing cards; defensive filter restored | 2026-11-24 |
 
 ## 7. Known issues and deviations
 

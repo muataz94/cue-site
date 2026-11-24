@@ -34,7 +34,7 @@
   justify-content: center;
   padding-inline: var(--s-5);
   border-radius: var(--r-control);
-  font-weight: var(--w-semi);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -58,7 +58,7 @@
 .library-count {
   color: var(--muted);
   font-size: var(--t-meta);
-  font-weight: var(--w-med);
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -169,7 +169,7 @@ html:dir(rtl) .video-play svg {
   flex: 0 0 auto;
   min-block-size: 44px;
   font-size: var(--t-sec);
-  font-weight: var(--w-med);
+  font-weight: 500;
 }
 
 .demo-prompt {
@@ -365,7 +365,7 @@ html:dir(rtl) .video-play svg {
 .empty-state a {
   min-block-size: 44px;
   color: var(--bone);
-  font-weight: var(--w-semi);
+  font-weight: 600;
 }
 
 .faq {
@@ -393,7 +393,7 @@ html:dir(rtl) .video-play svg {
   padding-block: var(--s-5);
   font-family: var(--f-display);
   font-size: var(--t-1);
-  font-weight: var(--w-semi);
+  font-weight: 600;
   cursor: pointer;
   list-style: none;
 }

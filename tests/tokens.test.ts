@@ -69,6 +69,17 @@ describe('design colors and contrast', () => {
     expect(text).not.toMatch(/(?<![\w-])(?:white|black)(?![\w-])/i);
   });
 
+  it('reserves the ember token for the one approved action selector', () => {
+    const css = filesBelow(stylesDirectory, ['.css']).map((path) => readFileSync(path, 'utf8')).join('\n');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*var\(--ember\)[^{}]*)\}/gu)];
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, selector] of rules) {
+      for (const part of selector.split(',')) {
+        expect(part.trim()).toMatch(/^\.btn-ember(?::(?:hover|focus-visible))?$/u);
+      }
+    }
+  });
+
   it('gives colour properties and SVG paint attributes only tokens or currentColor', () => {
     const text = sourceText();
     const neutral =

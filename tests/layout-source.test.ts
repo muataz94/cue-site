@@ -96,6 +96,15 @@ describe('layout source safety', () => {
     }
   });
 
+  it('allows only the localized home page to import the item archive through visibleItems', () => {
+    const files = filesBelow(sourceRoot, '.astro');
+    const importers = files.filter((path) => /data[\\/]items\.json/iu.test(readFileSync(path, 'utf8')));
+    expect(importers.map((path) => relative(repositoryRoot, path).replaceAll('\\', '/'))).toEqual([
+      'src/pages/[lang]/index.astro',
+    ]);
+    expect(readFileSync(importers[0], 'utf8')).toContain('visibleItems(');
+  });
+
   it('contains no external font host or insecure URL', () => {
     const text = layoutFiles.map((path) => readFileSync(path, 'utf8')).join('\n');
     expect(text).not.toMatch(/fonts\.(?:googleapis|gstatic)\.com/iu);
