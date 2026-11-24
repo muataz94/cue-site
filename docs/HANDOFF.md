@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-24 12:03 (UTC+3) by Codex
+Last updated: 2026-11-24 12:10 (UTC+3) by Codex
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-24 12:03 (UTC+3) by Codex
 | Phase | A (plan Tasks 1-4) |
 | Current task | Task 2: Description parser |
 | Branch | `task-02-description-parser` |
-| Step | Step 2: failing parser suite proven |
+| Step | Step 5: final commit and PR preparation |
 | Status | in progress |
 | PR | none |
-| Last commit on branch | `4c0c601 chore: task 1 audit fixes and handoff` (merged PR #1) |
+| Last commit on branch | `73f8ef7 wip(task-02): add failing description parser tests`; final implementation commit pending |
 | Task prompt | `02-codex-foundation-prompt.md` (kept in the planning folder, not in the repo) |
 
 ## 2. Done in this task
@@ -22,21 +22,23 @@ Last updated: 2026-11-24 12:03 (UTC+3) by Codex
 - [x] Step 0: verified Task 1 audit PR #1 merged, fast-forwarded `main` to `4c0c601`, read the audit results, and created `task-02-description-parser`.
 - [x] Task 2 failure scenarios identified: missing or empty `PROMPT:`, absent/empty `MODEL:`, unknown and mixed-case hashtags, first-category precedence, CRLF input, inline and multiline prompts, hashtag-only terminator, hostile HTML text, long input, mixed Arabic/English, removable and preserved invisible characters, `#productshot` alias, and linear-time performance on 200 KB input.
 - [x] Audit follow-up: `npm install --package-lock-only` changed only the root engine range to `>=22.23.4 <23`; `npm audit --audit-level=high --json` reported 0 vulnerabilities.
-- [x] Step 1: wrote `tests/parse-description.test.ts` with 28 tests covering every required behavior and edge case.
+- [x] Step 1: wrote `tests/parse-description.test.ts` with 29 tests covering every required behavior and edge case.
 - [x] Step 2: focused test run failed as expected: `Cannot find module '../src/lib/parse-description'`.
+- [x] Step 3: implemented exact `Category` and `Item` types plus linear, line-by-line `parseDescription`; no nested-quantifier regex or HTML interpretation.
+- [x] Step 4: focused suite passed 29 tests. Self-review added and proved a failing regression for a model after a hashtag-only prompt terminator, then separated model and prompt scans; 29 tests passed again.
+- [x] Step 4 verification: full suite passed 4 files/33 tests; `npm run build` ended `Complete!`; `dist/index.html` exists; `npm audit --audit-level=high` found 0 vulnerabilities; `git diff --check` passed; secret-like scan found none.
 
 ## 3. Not done yet
 
-- [ ] Step 3: implement `src/lib/types.ts` and `src/lib/parse-description.ts` with line-by-line parsing.
-- [ ] Steps 4-5: pass the focused tests, full suite and build, then push and open the Task 2 PR.
+- [ ] Step 5: create the exact final commit, push the branch, open the Task 2 PR, update the handoff with the PR number, and stop for audit.
 
 ## 4. Exact next command
 
 ```powershell
-npx vitest run tests/parse-description.test.ts
+git diff main...HEAD
 ```
 
-Expected result: all 28 tests pass after the parser is implemented.
+Expected result: review shows only the intended Task 2 tests, types, parser, lockfile metadata, and handoff changes.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -92,6 +94,6 @@ Commands: `npm ci` ok, `npm test` 3 files/4 tests passed, `npm run build` ok, `n
 | 1 | medium | `AGENTS.md` section 5 item 8 | Invisible-character escape example was corrupted. | Restored the `\\u202E` escape example. | `1889959` | fixed |
 | 2 | low | `package.json`, `tests/engines.test.ts` | `engines.node` allowed Node 24 despite the Node 22 requirement. | Added a failing guard test, then restricted the engine to `>=22.23.4 <23`. | `36ca3dd`, `6757874` | fixed |
 | 3 | low | `README.md` | Setup used `npm install` instead of reproducible `npm ci`. | Changed setup command to `npm ci`. | `ae723f2` | fixed |
-| 4 | low | `package-lock.json` root metadata | Root `engines.node` still has the old range because the web editor could not open the generated lockfile. | Run `npm install --package-lock-only` in Task 2. | none | open |
+| 4 | low | `package-lock.json` root metadata | Root `engines.node` still had the old range because the web editor could not open the generated lockfile. | Ran `npm install --package-lock-only`; only the root engine range changed to `>=22.23.4 <23`. | Task 2 `73f8ef7` | fixed |
 
 Result: merged and ready for Task 2. Other recorded low notes: unreferenced scaffold ICO; unsafe-HTML guard intentionally matches the current never-do list; CI has no timeout/concurrency yet.

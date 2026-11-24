@@ -73,6 +73,10 @@ describe('parseDescription', () => {
     );
   });
 
+  it('still finds a model after a hashtag-only prompt terminator', () => {
+    expect(parseDescription('PROMPT: Test\n#ugc\nMODEL: Veo 3').model).toBe('Veo 3');
+  });
+
   it('does not end a prompt for a line that merely contains a hashtag', () => {
     expect(parseDescription('PROMPT:\nA scene with #wildlife in view\nFinal line').prompt).toBe(
       'A scene with #wildlife in view\nFinal line',
