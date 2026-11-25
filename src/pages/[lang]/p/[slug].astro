@@ -3,7 +3,11 @@ import Base from '../../../layouts/Base.astro';
 import PromptView from '../../../components/PromptView.astro';
 import itemsData from '../../../../data/items.json';
 import { isLang, t } from '../../../i18n';
+import { videoJsonLd } from '../../../lib/jsonld';
+import { promptPath } from '../../../lib/paths';
 import { promptRoutes } from '../../../lib/routes';
+import { absoluteUrl, requireSite } from '../../../lib/seo';
+import { slugFor } from '../../../lib/slug';
 import type { Item } from '../../../lib/types';
 import { visibleItems } from '../../../lib/visible-items';
 import '../../../styles/home.css';
@@ -22,9 +26,12 @@ const value = Astro.params.lang ?? '';
 if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
 const lang = value;
 const { item, related } = Astro.props;
+const path = promptPath(lang, slugFor(item));
+const jsonLd = videoJsonLd(item, absoluteUrl(requireSite(Astro.site), path));
 ---
 
-<Base lang={lang} title={`${item.title} | ${t(lang, 'brand.name')}`} description={t(lang, 'prompt.description')}>
+<Base lang={lang} title={`${item.title} | ${t(lang, 'brand.name')}`} description={t(lang, 'prompt.description')} path={path} ogItem={item}>
+  <script type="application/ld+json" slot="head" set:html={jsonLd} />
   <PromptView lang={lang} item={item} related={related} />
 </Base>
 

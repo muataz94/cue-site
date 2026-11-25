@@ -40,7 +40,7 @@ Secrets and accounts
 - Never ask the owner to paste a password, token, PIN or recovery code into the chat.
 
 Untrusted text in the page
-- Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`).
+- Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`). One exception (Task 8): the prompt page's JSON-LD block `<script type="application/ld+json" slot="head" set:html={jsonLd} />`, where `jsonLd` is the escaped output of `videoJsonLd()`; `tests/no-unsafe-html.test.ts` allows exactly that and nothing else.
 - Never build a URL, `href` or `src` from feed text. Build `url` and `thumb` only from a video ID that passed `/^[A-Za-z0-9_-]{11}$/`.
 - Never print raw feed text (titles, descriptions, prompts) to the console or to GitHub Actions logs. Print counts and video IDs only.
 - The ingest fetches only `https://www.youtube.com/feeds/videos.xml?...` built from a channel ID that passed `/^UC[A-Za-z0-9_-]{22}$/`. No other URL.
@@ -111,7 +111,7 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-7 are authorised. Do not start Task 8 or later without a new prompt from the owner.
+Tasks 1-8 are authorised. Do not start Task 9 or later without a new prompt from the owner.
 
 Per task:
 1. `git switch main`, `git pull`, `git switch -c <branch>`.

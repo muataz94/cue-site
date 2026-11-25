@@ -64,6 +64,7 @@ const expectedKeys = [
   'library.sortViews',
   'nav.label',
   'nav.library',
+  'og.imageAlt',
   'prompt.category',
   'prompt.copied',
   'prompt.copy',
