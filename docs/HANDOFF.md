@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Claude (Task 8 audit, a different agent from the builder)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 0)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 8 authorised by the owner ("go Task 8") after Task 7 merged |
-| Current task | Task 8: SEO and metadata |
-| Branch | `task-08-seo` (from `main` at `498ab27`) |
-| Step | Steps 0-6 done; Step 7 (patch and PR body) delivered to the owner |
-| Status | Built by Claude (Opus) because Codex is out of tokens; no GitHub write access, so delivered as `task-08.patch` plus `pr-08-body.md`; waiting for the owner to apply, push, open the PR and ask for an audit |
-| PR | not opened yet (owner opens it from the patch); Task 7 merged as PR #7, `498ab27`, with the audit fixes |
-| Last commit on main | `498ab27 feat: prompt and category pages (#7)` |
-| Task prompt | Owner "go Task 8"; Task 8 brief from Claude (Sonnet) to Claude (Opus), not committed |
+| Phase | Task 9 authorized after Task 8 completion |
+| Current task | Task 9: CI and scheduled ingest |
+| Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
+| Step | Step 0: setup and owner decisions |
+| Status | In progress; heartbeat and artifact-check tests are next |
+| PR | Not open yet; PR #8 merged as `eddf1ea` |
+| Last commit on main | `eddf1ea feat: seo metadata, hreflang, sitemap and video json-ld (#8)` |
+| Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -103,6 +103,8 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 8 audit, a different agent from
 - [x] Task 8 mutation proofs: 16 mutations, all caught after two test fixes (PR body table).
 - [x] Task 8 Windows fix: `seo-head` failed 30/31 on Windows because the Astro container writes hoisted-script `src` as an absolute filesystem path (`E:/...`; on Linux `/home/...` passed the same-origin rule by accident). The policy now rejects any unbundled `.astro?` src; the test-only `normalizeContainerScripts` rewrites only `<this checkout>/src/**.astro?astro&type=script&index=N&lang.ts` in container HTML (dist stays strict); reproduced with a Windows-style root, 7 helper mutations caught; 28 files/544 tests pass on real and sample data. The build warning `Could not render `` from route `/`` already exists on `main` `498ab27` (i18n root redirect vs `src/pages/index.astro`), not from Task 8.
 - [x] Task 8 Windows fix 2: on the owner's PC (`E:/Cue Clips Website/cue-site`) `seo-head` failed 543/544 because its "foreign" Windows root was that exact path, so the default root (`PROJECT_ROOT`) normalised it and `toThrow()` failed (Linux passed only because the roots differ). The foreign root is now picked from `D:/other checkout/cue-site`/`F:/another checkout/cue-site` and asserted different from (and not nested in) `PROJECT_ROOT`, case-insensitively; new helpers `projectRootFrom(url, { windows })` and `containerScriptNormalizer(root)` simulate the owner's checkout on Linux (root derived from `file:///E:/Cue%20Clips%20Website/cue-site/...`, `E:`/`e:`/URL-encoded spaces, every page rendered under it passes; a foreign root still fails). Old test reproduced the owner failure with `PROJECT_ROOT` forced to `E:/Cue Clips Website/cue-site`; with `PROJECT_ROOT` forced to the owner, `D:/other checkout/cue-site` or `d:/Other Checkout/cue-site`, every container test passes except the one that reads real container output. Audit of Task 8 tests found no other checkout-path assumption. 28 files/579 tests pass on real and sample data; build passes.
+- [x] Task 8 completion: owner approved the dependency and JSON-LD decisions, applied the fixes and audit, CI passed, and PR #8 squash-merged as `eddf1ea`.
+- [x] Task 9 Step 0: verified `main` at `eddf1ea`, PR #8 merged, Node v22.23.5, baseline 28 files/579 tests and production build green; confirmed live ruleset 27892987 is active on the default branch with PR-only squash merges, required `ci`, no force push/deletion and no bypass actors; created `task-09-ci-ingest` and recorded all seventeen approved defaults.
 
 ## 3. Not done yet
 
@@ -119,11 +121,12 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 8 audit, a different agent from
 - [x] Task 7 audit patch applied and pushed; PR #7 squash-merged as `498ab27`.
 - [ ] Task 7 browser checks of task prompt steps 7-8 and the Arabic wording choices in section 9 (owner; not recorded as done).
 - [x] Task 8 Steps 0-7 (patch `task-08.patch` and PR body `pr-08-body.md` delivered).
-- [ ] Owner: apply the patch, push `task-08-seo`, open the PR with the exact title and the delivered body, ask Claude to audit it, decide the open questions in the PR body, squash-merge.
+- [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
+- [ ] Task 9 Steps 1-12: implement and guard heartbeat/artifact/workflows, verify and open PR, complete audit/merge, owner settings and first manual ingest run.
 
 ## 4. Exact next command
 
-Owner, in `cue-site` (PowerShell): `git fetch origin`, `git switch main`, `git pull`, `git switch -c task-08-seo`, `git am <path>\task-08.patch`, `npm ci`, `npm test`, `npm run build`, `git push -u origin task-08-seo`, then `gh pr create --title "feat: seo metadata, hreflang, sitemap and video json-ld" --body-file <path>\pr-08-body.md`. Also `git am <path>\task-08-fix.patch` (Windows fix) and `git am <path>\task-08-audit.patch` (audit log only) before `npm test`. Update the test count in the PR body to 544. Wait for `ci`, answer the open questions in the PR body and audit item 1 (approve `@astrojs/sitemap`), then "Squash and merge". Do not start Task 9 without a new prompt.
+Write and run the failing heartbeat and ingest-artifact test suites: `npx vitest run tests/heartbeat.test.ts tests/check-ingest-artifact.test.ts`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -181,6 +184,23 @@ Owner, in `cue-site` (PowerShell): `git fetch origin`, `git switch main`, `git p
 | 50 | JSON-LD | `videoJsonLd(item, pageUrl)` `VideoObject` on prompt pages only, via the head slot with `set:html` (one exact, tested exception to the AGENTS.md section 4 ban); no BreadcrumbList or FAQ | 2026-11-25 |
 | 51 | Policy helper | Only `<script type="application/ld+json">` inline; absolute site URLs allowed only on `link rel=canonical/alternate` and `meta content`; everything else unchanged | 2026-11-25 |
 | 52 | Task 7 metadata scan | Replaced by positive tests (`seo-head`, `seo-dist`, `layout-source`) | 2026-11-25 |
+| 53 | Authorize Tasks 1-9; keep Task 10+ unauthorized | Yes, approved default | 2026-11-25 |
+| 54 | Ingest publishing method | Option (a): bot PR on `ingest/<run id>`, dispatched `ci`, then auto-merge with squash; built-in `GITHUB_TOKEN` only | 2026-11-25 |
+| 55 | Schedule | `17 * * * *` UTC plus input-free manual dispatch; daily views-only changes publish from the UTC hour-0 run | 2026-11-25 |
+| 56 | Open ingest PR guard | Warn and stay green below 3 hours; fail at 3 hours or older | 2026-11-25 |
+| 57 | Bot identity and fixed text | `github-actions[bot]` public noreply identity; commit/PR title `data: update prompts`; fixed body and run link only | 2026-11-25 |
+| 58 | Job split and permissions | Read-only `ingest` job runs Node; write-capable `publish` job runs no Node install or npm; minimum per-job permissions | 2026-11-25 |
+| 59 | Artifact actions | Approve live-pinned GitHub-owned `actions/upload-artifact` and `actions/download-artifact`; no other new action | 2026-11-25 |
+| 60 | Failure reporting | Red runs for hard failures/stale PRs; fixed warnings for feed unavailable/young open PR; fixed job-summary text; no issues | 2026-11-25 |
+| 61 | `SITE_URL` in workflows | Leave unset and fail policy if any workflow mentions it; deployment placeholder guard belongs to Task 10 | 2026-11-25 |
+| 62 | Node in workflows | `node-version: 22`, npm cache, print Node/npm versions, `npm ci` only | 2026-11-25 |
+| 63 | CI audit | Add blocking `npm audit --audit-level=high` immediately after `npm ci`; omit duplicate audit from ingest job | 2026-11-25 |
+| 64 | Concurrency and timeouts | `ci-${{ github.ref }}` with PR-only cancellation; serialized `ingest`; timeouts 15/15/10 minutes | 2026-11-25 |
+| 65 | Heartbeat | Keep monthly `data/heartbeat.txt` with UTC `YYYY-MM` plus LF | 2026-11-25 |
+| 66 | Untrusted workflow output | Wrap ingest/test/build with random `stop-commands`; accept public sanitized prompt slugs in Astro build logs | 2026-11-25 |
+| 67 | AGENTS.md Task 9 exceptions | Add stored-credential publish checkout, automated data-PR merge and slug-log exceptions; record Task 8 dependency and JSON-LD owner approvals | 2026-11-25 |
+| 68 | Workflow tests | Text/indent policy helper only; no YAML parser or new package | 2026-11-25 |
+| 69 | Sample fixture in CI | Do not run it; workflow data overrides remain banned | 2026-11-25 |
 
 ## 6. [verify] items and results
 
