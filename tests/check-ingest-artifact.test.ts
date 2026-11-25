@@ -201,8 +201,12 @@ describe('checkArtifactDir', () => {
 
   it('rejects a symlink when the operating system permits creating it', () => {
     const directory = temporaryArtifactDirectory();
-    const target = join(directory, 'target.json');
+    const outside = temporaryArtifactDirectory();
+    const target = join(outside, 'items.json');
     writeFileSync(target, realItemsText, 'utf8');
+    // The target is a valid items file outside the artifact folder, so only the
+    // symlink itself can make the check fail.
+    expect(checkArtifactDir(outside)).toEqual({ ok: true, files: ['items.json'] });
     try {
       symlinkSync(target, join(directory, 'items.json'), 'file');
     } catch (error) {
