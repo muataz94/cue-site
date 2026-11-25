@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 5)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 6)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 5)
 | Phase | Task 9 authorized after Task 8 completion |
 | Current task | Task 9: CI and scheduled ingest |
 | Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 5: workflow and validator guard proofs complete |
-| Status | In progress; full verification and final review are next |
+| Step | Step 6: full verification complete |
+| Status | In progress; secrets check and final self-review are next |
 | PR | Not open yet; PR #8 merged as `eddf1ea` |
-| Last commit on branch | `22d7ba3 wip(task-09): ingest workflow` |
+| Last commit on branch | `723a30f wip(task-09): guard proofs` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -110,6 +110,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 5)
 - [x] Task 9 Step 3: real CI tests first failed on missing dispatch, concurrency, timeout, version output, blocking audit and stop-command wrappers; added exact PR/push/manual triggers, read-only permissions, PR-aware cancellation, 15-minute timeout, Node/npm version output, `npm ci`, blocking high audit and random-token output-command suspension around tests/build; focused 1 file/19 tests, full 31 files/620 tests and production build passed (`Complete!`, 3 pages); required job name `ci` and existing pins remain unchanged.
 - [x] Task 9 Step 4: official latest releases were `actions/upload-artifact` v7.0.2 and `actions/download-artifact` v8.0.2; live tags resolved to `cf430e030ddbb5b0abf93d22962f4752f3646cd9` and `9000827ccba6bdab643e8b6fd33ac0654aef8333`. Real ingest tests first failed because `ingest.yml` was absent; implemented hourly/manual serialized read-only ingest plus artifact handoff and write-only publish with fixed warnings/summaries, stale-PR guard, exact bot branch/commit/PR, auto-merge and explicit CI dispatch; focused 1 file/31 tests, full 31 files/632 tests and build passed (`Complete!`, 3 pages).
 - [x] Task 9 Step 5: added a real all-workflows policy assertion and proved the guards by isolated mutations: an extra workflow and an unpinned action were rejected; a direct event expression in `run`, `CUE_DATA_DIR`, a checkout without `persist-credentials: false`, `git add -A`, and a missing stop-command opener all failed the workflow suite; a widened `data/channels.json` artifact allowlist and local-time heartbeat month both failed their focused suites. Every mutation was reverted, and the clean focused run passed 3 files/54 tests.
+- [x] Task 9 Step 6: full suite passed 31 files/633 tests; the protected-file diff against `main` was empty; production build ended `Complete!` with the expected root warning and 3 pages; audit found 0 vulnerabilities; action scan showed only the four allowlisted actions with 40-hex pins and version comments; forbidden-pattern and non-ASCII scans produced no output.
 
 ## 3. Not done yet
 
@@ -131,7 +132,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 5)
 
 ## 4. Exact next command
 
-Run the full Task 9 verification: tests, protected-file diff checks, production build, high-severity audit, workflow/action/forbidden-pattern scans and ASCII scan.
+Run the commit-range secrets check, then review the complete diff and never-do list before the final feature commit.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -297,6 +298,7 @@ Run the full Task 9 verification: tests, protected-file diff checks, production 
 | Task 9 artifact action pins | official latest release API; live `git ls-remote --tags` | upload v7.0.2 -> `cf430e030ddbb5b0abf93d22962f4752f3646cd9`; download v8.0.2 -> `9000827ccba6bdab643e8b6fd33ac0654aef8333` | 2026-11-25 |
 | Task 9 Step 4 ingest workflow | focused/full tests; production build | 1 file/31 focused tests and 31 files/632 tests passed; build `Complete!` | 2026-11-25 |
 | Task 9 Step 5 guard proofs | isolated mutations; clean focused suites | extra workflow/unpinned action, direct event expression, forbidden override env, missing checkout credential split, broad staging, missing stop-command wrapper, foreign artifact path and local-time heartbeat were all caught; clean 3 files/54 tests passed | 2026-11-25 |
+| Task 9 Step 6 full verification | `npm test`; protected-file diff; build; audit; exact prompt scans | 31 files/633 tests passed; protected diff empty; build `Complete!`, 3 pages; 0 vulnerabilities; action pins valid; forbidden and non-ASCII scans empty | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
