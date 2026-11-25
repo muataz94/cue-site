@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 8)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 11)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 8)
 | Phase | Task 9 authorized after Task 8 completion |
 | Current task | Task 9: CI and scheduled ingest |
 | Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 8: secrets check and final self-review complete |
-| Status | Ready for final feature commit, push and PR creation |
-| PR | Not open yet; PR #8 merged as `eddf1ea` |
-| Last commit on branch | `a959ca3 wip(task-09): full verification` |
+| Step | Step 11: PR open and handoff ready |
+| Status | PR open, waiting for audit |
+| PR | #9: `ci: add test/build workflow and hourly ingest`; `ci` passed in 29 s |
+| Last commit on branch | `22ffc69 ci: add test/build workflow and hourly ingest` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -113,6 +113,8 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 8)
 - [x] Task 9 Step 6: full suite passed 31 files/633 tests; the protected-file diff against `main` was empty; production build ended `Complete!` with the expected root warning and 3 pages; audit found 0 vulnerabilities; action scan showed only the four allowlisted actions with 40-hex pins and version comments; forbidden-pattern and non-ASCII scans produced no output.
 - [x] Task 9 Step 7: commit-range secrets scan found no secret-like additions, token, key or environment file; the only email is the public GitHub Actions bot noreply identity required for automated commits.
 - [x] Task 9 Step 8: reviewed the complete diff and every never-do rule; no test was weakened, skipped or focused-only; no raw feed text is logged; no unsafe HTML/API or dynamic command construction was added; no dependency, lockfile, real archive, source or ingest implementation changed; only preserved user-owned patch/PR artifacts remain untracked. Replaced the stale ignored PR draft with the complete Task 9 evidence and owner post-merge checklist.
+- [x] Task 9 Steps 9-10: pushed `task-09-ci-ingest`, opened PR #9 with the exact title and completed body, and verified the PR-triggered hardened `ci` passed all steps in 29 seconds (run `45587811697`). No ingest run occurred before merge; GitHub cannot address the new workflow by filename until it exists on the default branch, so the first definitive platform validation of `ingest.yml` is the required post-merge manual run.
+- [x] Task 9 Step 11: set HANDOFF to PR-open/waiting-for-audit, closed the Task 9 UTC-hour and workflow-override requirements and their Task 4 audit rows, retained the lock-file and fsync lows, and recorded Tasks 10-12 follow-ups.
 
 ## 3. Not done yet
 
@@ -130,11 +132,12 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 8)
 - [ ] Task 7 browser checks of task prompt steps 7-8 and the Arabic wording choices in section 9 (owner; not recorded as done).
 - [x] Task 8 Steps 0-7 (patch `task-08.patch` and PR body `pr-08-body.md` delivered).
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
-- [ ] Task 9 Steps 1-12: implement and guard heartbeat/artifact/workflows, verify and open PR, complete audit/merge, owner settings and first manual ingest run.
+- [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
+- [ ] Task 9 audit/merge and Step 12: owner settings plus the first manual ingest run on `main`.
 
 ## 4. Exact next command
 
-Create the exact final commit `ci: add test/build workflow and hourly ingest`, then push `task-09-ci-ingest` and open the PR with `docs/pr-body.md`.
+After the owner says `AUDIT DONE`, run `gh pr view 9 --json state,mergedAt`; if merged, update `main`, read the audit log, guide the owner through the documented settings, and verify one manual `ingest` run.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -302,6 +305,7 @@ Create the exact final commit `ci: add test/build workflow and hourly ingest`, t
 | Task 9 Step 5 guard proofs | isolated mutations; clean focused suites | extra workflow/unpinned action, direct event expression, forbidden override env, missing checkout credential split, broad staging, missing stop-command wrapper, foreign artifact path and local-time heartbeat were all caught; clean 3 files/54 tests passed | 2026-11-25 |
 | Task 9 Step 6 full verification | `npm test`; protected-file diff; build; audit; exact prompt scans | 31 files/633 tests passed; protected diff empty; build `Complete!`, 3 pages; 0 vulnerabilities; action pins valid; forbidden and non-ASCII scans empty | 2026-11-25 |
 | Task 9 Steps 7-8 secrets/self-review | commit-range secret/email scans; full diff; section 4/6 review | no secret-like additions; only bot noreply email; no weakened/skipped test, dependency, protected-file change or unresolved implementation finding | 2026-11-25 |
+| Task 9 PR #9 | push; PR create; `gh pr checks 9`; run watch | exact title/body; hardened `ci` passed all steps in 29 s (run `45587811697`); no pre-merge ingest run | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
@@ -317,8 +321,8 @@ Create the exact final commit `ci: add test/build workflow and hourly ingest`, t
 - Mitigated in Task 4: recent `fast-xml-parser` risk by pinning exact reviewed version `5.12.1`; sha512 lock integrity, registry-only URLs, no install scripts, and audit guards remain active.
 - Task 4 audit low (open): a run killed before cleanup (Ctrl-C, power loss) leaves `data/items.json.lock`; every later run exits 1 with `ERROR ingest: ingest-locked` until the file is deleted. The lock is not in the plan, and exit 1 is wider than "malformed local files only". CI is not affected (fresh checkout, file is ignored). Fix if cheap later: treat a lock older than a few minutes as stale, or document the delete step.
 - Task 4 audit low (open): entity text inside a CDATA section is now decoded once (`&amp;` in CDATA becomes `&`), because parser entity processing was replaced with one manual pass. YouTube feeds do not use CDATA; output is still text only.
-- Task 9 requirement (owner-confirmed): add a workflow guard test that fails if any workflow sets either test-only override, `CUE_FEED_FILE` or `CUE_DATA_DIR`.
-- Task 9 requirement (owner-confirmed): schedule and guard the daily views-only commit so its ingest run lands during UTC hour 0; do not implement hourly views-only commits. Account for the Task 4 audit risk that a delayed/skipped run can miss the hour and that multiple runs inside hour 0 can both commit.
+- Closed in Task 9: every workflow is checked by the shared policy; `CUE_FEED_FILE` and `CUE_DATA_DIR` (plus `SITE_URL`) fail `forbidden-workflow-env`, with isolated mutation proof.
+- Closed in Task 9: the workflow runs hourly at minute 17, while the existing tested ingest policy permits views-only changes only during UTC hour 0. Serialized concurrency and the open-PR guard prevent competing publications; delayed/skipped schedules remain an accepted GitHub platform risk.
 - Task 4 audit low (open): no fsync before the atomic rename; after a power loss a stale `items.json.tmp` may remain (the next run replaces it).
 - Current channel-content limitation: both live feed variants expose the same 13 videos and description elements, but none of those descriptions currently contains the required `PROMPT:` marker. The resulting archive entries are intentionally hidden until the descriptions follow the agreed format.
 - Task 5 approved interface note: `t(lang, key)` narrows `key` from `string` to `TranslationKey`; missing or inherited keys still throw at runtime.
@@ -337,6 +341,9 @@ Create the exact final commit `ci: add test/build workflow and hourly ingest`, t
 - Later: Library chips could link to the category pages as their no-JavaScript fallback.
 - Done in Task 8 (kept for history): home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
 - Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
+- Task 10: Cloudflare must build pushes to `main`, including bot squash merges made with `GITHUB_TOKEN` [verify]; set deployment `SITE_URL`, reject `https://cue.example` in deployment, assess preview-build limits for about 30 monthly data PRs [verify], replace the root meta refresh with a real 301 if supported, and verify an end-to-end YouTube description update.
+- Task 11: include one full ingest cycle with a real `PROMPT:` description and verify the first visible bilingual prompt and category pages.
+- Task 12: add `security.yml`/job `security` deliberately to the workflow-file and action allowlists; owner-approve and live-pin gitleaks/CodeQL actions; preserve `# vX.Y.Z` comments through Dependabot; explicitly dispatch security for bot PRs if it is required; never grant the ingest job write permission.
 - Task 8 deviation (owner to confirm): AGENTS.md section 4 bans `set:html` everywhere; the prompt page uses it once for the JSON-LD block, as the Task 8 brief directs. AGENTS.md section 4 now names that single exception; `tests/no-unsafe-html.test.ts` and `tests/layout-source.test.ts` allow only that exact element, bound once to `videoJsonLd(item, ...)`, in that one file.
 - Task 8: `og:title` replaces `<` and `>` in feed titles with U+2039/U+203A (`metaText`), because Astro does not escape `<` in attributes; `<title>` and JSON-LD keep the exact title.
 - Task 8: to use a prompt's `i.ytimg.com` thumbnail as its share image, change `ogImagePath()` and `OG_IMAGE` in `src/lib/seo.ts` only (the prompt page already passes the item); CSP `img-src` already allows `i.ytimg.com`, but crawlers fetch it, not browsers.
@@ -439,8 +446,8 @@ Mutations: 42 tried. 8 survived at first: 6 real (CLI hour gate replaced with a 
 | 7 | low | `scripts/ingest.ts:307` | Mapping of unexpected errors to `local-error` untested. | CLI test with an unwritable tmp path. | `7dde9a4` | fixed |
 | 8 | low | `scripts/ingest.ts:206` | Stale lock after a killed run blocks later runs with exit 1. | Recorded. | - | open (section 7) |
 | 9 | low | `src/lib/parse-feed.ts:44` | CDATA text is now entity-decoded once. | Recorded. | - | open (section 7) |
-| 10 | low | `scripts/ingest.ts:220` | Daily views commit depends on a run inside UTC hour 0. | Recorded for Task 9. | - | open (section 7) |
-| 11 | low | `scripts/ingest.ts:240` | Test-only env overrides need a workflow guard; no fsync before rename. | Recorded for Task 9. | - | open (section 7) |
+| 10 | low | `scripts/ingest.ts:220` | Daily views commit depends on a run inside UTC hour 0. | Hourly minute-17 schedule, serialized workflow and existing UTC-hour policy tests; no hourly views-only commits. | `22d7ba3` | fixed in Task 9 |
+| 11 | low | `scripts/ingest.ts:240` | Test-only env overrides need a workflow guard. | Shared all-workflows policy rejects `CUE_FEED_FILE` and `CUE_DATA_DIR`; mutation proof recorded. The separate fsync low remains open in section 7. | `723a30f` | fixed in Task 9 |
 
 Earlier audit fixes confirmed intact: U+2028/U+2029 marker matching, code-point ID tie-break, published-timestamp validation, plain-digit views, DOCTYPE/ENTITY rejection before parsing. Lockfile: only change is the exact `fast-xml-parser` 5.12.1 pin; all `resolved` URLs on `registry.npmjs.org`; install-script packages unchanged (esbuild, fsevents). No new dependency or npm script.
 Security scan (owner-run, 2026-11-24, 18 files): 0 verified findings; 1 low fixed (prototype-name hashtag lookup such as `#constructor` returned an inherited value instead of `other`) in the two commits on top of `59711c5` (test, then fix).
