@@ -10,6 +10,7 @@ const allowedActions = new Set([
 const allowedExpressions = [
   /^github\.ref$/u,
   /^github\.event_name$/u,
+  /^github\.event_name == 'pull_request'$/u,
   /^github\.token$/u,
   /^github\.run_id$/u,
   /^needs\.ingest\.outputs\.changed$/u,

@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 2)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 3)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 2)
 | Phase | Task 9 authorized after Task 8 completion |
 | Current task | Task 9: CI and scheduled ingest |
 | Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 2: workflow policy helper complete |
-| Status | In progress; hardened CI workflow tests are next |
+| Step | Step 3: CI workflow hardened |
+| Status | In progress; live artifact-action pins and ingest workflow tests are next |
 | PR | Not open yet; PR #8 merged as `eddf1ea` |
-| Last commit on branch | `5924cc1 wip(task-09): heartbeat and artifact checks` |
+| Last commit on branch | `2a00ecd wip(task-09): workflow policy helper` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -107,6 +107,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 2)
 - [x] Task 9 Step 0: verified `main` at `eddf1ea`, PR #8 merged, Node v22.23.5, baseline 28 files/579 tests and production build green; confirmed live ruleset 27892987 is active on the default branch with PR-only squash merges, required `ci`, no force push/deletion and no bypass actors; created `task-09-ci-ingest` and recorded all seventeen approved defaults.
 - [x] Task 9 Step 1: heartbeat/artifact suites first failed on the two missing modules; implemented UTC/idempotent heartbeat writing and a Node-built-ins-only validator/CLI for changed paths, normalized item bytes, heartbeat bytes and artifact directories; generated LF-only `data/heartbeat.txt` (`2026-11`); focused 2 files/22 tests, full 30 files/601 tests and production build passed (`Complete!`, 3 pages); Windows symlink rejection executed and passed.
 - [x] Task 9 Step 2: workflow-policy suite first failed on missing `tests/helpers/workflow-policy`; implemented CRLF-normalized line/indent helpers and fixed-code checks for action pins/allowlist, triggers, permissions, expressions, output channels, forbidden env/secrets, concurrency/timeouts, unsafe commands, checkout credentials and stop-command wrapping; focused 1 file/12 tests, full 31 files/613 tests and production build passed (`Complete!`, 3 pages).
+- [x] Task 9 Step 3: real CI tests first failed on missing dispatch, concurrency, timeout, version output, blocking audit and stop-command wrappers; added exact PR/push/manual triggers, read-only permissions, PR-aware cancellation, 15-minute timeout, Node/npm version output, `npm ci`, blocking high audit and random-token output-command suspension around tests/build; focused 1 file/19 tests, full 31 files/620 tests and production build passed (`Complete!`, 3 pages); required job name `ci` and existing pins remain unchanged.
 
 ## 3. Not done yet
 
@@ -128,7 +129,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 2)
 
 ## 4. Exact next command
 
-Add real `ci.yml` policy assertions and run their expected failures: `npx vitest run tests/workflows.test.ts`.
+Resolve the latest upload/download artifact release tags and SHAs live, then add failing real ingest-workflow assertions.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -290,6 +291,7 @@ Add real `ci.yml` policy assertions and run their expected failures: `npx vitest
 | Task 9 baseline | `npm test`; `npm run build`; live ruleset API | 28 files/579 tests passed; build `Complete!`; ruleset 27892987 matched every stated constraint | 2026-11-25 |
 | Task 9 Step 1 focused/full verification | focused tests; heartbeat hex; `npm test`; `npm run build` | 2 files/22 tests and 30 files/601 tests passed; heartbeat `2026-11` plus one LF; build `Complete!`; symlink case executed | 2026-11-25 |
 | Task 9 Step 2 workflow policy | focused and full tests; production build | 1 file/12 focused tests and 31 files/613 tests passed; build `Complete!` | 2026-11-25 |
+| Task 9 Step 3 hardened CI | focused/full tests; production build | 1 file/19 focused tests and 31 files/620 tests passed; required `ci` name/pins retained; build `Complete!` | 2026-11-25 |
 
 ## 7. Known issues and deviations
 

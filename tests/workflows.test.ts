@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   checkWorkflow,
@@ -7,6 +8,8 @@ import {
 } from './helpers/workflow-policy';
 
 const checkoutSha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+const setupNodeSha = '949feb2413d6458794dcd2491c4babbbce0c15c1';
+const ciText = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 
 function cleanWorkflow(step = 'run: echo "safe"'): string {
   return `name: clean
@@ -53,6 +56,14 @@ describe('workflow text helpers', () => {
 describe('checkWorkflow policy unit cases', () => {
   it('accepts a clean minimal workflow', () => {
     expect(checkWorkflow('clean.yml', cleanWorkflow())).toEqual([]);
+  });
+
+  it('accepts the required PR-only cancellation expression', () => {
+    const text = cleanWorkflow().replace(
+      'cancel-in-progress: false',
+      "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    );
+    expect(checkWorkflow('clean.yml', text)).toEqual([]);
   });
 
   it('rejects unpinned, malformed, uncommented and unapproved actions', () => {
@@ -176,5 +187,54 @@ describe('checkWorkflow policy unit cases', () => {
         'stop-commands-missing',
       );
     }
+  });
+});
+
+describe('real ci workflow', () => {
+  it('passes the shared workflow policy', () => {
+    expect(checkWorkflow('ci.yml', ciText)).toEqual([]);
+  });
+
+  it('keeps the required workflow and job names with three exact triggers', () => {
+    expect(ciText).toMatch(/^name: ci$/mu);
+    expect(ciText).toContain(
+      'on:\n  pull_request:\n  push:\n    branches:\n      - main\n  workflow_dispatch:',
+    );
+    expect(jobBlocks(ciText).map((job) => job.id)).toEqual(['ci']);
+    expect(jobBlocks(ciText)[0].text).toMatch(/^    name: ci$/mu);
+  });
+
+  it('uses exact read-only workflow permissions and PR-aware concurrency', () => {
+    expect(ciText).toContain('permissions:\n  contents: read\n\n');
+    expect(ciText).toContain(
+      "concurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    );
+  });
+
+  it('pins checkout and setup-node with credential-free checkout', () => {
+    expect(ciText).toContain(`uses: actions/checkout@${checkoutSha} # v7.0.1`);
+    expect(ciText).toContain('persist-credentials: false');
+    expect(ciText).toContain(`uses: actions/setup-node@${setupNodeSha} # v7.1.0`);
+    expect(ciText).toContain('node-version: 22');
+    expect(ciText).toContain('cache: npm');
+  });
+
+  it('sets the 15-minute timeout and prints the Node and npm versions', () => {
+    const ciJob = jobBlocks(ciText)[0].text;
+    expect(ciJob).toMatch(/^    timeout-minutes: 15$/mu);
+    expect(ciJob).toContain('node -v');
+    expect(ciJob).toContain('npm -v');
+  });
+
+  it('runs install, blocking audit, tests and build in that order', () => {
+    const commands = ['npm ci', 'npm audit --audit-level=high', 'npm test', 'npm run build'];
+    let previous = -1;
+    for (const command of commands) {
+      const position = ciText.indexOf(command);
+      expect(position, command).toBeGreaterThan(previous);
+      previous = position;
+    }
+    expect((ciText.match(/\bnpm ci\b/gu) ?? []).length).toBe(1);
+    expect((ciText.match(/\bnpm install\b/gu) ?? []).length).toBe(0);
   });
 });
