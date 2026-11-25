@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   checkWorkflow,
@@ -9,7 +9,12 @@ import {
 
 const checkoutSha = '3d3c42e5aac5ba805825da76410c181273ba90b1';
 const setupNodeSha = '949feb2413d6458794dcd2491c4babbbce0c15c1';
+const uploadArtifactSha = 'cf430e030ddbb5b0abf93d22962f4752f3646cd9';
+const downloadArtifactSha = '9000827ccba6bdab643e8b6fd33ac0654aef8333';
+const workflowDirectory = new URL('../.github/workflows/', import.meta.url);
 const ciText = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const ingestUrl = new URL('../.github/workflows/ingest.yml', import.meta.url);
+const ingestText = existsSync(ingestUrl) ? readFileSync(ingestUrl, 'utf8') : '';
 
 function cleanWorkflow(step = 'run: echo "safe"'): string {
   return `name: clean
@@ -64,6 +69,22 @@ describe('checkWorkflow policy unit cases', () => {
       "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
     );
     expect(checkWorkflow('clean.yml', text)).toEqual([]);
+  });
+
+  it('accepts the exact ingest job conditions and output expression', () => {
+    const text = cleanWorkflow()
+      .replace('runs-on: ubuntu-latest', "if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest")
+      .replace(
+        'timeout-minutes: 15',
+        "timeout-minutes: 15\n    outputs:\n      changed: ${{ steps.changes.outputs.changed }}",
+      );
+    expect(checkWorkflow('clean.yml', text)).toEqual([]);
+
+    const publish = cleanWorkflow().replace(
+      'runs-on: ubuntu-latest',
+      "if: github.ref == 'refs/heads/main' && needs.ingest.outputs.changed == 'true'\n    runs-on: ubuntu-latest",
+    );
+    expect(checkWorkflow('clean.yml', publish)).toEqual([]);
   });
 
   it('rejects unpinned, malformed, uncommented and unapproved actions', () => {
@@ -236,5 +257,112 @@ describe('real ci workflow', () => {
     }
     expect((ciText.match(/\bnpm ci\b/gu) ?? []).length).toBe(1);
     expect((ciText.match(/\bnpm install\b/gu) ?? []).length).toBe(0);
+  });
+});
+
+describe('real ingest workflow', () => {
+  it('keeps the workflow directory to the two approved files', () => {
+    const names = readdirSync(workflowDirectory)
+      .filter((entry) => entry.endsWith('.yml'))
+      .sort();
+    expect(names).toEqual(['ci.yml', 'ingest.yml']);
+  });
+
+  it('exists and passes the shared workflow policy', () => {
+    expect(ingestText.length).toBeGreaterThan(0);
+    expect(checkWorkflow('ingest.yml', ingestText)).toEqual([]);
+  });
+
+  it('uses only hourly minute-17 schedule and input-free manual dispatch', () => {
+    expect(ingestText).toMatch(/^name: ingest$/mu);
+    expect((ingestText.match(/cron:\s*'17 \* \* \* \*'/gu) ?? []).length).toBe(1);
+    expect(ingestText).toContain("on:\n  schedule:\n    - cron: '17 * * * *'\n  workflow_dispatch:");
+    expect(ingestText).not.toMatch(/workflow_dispatch:\s*\n\s+inputs:/u);
+  });
+
+  it('sets empty workflow permissions and serialized non-cancelling concurrency', () => {
+    expect(ingestText).toContain('permissions: {}');
+    expect(ingestText).toContain(
+      'concurrency:\n  group: ingest\n  cancel-in-progress: false',
+    );
+  });
+
+  it('defines only ingest and publish jobs with the exact guards and timeouts', () => {
+    const jobs = jobBlocks(ingestText);
+    expect(jobs.map((job) => job.id)).toEqual(['ingest', 'publish']);
+    expect(jobs[0].text).toContain('name: ingest');
+    expect(jobs[0].text).toContain("if: github.ref == 'refs/heads/main'");
+    expect(jobs[0].text).toContain('timeout-minutes: 15');
+    expect(jobs[0].text).toContain('changed: ${{ steps.changes.outputs.changed }}');
+    expect(jobs[1].text).toContain('name: publish');
+    expect(jobs[1].text).toContain(
+      "if: github.ref == 'refs/heads/main' && needs.ingest.outputs.changed == 'true'",
+    );
+    expect(jobs[1].text).toContain('timeout-minutes: 10');
+  });
+
+  it('grants read-only ingest and only the three publish write permissions', () => {
+    const [ingest, publish] = jobBlocks(ingestText);
+    expect(ingest.text).toContain('permissions:\n      contents: read');
+    expect(ingest.text).not.toContain('contents: write');
+    expect(publish.text).toContain(
+      'permissions:\n      contents: write\n      pull-requests: write\n      actions: write',
+    );
+  });
+
+  it('keeps Node and npm entirely out of publish', () => {
+    const [ingest, publish] = jobBlocks(ingestText);
+    expect(ingest.text).toContain(`uses: actions/setup-node@${setupNodeSha} # v7.1.0`);
+    expect(ingest.text).toContain('node-version: 22');
+    expect(ingest.text).toContain('cache: npm');
+    expect(ingest.text).toContain('node -v');
+    expect(ingest.text).toContain('npm -v');
+    expect(ingest.text).toContain('npm ci');
+    expect(publish.text).not.toMatch(/setup-node|\bnpm\b|\bnpx\b/u);
+  });
+
+  it('pins the two artifact actions and keeps checkout credentials split by job', () => {
+    const [ingest, publish] = jobBlocks(ingestText);
+    expect(ingest.text).toContain(`uses: actions/checkout@${checkoutSha} # v7.0.1`);
+    expect(ingest.text).toContain('persist-credentials: false');
+    expect(ingest.text).toContain(
+      `uses: actions/upload-artifact@${uploadArtifactSha} # v7.0.2`,
+    );
+    expect(publish.text).toContain(`uses: actions/checkout@${checkoutSha} # v7.0.1`);
+    expect(publish.text).not.toContain('persist-credentials: false');
+    expect(publish.text).toContain(
+      `uses: actions/download-artifact@${downloadArtifactSha} # v8.0.2`,
+    );
+  });
+
+  it('uses the fixed bot identity, title and exact ingest branch push', () => {
+    expect(ingestText).toContain("user.name='github-actions[bot]'");
+    expect(ingestText).toContain(
+      "user.email='41898282+github-actions[bot]@users.noreply.github.com'",
+    );
+    expect(ingestText).toContain("commit -m 'data: update prompts'");
+    expect(ingestText).toContain("--title 'data: update prompts'");
+    expect((ingestText.match(/git push/gu) ?? []).length).toBe(1);
+    expect(ingestText).toContain('git push origin "ingest/${RUN_ID}"');
+    expect(ingestText).not.toMatch(/git push[^\n]*\bmain\b/u);
+  });
+
+  it('adds only allowlisted data paths and dispatches CI before auto-merge completes', () => {
+    const addLines = ingestText
+      .split(/\r?\n/gu)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('git add '));
+    expect(addLines).toEqual([
+      'git add -- data/items.json data/heartbeat.txt',
+    ]);
+    expect(ingestText).toContain('gh pr merge "ingest/${RUN_ID}" --auto --squash');
+    expect(ingestText).toContain('gh workflow run ci.yml --ref "ingest/${RUN_ID}"');
+  });
+
+  it('contains the open-PR age guard and validates changed paths twice', () => {
+    expect(ingestText).toContain('gh pr list --state open --json headRefName,createdAt');
+    expect(ingestText).toContain('3 * 60 * 60');
+    expect((ingestText.match(/check-ingest-artifact\.mjs --paths/gu) ?? []).length).toBe(2);
+    expect(ingestText).toContain('check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"');
   });
 });

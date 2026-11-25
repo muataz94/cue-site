@@ -11,6 +11,8 @@ const allowedExpressions = [
   /^github\.ref$/u,
   /^github\.event_name$/u,
   /^github\.event_name == 'pull_request'$/u,
+  /^github\.ref == 'refs\/heads\/main'$/u,
+  /^github\.ref == 'refs\/heads\/main' && needs\.ingest\.outputs\.changed == 'true'$/u,
   /^github\.token$/u,
   /^github\.run_id$/u,
   /^needs\.ingest\.outputs\.changed$/u,
