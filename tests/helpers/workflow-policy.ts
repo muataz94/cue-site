@@ -1,0 +1,220 @@
+export type JobBlock = { id: string; text: string };
+
+const allowedActions = new Set([
+  'actions/checkout',
+  'actions/setup-node',
+  'actions/upload-artifact',
+  'actions/download-artifact',
+]);
+
+const allowedExpressions = [
+  /^github\.ref$/u,
+  /^github\.event_name$/u,
+  /^github\.token$/u,
+  /^github\.run_id$/u,
+  /^needs\.ingest\.outputs\.changed$/u,
+  /^steps\.[A-Za-z0-9_-]+\.outputs\.changed$/u,
+  /^runner\.temp$/u,
+];
+
+function normalized(text: string): string {
+  return text.replace(/\r\n?/gu, '\n');
+}
+
+function indentation(line: string): number {
+  return line.match(/^ */u)?.[0].length ?? 0;
+}
+
+export function runBodies(text: string): string[] {
+  const lines = normalized(text).split('\n');
+  const bodies: string[] = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(/^( *)run:\s*(.*)$/u);
+    if (match === null) continue;
+    const baseIndent = match[1].length;
+    const value = match[2];
+    if (value !== '|' && value !== '>') {
+      bodies.push(value);
+      continue;
+    }
+
+    const block: string[] = [];
+    let cursor = index + 1;
+    while (cursor < lines.length) {
+      const line = lines[cursor];
+      if (line.trim().length > 0 && indentation(line) <= baseIndent) break;
+      block.push(line);
+      cursor += 1;
+    }
+    const nonEmpty = block.filter((line) => line.trim().length > 0);
+    const trimIndent =
+      nonEmpty.length === 0
+        ? baseIndent + 2
+        : Math.min(...nonEmpty.map((line) => indentation(line)));
+    bodies.push(block.map((line) => line.slice(trimIndent)).join('\n').trimEnd());
+    index = cursor - 1;
+  }
+  return bodies;
+}
+
+export function usesLines(text: string): string[] {
+  return normalized(text)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('uses:'));
+}
+
+export function jobBlocks(text: string): JobBlock[] {
+  const lines = normalized(text).split('\n');
+  const jobsIndex = lines.findIndex((line) => line === 'jobs:');
+  if (jobsIndex < 0) return [];
+
+  const jobs: JobBlock[] = [];
+  for (let index = jobsIndex + 1; index < lines.length; index += 1) {
+    if (lines[index].length > 0 && indentation(lines[index]) === 0) break;
+    const match = lines[index].match(/^  ([A-Za-z0-9_-]+):\s*$/u);
+    if (match === null) continue;
+    let end = index + 1;
+    while (end < lines.length) {
+      if (lines[end].length > 0 && indentation(lines[end]) === 0) break;
+      if (/^  [A-Za-z0-9_-]+:\s*$/u.test(lines[end])) break;
+      end += 1;
+    }
+    jobs.push({ id: match[1], text: lines.slice(index, end).join('\n') });
+    index = end - 1;
+  }
+  return jobs;
+}
+
+function stepBlocks(jobText: string): string[] {
+  const lines = jobText.split('\n');
+  const starts: number[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (/^      - /u.test(lines[index])) starts.push(index);
+  }
+  return starts.map((start, position) =>
+    lines.slice(start, starts[position + 1] ?? lines.length).join('\n'),
+  );
+}
+
+function hasWorkflowConcurrency(text: string): boolean {
+  return /^concurrency:(?:\s|$)/mu.test(text);
+}
+
+function workflowDispatchHasInputs(text: string): boolean {
+  const lines = text.split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(/^( *)workflow_dispatch:\s*$/u);
+    if (match === null) continue;
+    const baseIndent = match[1].length;
+    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
+      if (lines[cursor].trim().length === 0) continue;
+      if (indentation(lines[cursor]) <= baseIndent) break;
+      if (/^\s*inputs:\s*$/u.test(lines[cursor])) return true;
+    }
+  }
+  return false;
+}
+
+export function checkWorkflow(fileName: string, source: string): string[] {
+  const text = normalized(source);
+  const violations = new Set<string>();
+  const add = (code: string) => violations.add(code);
+
+  for (const line of usesLines(text)) {
+    const value = line.slice('uses:'.length).trim();
+    if (value.startsWith('docker://') || value.startsWith('./')) {
+      add('action-source');
+      continue;
+    }
+    const at = value.indexOf('@');
+    const action = at < 0 ? value : value.slice(0, at);
+    if (!allowedActions.has(action)) add('action-not-allowed');
+    if (!/^[^@\s]+@[0-9a-f]{40}(?:\s|$)/u.test(value)) {
+      add('action-pin');
+      continue;
+    }
+    if (!/\s+# v\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?\s*$/u.test(value)) {
+      add('action-version-comment');
+    }
+  }
+
+  if (/^\s{0,2}(?:pull_request_target|workflow_run|issue_comment|repository_dispatch):/mu.test(text)) {
+    add('forbidden-trigger');
+  }
+  if (workflowDispatchHasInputs(text)) add('dispatch-inputs');
+
+  if (!/^permissions:(?:\s|$)/mu.test(text)) add('permissions-missing');
+  if (/^permissions:\s*(?:write-all|read-all)\s*$/mu.test(text)) add('permissions-broad');
+
+  const bodies = runBodies(text);
+  if (bodies.some((body) => body.includes('${{'))) add('expression-in-run');
+
+  for (const match of text.matchAll(/\$\{\{\s*([^}]+?)\s*\}\}/gu)) {
+    const expression = match[1].trim();
+    if (expression.startsWith('secrets.')) add('secret-expression');
+    if (!allowedExpressions.some((pattern) => pattern.test(expression))) {
+      add('expression-not-allowed');
+    }
+  }
+
+  if (text.includes('GITHUB_ENV')) add('github-env');
+  if (text.includes('GITHUB_PATH')) add('github-path');
+  if (/\b(?:CUE_FEED_FILE|CUE_DATA_DIR|SITE_URL)\b/u.test(text)) add('forbidden-workflow-env');
+
+  const allowedOutputLines = new Set([
+    'echo "changed=true" >> "$GITHUB_OUTPUT"',
+    'echo "changed=false" >> "$GITHUB_OUTPUT"',
+  ]);
+  const allowedSummaryLines = new Set([
+    'echo "no changes" >> "$GITHUB_STEP_SUMMARY"',
+    'echo "data changed, PR opened" >> "$GITHUB_STEP_SUMMARY"',
+    'echo "feed unavailable" >> "$GITHUB_STEP_SUMMARY"',
+  ]);
+  for (const body of bodies) {
+    for (const line of body.split('\n').map((part) => part.trim())) {
+      if (line.includes('GITHUB_OUTPUT') && !allowedOutputLines.has(line)) add('github-output');
+      if (line.includes('GITHUB_STEP_SUMMARY') && !allowedSummaryLines.has(line)) {
+        add('github-summary');
+      }
+    }
+  }
+
+  if (!hasWorkflowConcurrency(text)) add('concurrency-missing');
+  for (const job of jobBlocks(text)) {
+    const match = job.text.match(/^    timeout-minutes:\s*(\d+)\s*$/mu);
+    if (match === null) add('timeout-missing');
+    else if (Number(match[1]) > 20) add('timeout-too-high');
+
+    for (const step of stepBlocks(job.text)) {
+      if (!step.includes('uses: actions/checkout@')) continue;
+      if (fileName === 'ingest.yml' && job.id === 'publish') continue;
+      if (!/^\s+persist-credentials:\s*false\s*$/mu.test(step)) {
+        add('checkout-credentials');
+      }
+    }
+  }
+
+  const forbiddenCommands = [
+    /\bnpm\s+install\b/u,
+    /\bcurl\b[^\n]*\|\s*(?:ba)?sh\b/u,
+    /\bwget\b/u,
+    /\bgit\s+push\b[^\n]*--force/u,
+    /\bgit\s+push\s+-f\b/u,
+    /\bgit\s+push\s+origin\s+(?:HEAD:)?main(?:\s|$)/u,
+    /\bgit\s+add\s+(?:-A|\.)\s*$/mu,
+    /\bgit\s+commit\s+-(?:a|am)\b/u,
+  ];
+  if (forbiddenCommands.some((pattern) => pattern.test(text))) add('forbidden-command');
+  if (/^\s*continue-on-error:\s*true\s*$/mu.test(text)) add('continue-on-error');
+  if (/^\s*shell:\s*pwsh\s*$/mu.test(text)) add('powershell-shell');
+
+  for (const body of bodies) {
+    if (/\bnpm\s+(?:test|run\s+(?:build|ingest))\b/u.test(body) && !body.includes('::stop-commands::')) {
+      add('stop-commands-missing');
+    }
+  }
+
+  return [...violations].sort();
+}
