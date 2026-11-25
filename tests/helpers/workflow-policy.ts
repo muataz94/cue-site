@@ -36,8 +36,8 @@ export function runBodies(text: string): string[] {
     const match = lines[index].match(/^( *)run:\s*(.*)$/u);
     if (match === null) continue;
     const baseIndent = match[1].length;
-    const value = match[2];
-    if (value !== '|' && value !== '>') {
+    const value = match[2].trim();
+    if (!/^[|>](?:[-+]?[1-9]?|[1-9][-+])$/u.test(value)) {
       bodies.push(value);
       continue;
     }
@@ -64,7 +64,7 @@ export function runBodies(text: string): string[] {
 export function usesLines(text: string): string[] {
   return normalized(text)
     .split('\n')
-    .map((line) => line.trim())
+    .map((line) => line.trim().replace(/^-\s+/u, ''))
     .filter((line) => line.startsWith('uses:'));
 }
 
@@ -99,6 +99,19 @@ function stepBlocks(jobText: string): string[] {
   return starts.map((start, position) =>
     lines.slice(start, starts[position + 1] ?? lines.length).join('\n'),
   );
+}
+
+// The token is random, set before the opener, the opener comes before the first
+// untrusted-output command, and the matching closer comes after the last one.
+function stopCommandsWrap(body: string): boolean {
+  const lines = body.split('\n').map((line) => line.trim());
+  const command = /\bnpm\s+(?:test|run\s+(?:build|ingest))\b/u;
+  const first = lines.findIndex((line) => command.test(line));
+  const last = lines.length - 1 - [...lines].reverse().findIndex((line) => command.test(line));
+  const tokenLine = lines.indexOf('token="$(openssl rand -hex 16)"');
+  const opener = lines.indexOf('echo "::stop-commands::$token"');
+  const closer = lines.lastIndexOf('echo "::$token::"');
+  return tokenLine >= 0 && tokenLine < opener && opener < first && closer > last;
 }
 
 function hasWorkflowConcurrency(text: string): boolean {
@@ -143,18 +156,18 @@ export function checkWorkflow(fileName: string, source: string): string[] {
     }
   }
 
-  if (/^\s{0,2}(?:pull_request_target|workflow_run|issue_comment|repository_dispatch):/mu.test(text)) {
+  if (/\b(?:pull_request_target|workflow_run|issue_comment|repository_dispatch)\b/u.test(text)) {
     add('forbidden-trigger');
   }
   if (workflowDispatchHasInputs(text)) add('dispatch-inputs');
 
   if (!/^permissions:(?:\s|$)/mu.test(text)) add('permissions-missing');
-  if (/^permissions:\s*(?:write-all|read-all)\s*$/mu.test(text)) add('permissions-broad');
+  if (/^\s*permissions:\s*(?:write-all|read-all)\s*$/mu.test(text)) add('permissions-broad');
 
   const bodies = runBodies(text);
   if (bodies.some((body) => body.includes('${{'))) add('expression-in-run');
 
-  for (const match of text.matchAll(/\$\{\{\s*([^}]+?)\s*\}\}/gu)) {
+  for (const match of text.matchAll(/\$\{\{([\s\S]*?)\}\}/gu)) {
     const expression = match[1].trim();
     if (expression.startsWith('secrets.')) add('secret-expression');
     if (!allowedExpressions.some((pattern) => pattern.test(expression))) {
@@ -212,9 +225,20 @@ export function checkWorkflow(fileName: string, source: string): string[] {
   if (forbiddenCommands.some((pattern) => pattern.test(text))) add('forbidden-command');
   if (/^\s*continue-on-error:\s*true\s*$/mu.test(text)) add('continue-on-error');
   if (/^\s*shell:\s*pwsh\s*$/mu.test(text)) add('powershell-shell');
+  for (const match of text.matchAll(/^\s*shell:\s*(.*?)\s*$/gmu)) {
+    if (match[1] !== 'bash') add('shell-not-bash');
+  }
+
+  const tokenPattern = /\$\{\{\s*github\.token\s*\}\}/gu;
+  const publishJob = fileName === 'ingest.yml'
+    ? jobBlocks(text).find((job) => job.id === 'publish')?.text ?? ''
+    : '';
+  if ((text.match(tokenPattern) ?? []).length !== (publishJob.match(tokenPattern) ?? []).length) {
+    add('token-outside-publish');
+  }
 
   for (const body of bodies) {
-    if (/\bnpm\s+(?:test|run\s+(?:build|ingest))\b/u.test(body) && !body.includes('::stop-commands::')) {
+    if (/\bnpm\s+(?:test|run\s+(?:build|ingest))\b/u.test(body) && !stopCommandsWrap(body)) {
       add('stop-commands-missing');
     }
   }

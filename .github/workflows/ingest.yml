@@ -140,16 +140,19 @@ jobs:
 
       - name: Validate and publish data PR
         run: |
-          gh pr list --state open --json headRefName,createdAt > "$RUNNER_TEMP/open-prs.json"
+          gh pr list --state open --limit 100 --json headRefName,createdAt,isCrossRepository > "$RUNNER_TEMP/open-prs.json"
           state="$(node --input-type=module - "$RUNNER_TEMP/open-prs.json" <<'NODE'
           import { readFileSync } from 'node:fs';
           const prs = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-          const open = prs.find((pr) => pr.headRefName.startsWith('ingest/'));
-          if (open === undefined) {
+          const ages = prs
+            .filter((pr) => pr.isCrossRepository === false && typeof pr.headRefName === 'string')
+            .filter((pr) => pr.headRefName.startsWith('ingest/'))
+            .map((pr) => (Date.now() - Date.parse(pr.createdAt)) / 1000);
+          if (ages.length === 0) {
             console.log('none');
           } else {
-            const ageSeconds = (Date.now() - Date.parse(open.createdAt)) / 1000;
-            console.log(ageSeconds >= 3 * 60 * 60 ? 'stale' : 'young');
+            const stale = ages.some((age) => !Number.isFinite(age) || age >= 3 * 60 * 60);
+            console.log(stale ? 'stale' : 'young');
           }
           NODE
           )"

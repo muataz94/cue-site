@@ -1,4 +1,7 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   checkWorkflow,
@@ -12,9 +15,10 @@ const setupNodeSha = '949feb2413d6458794dcd2491c4babbbce0c15c1';
 const uploadArtifactSha = 'cf430e030ddbb5b0abf93d22962f4752f3646cd9';
 const downloadArtifactSha = '9000827ccba6bdab643e8b6fd33ac0654aef8333';
 const workflowDirectory = new URL('../.github/workflows/', import.meta.url);
-const ciText = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const lf = (text: string): string => text.replace(/\r\n?/gu, '\n');
+const ciText = lf(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'));
 const ingestUrl = new URL('../.github/workflows/ingest.yml', import.meta.url);
-const ingestText = existsSync(ingestUrl) ? readFileSync(ingestUrl, 'utf8') : '';
+const ingestText = existsSync(ingestUrl) ? lf(readFileSync(ingestUrl, 'utf8')) : '';
 
 function cleanWorkflow(step = 'run: echo "safe"'): string {
   return `name: clean
@@ -211,6 +215,90 @@ describe('checkWorkflow policy unit cases', () => {
   });
 });
 
+describe('checkWorkflow audit cases', () => {
+  it('checks dash-form uses steps', () => {
+    const text = cleanWorkflow().replace(
+      '      - name: Check\n',
+      '      - uses: evil/action@main\n      - name: Check\n',
+    );
+    const codes = checkWorkflow('clean.yml', text);
+    expect(codes).toContain('action-not-allowed');
+    expect(codes).toContain('action-pin');
+  });
+
+  it('rejects job-level broad permissions', () => {
+    for (const value of ['write-all', 'read-all']) {
+      const text = cleanWorkflow().replace(
+        '    timeout-minutes: 15\n',
+        `    timeout-minutes: 15\n    permissions: ${value}\n`,
+      );
+      expect(checkWorkflow('clean.yml', text), value).toContain('permissions-broad');
+    }
+  });
+
+  it('reads block scalars with chomping and indentation indicators', () => {
+    for (const indicator of ['|-', '|+', '>-', '>+', '|2']) {
+      const text = cleanWorkflow(`run: ${indicator}\n          npm test`);
+      expect(runBodies(text), indicator).toEqual(['npm test']);
+      expect(checkWorkflow('clean.yml', text), indicator).toContain('stop-commands-missing');
+    }
+    const output = cleanWorkflow('run: |-\n          echo "x=$TITLE" >> "$GITHUB_OUTPUT"');
+    expect(checkWorkflow('clean.yml', output)).toContain('github-output');
+  });
+
+  it('checks expressions that contain braces', () => {
+    const text = cleanWorkflow().replace(
+      'steps:',
+      "env:\n      T: ${{ format('{0}', github.event.head_commit.message) }}\n    steps:",
+    );
+    expect(checkWorkflow('clean.yml', text)).toContain('expression-not-allowed');
+  });
+
+  it('requires stop-commands to open before and close after the command', () => {
+    const late = cleanWorkflow(
+      'run: |\n          token="$(openssl rand -hex 16)"\n          npm test\n          echo "::stop-commands::$token"\n          echo "::$token::"',
+    );
+    expect(checkWorkflow('clean.yml', late)).toContain('stop-commands-missing');
+    const unclosed = cleanWorkflow(
+      'run: |\n          token="$(openssl rand -hex 16)"\n          echo "::stop-commands::$token"\n          npm test',
+    );
+    expect(checkWorkflow('clean.yml', unclosed)).toContain('stop-commands-missing');
+    const fixedToken = cleanWorkflow(
+      'run: |\n          token="abc"\n          echo "::stop-commands::$token"\n          npm test\n          echo "::$token::"',
+    );
+    expect(checkWorkflow('clean.yml', fixedToken)).toContain('stop-commands-missing');
+    const good = cleanWorkflow(
+      'run: |\n          token="$(openssl rand -hex 16)"\n          echo "::stop-commands::$token"\n          npm test\n          echo "::$token::"',
+    );
+    expect(checkWorkflow('clean.yml', good)).toEqual([]);
+  });
+
+  it('rejects flow-form and single-line forbidden triggers', () => {
+    for (const on of ['on: [push, pull_request_target]', 'on: workflow_run']) {
+      const text = cleanWorkflow().replace('on:\n  workflow_dispatch:', on);
+      expect(checkWorkflow('clean.yml', text), on).toContain('forbidden-trigger');
+    }
+  });
+
+  it('allows github.token only in the ingest publish job', () => {
+    const text = cleanWorkflow().replace(
+      'steps:',
+      'env:\n      GITHUB_TOKEN: ${{ github.token }}\n    steps:',
+    );
+    expect(checkWorkflow('clean.yml', text)).toContain('token-outside-publish');
+    expect(checkWorkflow('ingest.yml', text)).toContain('token-outside-publish');
+  });
+
+  it('allows only the bash shell', () => {
+    for (const shell of ['python', 'sh', 'powershell', 'cmd']) {
+      expect(checkWorkflow('clean.yml', cleanWorkflow(`shell: ${shell}`)), shell).toContain(
+        'shell-not-bash',
+      );
+    }
+    expect(checkWorkflow('clean.yml', cleanWorkflow('shell: bash'))).toEqual([]);
+  });
+});
+
 describe('real ci workflow', () => {
   it('passes the shared workflow policy', () => {
     expect(checkWorkflow('ci.yml', ciText)).toEqual([]);
@@ -262,15 +350,14 @@ describe('real ci workflow', () => {
 
 describe('real ingest workflow', () => {
   it('keeps the workflow directory to the two approved files', () => {
-    const names = readdirSync(workflowDirectory)
-      .filter((entry) => entry.endsWith('.yml'))
-      .sort();
+    // Every entry counts: GitHub also runs .yaml files.
+    const names = readdirSync(workflowDirectory).sort();
     expect(names).toEqual(['ci.yml', 'ingest.yml']);
   });
 
   it('checks every workflow file through the shared policy', () => {
     const names = readdirSync(workflowDirectory)
-      .filter((entry) => entry.endsWith('.yml'))
+      .filter((entry) => /\.ya?ml$/u.test(entry))
       .sort();
     expect(names.length).toBeGreaterThan(0);
     for (const name of names) {
@@ -371,9 +458,97 @@ describe('real ingest workflow', () => {
   });
 
   it('contains the open-PR age guard and validates changed paths twice', () => {
-    expect(ingestText).toContain('gh pr list --state open --json headRefName,createdAt');
+    expect(ingestText).toContain(
+      'gh pr list --state open --limit 100 --json headRefName,createdAt,isCrossRepository',
+    );
     expect(ingestText).toContain('3 * 60 * 60');
     expect((ingestText.match(/check-ingest-artifact\.mjs --paths/gu) ?? []).length).toBe(2);
     expect(ingestText).toContain('check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"');
+  });
+});
+
+function permissionLines(jobText: string): string[] | null {
+  const lines = jobText.split('\n');
+  const starts = lines.flatMap((line, index) => (/^\s*permissions:/u.test(line) ? [index] : []));
+  if (starts.length === 0) return null;
+  expect(starts.length).toBe(1);
+  const first = lines[starts[0]].trim();
+  if (first !== 'permissions:') return [first];
+  const result: string[] = [];
+  for (let index = starts[0] + 1; index < lines.length && /^      \S/u.test(lines[index]); index += 1) {
+    result.push(lines[index].trim());
+  }
+  return result;
+}
+
+function guardScript(): string {
+  const body = runBodies(ingestText).find((text) => text.includes("<<'NODE'"));
+  expect(body).toBeDefined();
+  const lines = (body ?? '').split('\n');
+  const start = lines.findIndex((line) => line.includes("<<'NODE'"));
+  const end = lines.findIndex((line, index) => index > start && line === 'NODE');
+  expect(end).toBeGreaterThan(start);
+  return lines.slice(start + 1, end).join('\n');
+}
+
+function guardState(prs: unknown[]): string {
+  const directory = mkdtempSync(join(tmpdir(), 'cue guard '));
+  try {
+    const file = join(directory, 'open prs.json');
+    writeFileSync(file, JSON.stringify(prs), 'utf8');
+    const run = spawnSync(process.execPath, ['--input-type=module', '-', file], {
+      input: guardScript(),
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(0);
+    return run.stdout.trim();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+describe('ingest workflow audit checks', () => {
+  it('grants exact permissions per job and none at job level in ci', () => {
+    expect(permissionLines(jobBlocks(ciText)[0].text)).toBeNull();
+    const [ingest, publish] = jobBlocks(ingestText);
+    expect(permissionLines(ingest.text)).toEqual(['contents: read']);
+    expect(permissionLines(publish.text)).toEqual([
+      'contents: write',
+      'pull-requests: write',
+      'actions: write',
+    ]);
+    expect((ingestText.match(/^\s*permissions:/gmu) ?? []).length).toBe(3);
+    expect((ciText.match(/^\s*permissions:/gmu) ?? []).length).toBe(1);
+  });
+
+  it('keeps the ingest exit code and fails the job on exit 1', () => {
+    const body = runBodies(ingestText).find((text) => text.includes('npm run ingest')) ?? '';
+    expect(body).toContain('set -o pipefail\nnpm run ingest 2>&1 | tee "$RUNNER_TEMP/ingest.log"\nstatus="${PIPESTATUS[0]}"');
+    expect(body).toContain('if [ "$status" -ne 0 ]; then\n  exit "$status"\nfi');
+  });
+
+  it('maps guard states to a green warning or a red failure', () => {
+    expect(ingestText).toContain(
+      "          if [ \"$state\" = 'young' ]; then\n            echo \"::warning title=ingest::An ingest pull request is already open\"\n            echo \"no changes\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n          if [ \"$state\" = 'stale' ]; then\n            echo \"::error title=ingest::An ingest pull request has been open for at least three hours\"\n            exit 1\n          fi\n",
+    );
+  });
+
+  it('classifies open ingest pull requests by age and origin', () => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const own = (minutes: number) => ({
+      headRefName: 'ingest/1',
+      createdAt: ago(minutes),
+      isCrossRepository: false,
+    });
+    expect(guardState([])).toBe('none');
+    expect(guardState([own(60)])).toBe('young');
+    expect(guardState([own(175)])).toBe('young');
+    expect(guardState([own(185)])).toBe('stale');
+    expect(guardState([{ ...own(600), headRefName: 'task-10-cloudflare' }])).toBe('none');
+    expect(guardState([{ ...own(600), headRefName: 'ingestion' }])).toBe('none');
+    // A fork can name its branch ingest/...; it must not block or fail publishing.
+    expect(guardState([{ ...own(600), isCrossRepository: true }])).toBe('none');
+    expect(guardState([own(10), own(400)])).toBe('stale');
+    expect(guardState([{ ...own(10), createdAt: 'not a date' }])).toBe('stale');
   });
 });
