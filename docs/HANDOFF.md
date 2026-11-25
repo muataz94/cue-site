@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 0)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 1)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 0)
 | Phase | Task 9 authorized after Task 8 completion |
 | Current task | Task 9: CI and scheduled ingest |
 | Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 0: setup and owner decisions |
-| Status | In progress; heartbeat and artifact-check tests are next |
+| Step | Step 1: heartbeat and artifact checks complete |
+| Status | In progress; workflow policy helper tests are next |
 | PR | Not open yet; PR #8 merged as `eddf1ea` |
-| Last commit on main | `eddf1ea feat: seo metadata, hreflang, sitemap and video json-ld (#8)` |
+| Last commit on branch | `26c3f06 wip(task-09): setup and owner decisions` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -105,6 +105,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 0)
 - [x] Task 8 Windows fix 2: on the owner's PC (`E:/Cue Clips Website/cue-site`) `seo-head` failed 543/544 because its "foreign" Windows root was that exact path, so the default root (`PROJECT_ROOT`) normalised it and `toThrow()` failed (Linux passed only because the roots differ). The foreign root is now picked from `D:/other checkout/cue-site`/`F:/another checkout/cue-site` and asserted different from (and not nested in) `PROJECT_ROOT`, case-insensitively; new helpers `projectRootFrom(url, { windows })` and `containerScriptNormalizer(root)` simulate the owner's checkout on Linux (root derived from `file:///E:/Cue%20Clips%20Website/cue-site/...`, `E:`/`e:`/URL-encoded spaces, every page rendered under it passes; a foreign root still fails). Old test reproduced the owner failure with `PROJECT_ROOT` forced to `E:/Cue Clips Website/cue-site`; with `PROJECT_ROOT` forced to the owner, `D:/other checkout/cue-site` or `d:/Other Checkout/cue-site`, every container test passes except the one that reads real container output. Audit of Task 8 tests found no other checkout-path assumption. 28 files/579 tests pass on real and sample data; build passes.
 - [x] Task 8 completion: owner approved the dependency and JSON-LD decisions, applied the fixes and audit, CI passed, and PR #8 squash-merged as `eddf1ea`.
 - [x] Task 9 Step 0: verified `main` at `eddf1ea`, PR #8 merged, Node v22.23.5, baseline 28 files/579 tests and production build green; confirmed live ruleset 27892987 is active on the default branch with PR-only squash merges, required `ci`, no force push/deletion and no bypass actors; created `task-09-ci-ingest` and recorded all seventeen approved defaults.
+- [x] Task 9 Step 1: heartbeat/artifact suites first failed on the two missing modules; implemented UTC/idempotent heartbeat writing and a Node-built-ins-only validator/CLI for changed paths, normalized item bytes, heartbeat bytes and artifact directories; generated LF-only `data/heartbeat.txt` (`2026-11`); focused 2 files/22 tests, full 30 files/601 tests and production build passed (`Complete!`, 3 pages); Windows symlink rejection executed and passed.
 
 ## 3. Not done yet
 
@@ -126,7 +127,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 0)
 
 ## 4. Exact next command
 
-Write and run the failing heartbeat and ingest-artifact test suites: `npx vitest run tests/heartbeat.test.ts tests/check-ingest-artifact.test.ts`.
+Write and run workflow-policy unit tests against the missing helper: `npx vitest run tests/workflows.test.ts`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -285,6 +286,8 @@ Write and run the failing heartbeat and ingest-artifact test suites: `npx vitest
 | Task 8 real-data suite and build | `npm test`; `npm run build` | 28 files/518 tests; `Complete!`, 3 pages | 2026-11-25 |
 | Task 8 sample-data suite and build | sample fixture over `data/items.json` | 28 files/518 tests; 31 pages; JSON-LD 16/16 parse, 0 with `<`; 0 missing hreflang targets; sitemap 30 URLs; archive restored | 2026-11-25 |
 | Rich results / Lighthouse SEO | not checked (nothing deployed; needs a visible prompt) | open: Task 11 | 2026-11-25 |
+| Task 9 baseline | `npm test`; `npm run build`; live ruleset API | 28 files/579 tests passed; build `Complete!`; ruleset 27892987 matched every stated constraint | 2026-11-25 |
+| Task 9 Step 1 focused/full verification | focused tests; heartbeat hex; `npm test`; `npm run build` | 2 files/22 tests and 30 files/601 tests passed; heartbeat `2026-11` plus one LF; build `Complete!`; symlink case executed | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
