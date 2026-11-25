@@ -268,6 +268,17 @@ describe('real ingest workflow', () => {
     expect(names).toEqual(['ci.yml', 'ingest.yml']);
   });
 
+  it('checks every workflow file through the shared policy', () => {
+    const names = readdirSync(workflowDirectory)
+      .filter((entry) => entry.endsWith('.yml'))
+      .sort();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const text = readFileSync(new URL(name, workflowDirectory), 'utf8');
+      expect(checkWorkflow(name, text), name).toEqual([]);
+    }
+  });
+
   it('exists and passes the shared workflow policy', () => {
     expect(ingestText.length).toBeGreaterThan(0);
     expect(checkWorkflow('ingest.yml', ingestText)).toEqual([]);

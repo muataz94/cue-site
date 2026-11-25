@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 4)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 5)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 4)
 | Phase | Task 9 authorized after Task 8 completion |
 | Current task | Task 9: CI and scheduled ingest |
 | Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 4: ingest workflow complete |
-| Status | In progress; workflow and validator guard proofs are next |
+| Step | Step 5: workflow and validator guard proofs complete |
+| Status | In progress; full verification and final review are next |
 | PR | Not open yet; PR #8 merged as `eddf1ea` |
-| Last commit on branch | `aabb468 wip(task-09): harden ci workflow` |
+| Last commit on branch | `22d7ba3 wip(task-09): ingest workflow` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -109,6 +109,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 4)
 - [x] Task 9 Step 2: workflow-policy suite first failed on missing `tests/helpers/workflow-policy`; implemented CRLF-normalized line/indent helpers and fixed-code checks for action pins/allowlist, triggers, permissions, expressions, output channels, forbidden env/secrets, concurrency/timeouts, unsafe commands, checkout credentials and stop-command wrapping; focused 1 file/12 tests, full 31 files/613 tests and production build passed (`Complete!`, 3 pages).
 - [x] Task 9 Step 3: real CI tests first failed on missing dispatch, concurrency, timeout, version output, blocking audit and stop-command wrappers; added exact PR/push/manual triggers, read-only permissions, PR-aware cancellation, 15-minute timeout, Node/npm version output, `npm ci`, blocking high audit and random-token output-command suspension around tests/build; focused 1 file/19 tests, full 31 files/620 tests and production build passed (`Complete!`, 3 pages); required job name `ci` and existing pins remain unchanged.
 - [x] Task 9 Step 4: official latest releases were `actions/upload-artifact` v7.0.2 and `actions/download-artifact` v8.0.2; live tags resolved to `cf430e030ddbb5b0abf93d22962f4752f3646cd9` and `9000827ccba6bdab643e8b6fd33ac0654aef8333`. Real ingest tests first failed because `ingest.yml` was absent; implemented hourly/manual serialized read-only ingest plus artifact handoff and write-only publish with fixed warnings/summaries, stale-PR guard, exact bot branch/commit/PR, auto-merge and explicit CI dispatch; focused 1 file/31 tests, full 31 files/632 tests and build passed (`Complete!`, 3 pages).
+- [x] Task 9 Step 5: added a real all-workflows policy assertion and proved the guards by isolated mutations: an extra workflow and an unpinned action were rejected; a direct event expression in `run`, `CUE_DATA_DIR`, a checkout without `persist-credentials: false`, `git add -A`, and a missing stop-command opener all failed the workflow suite; a widened `data/channels.json` artifact allowlist and local-time heartbeat month both failed their focused suites. Every mutation was reverted, and the clean focused run passed 3 files/54 tests.
 
 ## 3. Not done yet
 
@@ -130,7 +131,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 Step 4)
 
 ## 4. Exact next command
 
-Run every prescribed guard mutation one at a time, capture its failure, and restore the clean implementation after each.
+Run the full Task 9 verification: tests, protected-file diff checks, production build, high-severity audit, workflow/action/forbidden-pattern scans and ASCII scan.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -295,6 +296,7 @@ Run every prescribed guard mutation one at a time, capture its failure, and rest
 | Task 9 Step 3 hardened CI | focused/full tests; production build | 1 file/19 focused tests and 31 files/620 tests passed; required `ci` name/pins retained; build `Complete!` | 2026-11-25 |
 | Task 9 artifact action pins | official latest release API; live `git ls-remote --tags` | upload v7.0.2 -> `cf430e030ddbb5b0abf93d22962f4752f3646cd9`; download v8.0.2 -> `9000827ccba6bdab643e8b6fd33ac0654aef8333` | 2026-11-25 |
 | Task 9 Step 4 ingest workflow | focused/full tests; production build | 1 file/31 focused tests and 31 files/632 tests passed; build `Complete!` | 2026-11-25 |
+| Task 9 Step 5 guard proofs | isolated mutations; clean focused suites | extra workflow/unpinned action, direct event expression, forbidden override env, missing checkout credential split, broad staging, missing stop-command wrapper, foreign artifact path and local-time heartbeat were all caught; clean 3 files/54 tests passed | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
