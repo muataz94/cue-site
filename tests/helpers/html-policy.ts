@@ -94,7 +94,12 @@ export function expectHtmlPolicy(source: string): void {
 
 // This checkout's root with forward slashes and no trailing slash, as Vite writes it
 // (`/home/u/cue-site` on Linux, `E:/Cue Clips Website/cue-site` on Windows).
-export const PROJECT_ROOT = fileURLToPath(new URL('../..', import.meta.url)).replaceAll('\\', '/').replace(/\/+$/u, '');
+// `windows` exists so tests can simulate a Windows checkout from Linux; normal use omits it.
+export function projectRootFrom(rootUrl: URL, options?: { windows?: boolean }): string {
+  return fileURLToPath(rootUrl, options).replaceAll('\\', '/').replace(/\/+$/u, '');
+}
+
+export const PROJECT_ROOT = projectRootFrom(new URL('../..', import.meta.url));
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -121,4 +126,10 @@ export function normalizeContainerScripts(html: string, root: string = PROJECT_R
   return html.replace(/<script\b[^>]*>/giu, (tag) =>
     tag.replace(src, (_m, open: string, path: string, index: string, close: string) => `${open}/_container${path}.script-${index}.js${close}`),
   );
+}
+
+// The same normaliser with `projectRoot` as its default root instead of PROJECT_ROOT, so
+// tests can simulate another checkout (for example the owner's Windows path) from any OS.
+export function containerScriptNormalizer(projectRoot: string): (html: string, root?: string) => string {
+  return (html, root = projectRoot) => normalizeContainerScripts(html, root);
 }

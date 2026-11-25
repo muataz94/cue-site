@@ -11,7 +11,7 @@ import { siteUrl } from '../src/lib/site-url.mjs';
 import { slugFor } from '../src/lib/slug';
 import type { Item } from '../src/lib/types';
 import fixture from './fixtures/items.sample.json';
-import { expectHtmlPolicy, normalizeContainerScripts, PROJECT_ROOT } from './helpers/html-policy';
+import { containerScriptNormalizer, expectHtmlPolicy, normalizeContainerScripts, PROJECT_ROOT, projectRootFrom } from './helpers/html-policy';
 
 const site = siteUrl(process.env.SITE_URL);
 const items = fixture as Item[];
@@ -96,9 +96,30 @@ for (const route of categoryRoutes(items)) {
 const builtPaths = new Set(cases.map(({ path }) => path));
 
 describe('container hoisted scripts', () => {
-  // The container writes hoisted scripts as absolute filesystem paths; reproduce the
-  // owner's Windows checkout (drive letter, spaces) from real container output.
-  const windowsRoot = 'E:/Cue Clips Website/cue-site';
+  // The container writes hoisted scripts as absolute filesystem paths under the checkout.
+  // These tests must give the same result in any checkout, including the owner's
+  // `E:/Cue Clips Website/cue-site`, so no expectation may depend on where this repo lives.
+  const ownerRoot = 'E:/Cue Clips Website/cue-site';
+  const sameOrNested = (a: string, b: string) => {
+    const [x, y] = [a.toLowerCase(), b.toLowerCase()];
+    return x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`);
+  };
+  // A Windows-style root that is never this checkout (or inside it, or around it), compared
+  // case-insensitively because Windows paths and drive letters are case-insensitive.
+  const foreignRoot = ['D:/other checkout/cue-site', 'F:/another checkout/cue-site'].find((root) => !sameOrNested(root, PROJECT_ROOT)) ?? '';
+  const scriptSrc = /(\ssrc=")[^"]*?(\/src\/[^"]*\.astro\?astro&type=script)/gu;
+  // Moves every hoisted script in real container output under `root`, as if rendered there.
+  const rehome = (html: string, root: string) => {
+    const moved = html.replace(scriptSrc, `$1${root}$2`);
+    expect(moved).toContain(`src="${root}/src/`);
+    return moved;
+  };
+
+  it('picks a foreign root that differs from this checkout', () => {
+    expect(foreignRoot).not.toBe('');
+    expect(sameOrNested(foreignRoot, PROJECT_ROOT)).toBe(false);
+    expect(foreignRoot.toLowerCase()).not.toBe(PROJECT_ROOT.toLowerCase());
+  });
 
   it('renders hoisted scripts under this checkout, which the policy alone rejects', async () => {
     const html = await cases[0].html();
@@ -107,14 +128,41 @@ describe('container hoisted scripts', () => {
     expect(() => expectHtmlPolicy(html)).toThrow();
   });
 
-  it('passes the policy on a Windows-style root only after normalising', async () => {
-    const html = (await cases[0].html()).replace(/(\ssrc=")[^"]*?(\/src\/[^"]*\.astro\?astro&type=script)/gu, `$1${windowsRoot}$2`);
-    expect(html).toContain(`src="${windowsRoot}/src/components/BackToTop.astro?`);
+  it('passes the policy on a foreign Windows-style root only after normalising with that root', async () => {
+    const html = rehome(await cases[0].html(), foreignRoot);
+    expect(html).toContain(`src="${foreignRoot}/src/components/BackToTop.astro?`);
     expect(() => expectHtmlPolicy(html)).toThrow();
     expect(() => expectHtmlPolicy(normalizeContainerScripts(html))).toThrow();
-    const normalised = normalizeContainerScripts(html, windowsRoot);
-    expect(normalised).not.toContain(windowsRoot);
+    const normalised = normalizeContainerScripts(html, foreignRoot);
+    expect(normalised).not.toContain(foreignRoot);
     expect(() => expectHtmlPolicy(normalised)).not.toThrow();
+  });
+
+  it('derives the owner\'s Windows checkout root the way PROJECT_ROOT is derived', () => {
+    const helperUrl = 'file:///E:/Cue%20Clips%20Website/cue-site/tests/helpers/html-policy.ts';
+    expect(projectRootFrom(new URL('../..', helperUrl), { windows: true })).toBe(ownerRoot);
+  });
+
+  // Simulates the owner's PC: PROJECT_ROOT is `E:/Cue Clips Website/cue-site`, so the
+  // default root must normalise scripts rendered there (any drive-letter case, raw or
+  // URL-encoded spaces) and must still not normalise scripts from a foreign root.
+  it.each([ownerRoot, 'e:/Cue Clips Website/cue-site', encodeURI(ownerRoot)])(
+    'passes with the default root when the checkout itself is %s',
+    async (rendered) => {
+      const normalizeOnOwnerPc = containerScriptNormalizer(projectRootFrom(new URL('file:///E:/Cue%20Clips%20Website/cue-site/'), { windows: true }));
+      const html = rehome(await cases[0].html(), rendered);
+      expect(() => expectHtmlPolicy(html)).toThrow();
+      const normalised = normalizeOnOwnerPc(html);
+      expect(normalised).not.toContain(rendered);
+      expect(() => expectHtmlPolicy(normalised)).not.toThrow();
+      expect(() => expectHtmlPolicy(normalizeOnOwnerPc(rehome(html, foreignRoot)))).toThrow();
+    },
+  );
+
+  it.each(cases.map((entry) => [entry.name, entry] as const))('%s passes the policy as if rendered on the owner\'s Windows checkout', async (_name, entry) => {
+    const normalizeOnOwnerPc = containerScriptNormalizer(ownerRoot);
+    const html = (await entry.html()).replace(scriptSrc, `$1${ownerRoot}$2`);
+    expectHtmlPolicy(normalizeOnOwnerPc(html));
   });
 
   it('still rejects an external or protocol-relative script added to a page', async () => {
