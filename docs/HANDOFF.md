@@ -11,8 +11,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Step 0: baseline, live facts and owner decisions recorded |
-| Status | In progress; TDD implementation starts with deploy configuration |
+| Step | Step 1: Wrangler config, production origin, Node selector and root redirect complete |
+| Status | In progress; security/cache headers are next |
 | PR | Not opened; bot data PR #13 was open at setup and is allowed |
 | Last commit on branch | `7e87aa3 fix: bridge dispatched ci to required check (#12)` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
@@ -124,6 +124,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 - [x] Task 10 Step 0: verified `main` at `7e87aa3`, Node v22.23.5, allowed bot PR #13 open, baseline 32 files/659 tests and production build green; archive has 14 items, all hidden.
 - [x] Task 10 Step 0 live checks: ruleset 27892987 still requires only `ci` from GitHub Actions integration 15368 with squash-only PR merges and no bypass; Wrangler latest is 4.168.0, published 2026-11-24 by Cloudflare; official Cloudflare docs reconfirm static assets, custom 404, automatic trailing slashes and `.node-version` overrides.
 - [x] Task 10 owner decisions: all defaults approved; public origin `https://cue.muatazthaaer.workers.dev`; no paid domain; end-to-end visible-prompt test deferred to Task 11; Arabic alt text, share image and JSON-LD exception remain open.
+- [x] Task 10 Step 1 TDD: deploy-config suite first failed on missing `wrangler.jsonc`, `.node-version`, `_redirects`, the real origin and `assertDeploySite`; after implementation 1 file/5 tests passed. Full suite passed 33 files/664 tests; build `Complete!`; public/dist redirect SHA-256 values match.
+- [x] Task 10 Step 1 implementation: exact static Worker config (`cue`, 2026-11-26 compatibility date, workers.dev/previews on, auto trailing slash, 404-page), Node 22 selector, root 301, real default origin and fail-closed Workers-build origin guard; no dependency or workflow change.
 
 ## 3. Not done yet
 
@@ -146,7 +148,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 
 ## 4. Exact next command
 
-Write `tests/deploy-config.test.ts` first, run it to observe the expected missing-file/export failures, then add the minimal Wrangler configuration, Node version file, root redirect and deploy-origin guard. Do not start Task 11.
+Extend `tests/helpers/static-rules.ts` with `parseHeadersFile`, write `tests/headers.test.ts`, run it to observe the expected missing `_headers` failure, then add only the exact approved security/cache headers. Do not start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 

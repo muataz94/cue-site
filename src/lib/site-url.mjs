@@ -1,9 +1,9 @@
 // @ts-check
-// The site's public origin. The real address is set by the SITE_URL build variable
-// (Task 10, Cloudflare); until then every absolute URL uses this placeholder, which
-// must never be deployed or indexed. Shared by astro.config.mjs and the tests.
+// The site's public origin. SITE_URL remains a test-only override; Workers Builds
+// must deploy this exact origin. Shared by astro.config.mjs and the tests.
 
-export const DEFAULT_SITE_URL = 'https://cue.example';
+export const DEFAULT_SITE_URL = 'https://cue.muatazthaaer.workers.dev';
+export const PLACEHOLDER_SITE_URL = 'https://cue.example';
 
 /**
  * Normalise SITE_URL to a bare https origin without a trailing slash.
@@ -20,4 +20,18 @@ export function siteUrl(value) {
     throw new Error('SITE_URL must be a bare https origin');
   }
   return url.origin;
+}
+
+/**
+ * Refuse to deploy a test or placeholder origin from Cloudflare Workers Builds.
+ * Local builds and tests may still use SITE_URL overrides.
+ * @param {string} site
+ * @param {{ WORKERS_CI?: string }} env
+ * @returns {string}
+ */
+export function assertDeploySite(site, env) {
+  if (env.WORKERS_CI === '1' && site !== DEFAULT_SITE_URL) {
+    throw new Error('SITE_URL not deployable');
+  }
+  return site;
 }

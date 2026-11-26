@@ -1,11 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { siteUrl } from './src/lib/site-url.mjs';
+import { assertDeploySite, siteUrl } from './src/lib/site-url.mjs';
 
-// The public origin comes from the SITE_URL build variable (set in Task 10); until then
-// the placeholder from src/lib/site-url.mjs is used. Never deploy the placeholder.
-const site = siteUrl(process.env.SITE_URL);
+// SITE_URL is a local/test override. Cloudflare Workers Builds may deploy only the
+// committed production origin.
+const site = assertDeploySite(siteUrl(process.env.SITE_URL), process.env);
 
 // https://astro.build/config
 export default defineConfig({
