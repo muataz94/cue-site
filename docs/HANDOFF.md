@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Claude (Task 9 audit, a different agent from the builder)
+Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 post-merge verification)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 9 authorized after Task 8 completion |
-| Current task | Task 9: CI and scheduled ingest |
-| Branch | `task-09-ci-ingest` (from `main` at `eddf1ea`) |
-| Step | Step 11: PR open and handoff ready |
-| Status | PR open, waiting for audit |
-| PR | #9: `ci: add test/build workflow and hourly ingest`; `ci` passed in 29 s |
-| Last commit on branch | `22ffc69 ci: add test/build workflow and hourly ingest` |
+| Phase | Task 9 complete after post-merge manual verification |
+| Current task | Task 9 post-merge verification record |
+| Branch | `task-09-postmerge-verification` (docs only, from merged `main` at `f519581`) |
+| Step | Step 12: settings and first manual ingest run verified |
+| Status | Complete; first scheduled run and first changed-data PR remain future platform checks |
+| PR | #9 squash-merged as `f519581`; audit fixes included |
+| Last commit on branch | `f519581 ci: add test/build workflow and hourly ingest (#9)` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -115,6 +115,8 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 9 audit, a different agent from
 - [x] Task 9 Step 8: reviewed the complete diff and every never-do rule; no test was weakened, skipped or focused-only; no raw feed text is logged; no unsafe HTML/API or dynamic command construction was added; no dependency, lockfile, real archive, source or ingest implementation changed; only preserved user-owned patch/PR artifacts remain untracked. Replaced the stale ignored PR draft with the complete Task 9 evidence and owner post-merge checklist.
 - [x] Task 9 Steps 9-10: pushed `task-09-ci-ingest`, opened PR #9 with the exact title and completed body, and verified the PR-triggered hardened `ci` passed all steps in 29 seconds (run `45587811697`). No ingest run occurred before merge; GitHub cannot address the new workflow by filename until it exists on the default branch, so the first definitive platform validation of `ingest.yml` is the required post-merge manual run.
 - [x] Task 9 Step 11: set HANDOFF to PR-open/waiting-for-audit, closed the Task 9 UTC-hour and workflow-override requirements and their Task 4 audit rows, retained the lock-file and fsync lows, and recorded Tasks 10-12 follow-ups.
+- [x] Task 9 audit/merge: Claude added 12 tests and fixes for fork-PR blocking, dash-form actions, `.yaml` workflows, exact permissions, YAML block variants, expression parsing, stop-command ordering/tokens, trigger forms, token placement, stale/exit guards, symlink testing, bash-only shells and CRLF workflow reads; 31 files/645 tests passed; PR #9 squash-merged as `f519581`.
+- [x] Task 9 Step 12: repository settings were already correct (read-only default workflow permission, Actions may approve PRs, auto-merge on, delete merged branches on). Manual run `45609164336` on `main` passed in 17 seconds: `ingest: no changes`, `heartbeat: no change`, no emitted feed warning, changed-data steps and `publish` skipped, and no ingest PR was created.
 
 ## 3. Not done yet
 
@@ -133,11 +135,11 @@ Last updated: 2026-11-25 (UTC+3) by Claude (Task 9 audit, a different agent from
 - [x] Task 8 Steps 0-7 (patch `task-08.patch` and PR body `pr-08-body.md` delivered).
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
 - [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
-- [ ] Task 9 audit/merge and Step 12: owner settings plus the first manual ingest run on `main`.
+- [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
 
 ## 4. Exact next command
 
-After the owner says `AUDIT DONE`, run `gh pr view 9 --json state,mergedAt`; if merged, update `main`, read the audit log, guide the owner through the documented settings, and verify one manual `ingest` run.
+Merge the docs-only post-merge verification PR; then keep the first scheduled run, first changed-data PR, December heartbeat, notification and Cloudflare checks open until their real events occur. Do not start Task 10 without a new owner prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -306,6 +308,12 @@ After the owner says `AUDIT DONE`, run `gh pr view 9 --json state,mergedAt`; if 
 | Task 9 Step 6 full verification | `npm test`; protected-file diff; build; audit; exact prompt scans | 31 files/633 tests passed; protected diff empty; build `Complete!`, 3 pages; 0 vulnerabilities; action pins valid; forbidden and non-ASCII scans empty | 2026-11-25 |
 | Task 9 Steps 7-8 secrets/self-review | commit-range secret/email scans; full diff; section 4/6 review | no secret-like additions; only bot noreply email; no weakened/skipped test, dependency, protected-file change or unresolved implementation finding | 2026-11-25 |
 | Task 9 PR #9 | push; PR create; `gh pr checks 9`; run watch | exact title/body; hardened `ci` passed all steps in 29 s (run `45587811697`); no pre-merge ingest run | 2026-11-25 |
+| Task 9 audit and merge | merged HANDOFF audit log; PR API; audit verification | 31 files/645 tests after audit fixes; PR #9 squash-merged as `f519581` | 2026-11-25 |
+| Task 9 repository settings | Actions workflow-permissions API; repository API | default workflow permission `read`; Actions PR approval enabled; auto-merge enabled; merged branches auto-delete | 2026-11-25 |
+| Task 9 first manual ingest | `gh workflow run ingest.yml --ref main`; watch/log/API | run `45609164336` passed in 17 s; `ingest: no changes`; heartbeat unchanged; no emitted feed warning; publish skipped; no data PR | 2026-11-25 |
+| Task 9 first scheduled ingest | monitored scheduled runs for 35 minutes across the 12:17 UTC slot; workflow API | no scheduled run observed; workflow `430269288` is active; accepted GitHub delay/skip risk, keep open for the next real schedule | 2026-11-25 |
+| Task 9 first changed-data PR | manual run produced no changes | open: verify `gh` in publish, dispatched `ci`, required-check satisfaction, auto-merge, ruleset approval, allowlisted merge and branch deletion on the first real data change | 2026-11-25 |
+| Task 9 future platform checks | schedule/history/email/Cloudflare observations | open: 00:17 UTC views update, 2026-12 heartbeat PR, failure email, 60-day activity behavior, Cloudflare bot-merge build and expected lack of post-merge `ci` push run | 2026-11-25 |
 
 ## 7. Known issues and deviations
 
