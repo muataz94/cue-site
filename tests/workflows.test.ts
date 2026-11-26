@@ -475,9 +475,8 @@ describe('real ingest workflow', () => {
     ]);
     expect(ingestText).toContain('gh pr merge "ingest/${RUN_ID}" --auto --squash');
     expect(ingestText).toContain('ci_url="$(gh workflow run ci.yml --ref "$branch")"');
-    expect(ingestText).toContain('gh run watch "$ci_run_id" --exit-status');
     expect(ingestText).toContain(
-      'gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url > "$RUNNER_TEMP/ci-run.json"',
+      'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id" "$RUNNER_TEMP/ci-run.json"',
     );
     expect(ingestText).toContain(
       'node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"',
@@ -490,10 +489,8 @@ describe('real ingest workflow', () => {
     const bridgeCommands = [
       'ci_url="$(gh workflow run ci.yml --ref "$branch")"',
       'echo "ERROR ingest: invalid-ci-run"',
-      'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id"',
-      'gh run watch "$ci_run_id" --exit-status',
-      'gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url',
-      'node scripts/ci/required-check.mjs',
+      'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id" "$RUNNER_TEMP/ci-run.json"',
+      'node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json"',
       'gh api --method POST "repos/${GITHUB_REPOSITORY}/check-runs"',
     ];
     let previous = -1;
@@ -645,23 +642,36 @@ describe('ingest workflow audit checks', () => {
     expect(guardState([{ ...own(30), author: { login: 'muataz94', is_bot: false } }])).toBe('young');
   });
 
-  it('polls for every dispatched ci run before watching it', () => {
-    const lines = ingestText.split('\n').map((line) => line.trim());
-    const waitLine = 'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id"';
-    const watchIndexes = lines.flatMap((line, index) => (/\bgh\s+run\s+watch\b/u.test(line) ? [index] : []));
-    expect(watchIndexes.length).toBeGreaterThan(0);
-    for (const index of watchIndexes) {
-      expect(lines[index - 1], `line before ${lines[index]}`).toBe(waitLine);
-    }
-    expect(lines.filter((line) => line === waitLine)).toHaveLength(watchIndexes.length);
-    // Every dispatch goes through the one bridge function, so the new-PR path and the
-    // stale-repair path both poll before watching.
+  it('polls every dispatched ci run to completion with the helper, never gh run watch/view', () => {
+    // gh run watch and gh run view do not retry the 404s GitHub can return for a
+    // just-dispatched run, so the helper is the only reader of the run.
+    expect(ingestText).not.toMatch(/\bgh\s+run\s+(?:watch|view)\b/u);
+    expect(ingestText).not.toMatch(/\bgh\s+run\b/u);
+    const waitLine =
+      'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id" "$RUNNER_TEMP/ci-run.json"';
+    expect((ingestText.match(/wait-for-run\.mjs/gu) ?? []).length).toBe(1);
     expect((ingestText.match(/\bgh\s+workflow\s+run\b/gu) ?? []).length).toBe(1);
     const body = runBodies(ingestText).find((text) => text.includes('run_required_ci()')) ?? '';
     const functionEnd = body.indexOf('\n}\n');
     expect(functionEnd).toBeGreaterThan(-1);
+    const fn = body.slice(0, functionEnd).split('\n').map((line) => line.trim());
+    // The helper sits right after the run-id/URL validation block and right before
+    // required-check, which reads the file it writes.
+    const waitIndex = fn.indexOf(waitLine);
+    expect(waitIndex).toBeGreaterThan(-1);
+    expect(fn.slice(waitIndex - 3, waitIndex)).toEqual([
+      'echo "ERROR ingest: invalid-ci-run"',
+      'return 1',
+      'fi',
+    ]);
+    expect(fn[waitIndex + 1]).toBe(
+      'node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"',
+    );
+    expect(fn.filter((line) => line.includes('ci-run.json'))).toEqual([fn[waitIndex], fn[waitIndex + 1]]);
     expect(body.slice(0, functionEnd)).toContain('gh workflow run ci.yml');
-    expect(body.slice(functionEnd)).not.toMatch(/\bgh\s+(?:workflow\s+run|run\s+watch)\b/u);
+    expect(body.slice(functionEnd)).not.toMatch(/\bgh\s+workflow\s+run\b|wait-for-run/u);
+    // Every dispatch goes through the one bridge function, so the new-PR path and the
+    // stale-repair path both use the helper.
     const calls = body
       .slice(functionEnd)
       .split('\n')
