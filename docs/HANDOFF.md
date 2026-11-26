@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 live deployment verification)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
 | Phase | Task 10 Cloudflare deploy configuration |
-| Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
-| Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Steps 9-11: branch pushed, PR open, required CI green, handoff ready |
-| Status | PR open, waiting for owner/Claude audit and squash-merge |
-| PR | #14 open with exact title; required `ci` passed in 19 s (run `45850934059`); no Cloudflare check yet, as expected |
-| Last commit on branch | `e001d6b chore: cloudflare deploy config` |
+| Current task | Record the live Cloudflare deployment for `https://cue.muatazthaaer.workers.dev` |
+| Branch | `task-10-live-verification` (docs-only, from merged `main` at `1548e45`) |
+| Step | Step 12: production deployment and live checks complete except first preview observation |
+| Status | Live on workers.dev; docs PR pending; preview URL/comment and `x-robots-tag: noindex` remain open for the next PR |
+| PR | #14 squash-merged as `1548e45`; audit fixes included; production build succeeded |
+| Last commit on branch | `1548e45 chore: cloudflare deploy config (#14)` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -144,6 +144,11 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 - [x] Task 10 Steps 7-8 secrets/self-review: 22 expected files in the branch diff; no sensitive filename, secret-shaped value, email, dependency, lockfile, workflow, script, data, root-page, existing hidden guard or unsafe-HTML guard change; no skipped/focused test or existing timeout relaxation; complete diff and never-do rules reviewed; ignored PR body finalized with owner answers, exact assets, evidence, failure limits and post-merge steps.
 - [x] Task 10 Steps 9-10: final commit `e001d6b`, branch pushed, and PR #14 opened with exact title/body. PR base/head/title and head SHA verified; required GitHub Actions `ci` run `45850934059` passed every step in 19 seconds; no Cloudflare check exists before the repository connection, as expected.
 - [x] Task 10 Step 11: HANDOFF set to PR-open/waiting-for-audit. No Task 11 work or Cloudflare dashboard setting started.
+- [x] Task 10 audit/merge: Claude added four guard/test fixes and the audit log; suite reached 35 files/674 tests; `ci` passed; PR #14 squash-merged as `1548e45` on 2026-11-26.
+- [x] Task 10 Step 12 connection: Cloudflare GitHub app is limited to `muataz94/cue-site`; Worker `cue`; production branch `main`; root `/`; build `npm run build`; deploy `npx --yes wrangler@4.168.0 deploy`; preview `npx --yes wrangler@4.168.0 preview`; previews on; Access off; no build variables; Cloudflare-created build token retained by Cloudflare.
+- [x] Task 10 Step 12 first production build: succeeded with Node v22.23.5, clean install, 0 vulnerabilities, and no compatibility-date error or fallback warning.
+- [x] Task 10 Step 12 live production checks: `/` is 301 to `/en/`; `/en` is 307 to `/en/`; locale pages are 200; an unknown path is 404 with the bilingual noindex body; `_headers` and `_redirects` are 404; approved headers are present; robots, sitemap, canonical and `og:url` use the real origin with no placeholder; ruleset still requires only `ci`; GitHub has no repository secrets.
+- [x] Task 10 Step 12 special 404 route behavior: `/404/` and `/404.html` redirect to `/404`, which returns 200 with the noindex page. This is harmless but is not the status behavior for genuinely unknown paths, which return 404.
 
 ## 3. Not done yet
 
@@ -163,12 +168,12 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
 - [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
 - [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
-- [ ] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
-- [ ] Task 10 Step 12: owner dashboard connection, branch control and every live `curl.exe`/browser check, recorded in section 6.
+- [x] Task 10 audit patch applied, `ci` green, PR #14 squash-merged as `1548e45`.
+- [ ] Task 10 Step 12 preview observation: on the next bot or Codex PR, verify the Cloudflare preview comment/URL and `x-robots-tag: noindex`, and confirm it stays informational while only `ci` is required.
 
 ## 4. Exact next command
 
-Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are applied and `ci` is green, squash-merge PR #14 and tell Codex `AUDIT DONE`. Do not connect Cloudflare or start Task 11 before the merge is verified.
+Open and merge the docs-only Task 10 live-verification PR. On the next bot or Codex PR, record the Cloudflare preview URL/comment and `x-robots-tag: noindex`; do not start Task 11 without a new owner prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -373,6 +378,14 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 | Task 10 Step 6 final real/sample verification | exact full suites/builds; audit; dist/protected/scans | real and sample each passed 35 files/673 tests; builds 4 and 32 HTML pages; 0 vulnerabilities; required dist assets present; protected diff/scans clean; real archive restored exactly | 2026-11-26 |
 | Task 10 Steps 7-8 secrets/self-review | complete branch diff; secret/email/unsafe/test scans; live ruleset/PR API | no secret/email/unsafe/dependency/protected change; no test weakening; ruleset unchanged with only `ci`; only bot PR #13 open; ready for exact final commit/title | 2026-11-26 |
 | Task 10 PR #14 | push; PR create; metadata/check API; run watch | exact title/base/head/head SHA; required `ci` run `45850934059` passed in 19 s; no pre-connection Cloudflare check | 2026-11-26 |
+| Task 10 audit and merge | merged audit log; PR API; merged `main` | audit fixes brought the suite to 35 files/674 tests; PR #14 squash-merged as `1548e45` | 2026-11-26 |
+| Task 10 Cloudflare project | owner/Claude dashboard verification | Worker `cue`; repo-only GitHub app; production `main`; exact build/deploy/preview commands; root `/`; previews on; Access off; no build variables; Cloudflare-owned token | 2026-11-26 |
+| Task 10 first production build | Cloudflare build log | success; Node v22.23.5; clean install; 0 vulnerabilities; no compatibility-date error or fallback warning | 2026-11-26 |
+| Task 10 redirect status codes | `curl.exe -sI https://cue.muatazthaaer.workers.dev/`; same for `/en` | `/` -> `HTTP/1.1 301 Moved Permanently`, `Location: /en/`; `/en` -> `HTTP/1.1 307 Temporary Redirect`, `Location: /en/` | 2026-11-26 |
+| Task 10 live routes and metadata | browser/live response checks | `/en/` and `/ar/` 200; unknown path 404 with noindex body; `_headers` and `_redirects` 404; required headers present; robots/sitemap/canonical/`og:url` use the real origin; no `cue.example` | 2026-11-26 |
+| Task 10 explicit 404 asset paths | browser/live response checks | `/404/` and `/404.html` redirect to `/404`; `/404` returns 200 with the noindex page. Recorded behavior; ordinary unknown paths still return 404 | 2026-11-26 |
+| Task 10 GitHub after connection | ruleset and repository settings | only `ci` remains required; repository secrets remain empty | 2026-11-26 |
+| Task 10 preview behavior | next bot or Codex PR | open: verify preview comment/URL, `x-robots-tag: noindex`, informational check, and production build after merge | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
@@ -405,20 +418,20 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 - Task 7 audit note: two copy-script mutations are equivalent and stay uncaught on purpose: removing one of the two `clearTimer()` calls (the other still clears, and a stale click returns early), and stripping `\r` from the copied text (the HTML parser already turns CR LF into LF in `pre.textContent`, and the parser stores prompts joined with `\n`).
 - Done in Task 8 (kept for history): prompt and category pages pass a basic `title`/`description` to `Base`; replace them there. Add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through the head slot (slot test in `prompt-render`); both languages always build the same slugs and categories, so every `hreflang` pair exists. `videoJsonLd(item, pageUrl)` goes on prompt pages only, through the head slot; its `description` is the prompt. The Task 7 "no canonical/og/ld+json" scan is Task 7 only (it already hits the Task 5 root redirect); Task 8 replaces it with positive tests. OG image: the HANDOFF rule says same-origin, but a prompt page's natural image is the `i.ytimg.com` thumbnail; ask the owner. With decision 32 no empty category page exists, so the sitemap needs no filter. BreadcrumbList JSON-LD only if the owner asks.
 - Task 9: CI's `npm test` builds the site and checks paths against real data, so the first visible prompt adds two prompt pages (and up to two category pages) without breaking CI. Running the suite against the sample fixture in CI would need a test-only data override, which the workflow guard must cover; owner decision. Watch build time against the 30 s/60 s test timeouts as items grow (sample build: 31 pages in under 1 s).
-- Task 10: a prompt that becomes hidden (video deleted, prompt removed) loses its URL. Add a bilingual `404.astro` and Cloudflare `not_found_handling` [verify]; check that Workers static assets match paths case-sensitively, since slugs keep the ID's case.
+- Closed in Task 10: a hidden/deleted prompt URL receives the bilingual noindex 404 page through Cloudflare `not_found_handling`; an ordinary unknown live path returned status 404. Asset-path case sensitivity remains open for a real prompt URL because all current items are hidden.
 - Task 11: Lighthouse on "one prompt page" needs at least one visible prompt; include the copy check on a phone (iOS Safari) and the paste comparison.
 - Task 12: `script-src 'self'` covers the external copy and facade modules; no inline code was added. `Permissions-Policy` must allow `clipboard-write=(self)` [verify browser support] and the iframe features from Task 6; CSP needs nothing new for the clipboard.
 - Later: Library chips could link to the category pages as their no-JavaScript fallback.
 - Done in Task 8 (kept for history): home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
 - Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
-- Task 10: Cloudflare must build pushes to `main`, including bot squash merges made with `GITHUB_TOKEN` [verify]; set deployment `SITE_URL`, reject `https://cue.example` in deployment, assess preview-build limits for about 30 monthly data PRs [verify], replace the root meta refresh with a real 301 if supported, and verify an end-to-end YouTube description update.
+- Partly closed in Task 10: the first `main` production build succeeded; no `SITE_URL` build variable is used; the committed real origin and Workers-build guard reject `cue.example`; live `/` is a real 301. Still open: observe a bot squash merge production build, preview behavior/limits, and the Task 11 visible-prompt end-to-end ingest.
 - Task 11: include one full ingest cycle with a real `PROMPT:` description and verify the first visible bilingual prompt and category pages.
 - Task 12: add `security.yml`/job `security` deliberately to the workflow-file and action allowlists; owner-approve and live-pin gitleaks/CodeQL actions; preserve `# vX.Y.Z` comments through Dependabot; explicitly dispatch security for bot PRs if it is required; never grant the ingest job write permission.
 - Task 8 deviation (owner to confirm): AGENTS.md section 4 bans `set:html` everywhere; the prompt page uses it once for the JSON-LD block, as the Task 8 brief directs. AGENTS.md section 4 now names that single exception; `tests/no-unsafe-html.test.ts` and `tests/layout-source.test.ts` allow only that exact element, bound once to `videoJsonLd(item, ...)`, in that one file.
 - Task 8: `og:title` replaces `<` and `>` in feed titles with U+2039/U+203A (`metaText`), because Astro does not escape `<` in attributes; `<title>` and JSON-LD keep the exact title.
 - Task 8: to use a prompt's `i.ytimg.com` thumbnail as its share image, change `ogImagePath()` and `OG_IMAGE` in `src/lib/seo.ts` only (the prompt page already passes the item); CSP `img-src` already allows `i.ytimg.com`, but crawlers fetch it, not browsers.
-- Task 9: CI builds with the placeholder unless `SITE_URL` is set; tests read the same variable, so CI may leave it unset. Add a guard that the deploy build (Task 10) never uses `https://cue.example`.
-- Task 10: set the Cloudflare build variable `SITE_URL` to the real https origin (no path) before the first deploy; the placeholder must never be served or indexed. Check that `/robots.txt`, `/sitemap-index.xml` and `/sitemap-0.xml` are served as static assets with the right content types and are not blocked by `_headers` or `not_found_handling`.
+- Closed in Task 10: CI and Cloudflare build the committed real origin without a `SITE_URL` variable; a Workers build fails closed for the placeholder or any other origin, and live metadata contains no `cue.example`.
+- Closed in Task 10: `/robots.txt` and the sitemap are live at the real origin and are not blocked by `_headers` or `not_found_handling`; canonical and `og:url` also use the real origin. Exact live content-type recording was not requested by the owner and remains optional.
 - Task 11: run Lighthouse SEO and the Rich Results Test on one prompt page (needs a visible prompt); check the share preview (OG image, title) in one messenger.
 - Task 12: CSP needs no change for the JSON-LD block (`application/ld+json` is a data block, not executed, so `script-src 'self'` stays); keep `_headers` from blocking `/robots.txt` and `/sitemap-*.xml`.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
@@ -428,7 +441,7 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 - Task 5 audit low (open): the language link carries `lang` of the other language but its `aria-label` is in the page language, so a screen reader may read "Switch to Arabic" with an Arabic voice (and the Arabic label with an English voice). The markup is what the Task 5 prompt prescribed. Fix later: put `lang={other}` on an inner `<span>` around the visible name, or drop the `aria-label` so the accessible name is the language name in its own language.
 - Task 5 audit low (open): the footer `nav` labelled `lang.label` ("Language") also holds the "Back to top" link. Give the to-top link its own place outside that `nav`, or label the `nav` differently.
 - Closed in Task 6: Arabic `header.follow` now says “Follow on YouTube.” Remaining wording note: Arabic `home.description` ends with “in Arabic,” which can read as if prompts were Arabic even though prompts are always English; owner/Claude may revise it in audit.
-- Task 5 audit low (open): `src/pages/index.astro` must exist for Astro i18n, but its body is ignored (Astro's i18n redirect wins, with the route-priority warning). The emitted root is a meta refresh after 2 s with English text and no `lang`. Task 10: real 301 from `/` to `/en/`.
+- Closed in Task 10: `src/pages/index.astro` remains for Astro i18n/local preview fallback, while live Cloudflare `_redirects` returns a real 301 from `/` to `/en/`; `/en` returns the expected 307 to `/en/`.
 - Closed in Task 6: the shared HTML policy covers iframe/source/video/audio/track/object/embed/frame/frameset/portal/applet and exact thumbnail, watch-link and no-cookie embed allowlists; scratch external media correctly fails it.
 - Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
 - Closed in Task 6: `back-to-top.ts` registers exactly one passive scroll listener and one passive resize listener, with one animation-frame update.
@@ -696,8 +709,8 @@ Mutations: 13 tried (unsafe-inline, 302, no `not_found_handling`, config without
 | 4 | low | `src/components/Header.astro:8`, `Footer.astro:9`, `LangLink.astro:9` | Files outside the prompt's Modify list (new `includeHreflang` prop, default on, off only on the 404 page) and not named in the PR body (HANDOFF section 2 mentions it). Behaviour on other pages unchanged and pinned by `layout-dist` hreflang tests. | Recorded here. | - | accepted |
 | 5 | low | `astro.config.mjs:16` | `!page.includes('/404')` (as the prompt specified) would also drop a prompt page whose slug starts with `404` (title beginning "404"). `@astrojs/sitemap` already omits the 404 page by itself (checked: removing the clause still gives 0 `/404` entries). | Owner choice for a later PR: match `${site}/404/` exactly or drop the clause. | - | open |
 | 6 | low | `docs/HANDOFF.md:148` | Section 3 had no open Task 10 items (merge, Step 12 dashboard and live checks). PR body "Tasks 11-12" omits Lighthouse, Search Console and the channel URL items (HANDOFF section 7 has them). | Two open rows added to section 3. | this commit | fixed |
-| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | open ([verify]) |
-| 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Owner [verify] with `curl.exe -sI "$s/404/"` during Step 12. | - | open ([verify]) |
+| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | First production build succeeded with no compatibility-date error or fallback warning. | live verify | verified 2026-11-26 |
+| 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Verified: both redirect to `/404`, which returns 200 with the noindex page; ordinary unknown paths return 404. | live verify | verified 2026-11-26 |
 
 Not verifiable offline (Step 12): live headers on 200, 404 and redirect responses; `/` 301 and `/en` 307; `_headers`/`_redirects` returning 404; Node version and clean install in the Cloudflare log; preview `X-Robots-Tag`; facade playback, copy button and fonts under the live CSP and Permissions-Policy (Chrome console clean).
 Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
