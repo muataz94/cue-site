@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 post-merge verification)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 9 complete after post-merge manual verification |
-| Current task | Task 9 post-merge verification record |
-| Branch | `task-09-postmerge-verification` (docs only, from merged `main` at `f519581`) |
-| Step | Step 12: settings and first manual ingest run verified |
-| Status | Complete; first scheduled run and first changed-data PR remain future platform checks |
-| PR | #9 squash-merged as `f519581`; audit fixes included |
-| Last commit on branch | `f519581 ci: add test/build workflow and hourly ingest (#9)` |
+| Phase | Task 9 live automation fix after first changed-data PR |
+| Current task | Bridge dispatched CI to the required PR check and recover stale bot PRs |
+| Branch | `task-09-fix-ci-status` (from `main` at `6de2ff4`) |
+| Step | Fix PR #12 open; required `ci` passed; audit/merge next |
+| Status | Waiting for owner audit and squash-merge; live recovery of PR #11 remains |
+| PR | #12 open and green; data PR #11 remains blocked until this fix merges |
+| Last commit on branch | `b8a768f fix: bridge dispatched ci to required check` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -117,6 +117,9 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 post-merge verification)
 - [x] Task 9 Step 11: set HANDOFF to PR-open/waiting-for-audit, closed the Task 9 UTC-hour and workflow-override requirements and their Task 4 audit rows, retained the lock-file and fsync lows, and recorded Tasks 10-12 follow-ups.
 - [x] Task 9 audit/merge: Claude added 12 tests and fixes for fork-PR blocking, dash-form actions, `.yaml` workflows, exact permissions, YAML block variants, expression parsing, stop-command ordering/tokens, trigger forms, token placement, stale/exit guards, symlink testing, bash-only shells and CRLF workflow reads; 31 files/645 tests passed; PR #9 squash-merged as `f519581`.
 - [x] Task 9 Step 12: repository settings were already correct (read-only default workflow permission, Actions may approve PRs, auto-merge on, delete merged branches on). Manual run `45609164336` on `main` passed in 17 seconds: `ingest: no changes`, `heartbeat: no change`, no emitted feed warning, changed-data steps and `publish` skipped, and no ingest PR was created.
+- [x] Task 9 live failure diagnosis: scheduled run `45706368108` created PR #11 and dispatched CI run `45706480058`; CI passed on PR #11's exact head SHA, but PR status rollup stayed empty and auto-merge remained blocked. GitHub's official required-check troubleshooting documentation confirms `workflow_dispatch` job checks do not appear on a PR or satisfy ruleset checks. Later scheduled run `45753344625` correctly failed the stale-PR alarm.
+- [x] Task 9 required-check fix: added a fail-closed run validator/payload builder, `checks: write` only in publish, a bridge that dispatches/waits/validates exact CI then creates the `ci` check through the GitHub Actions app, and stale-PR repair using the same path. Publish timeout is 20 minutes; raw commit statuses are forbidden. Focused 2 files/50 tests and full 32 files/651 tests passed; build complete; audit 0; protected diff and scans clean. Codex Security diff scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` completed with zero findings across the six fix files; no live token mutation was performed.
+- [x] Task 9 required-check fix PR: pushed `task-09-fix-ci-status`, opened PR #12, and its PR-attached required `ci` check passed on exact head SHA `b8a768f2a3214d769707dc59f87b39852c1aadb6` in 20 seconds.
 
 ## 3. Not done yet
 
@@ -139,7 +142,7 @@ Last updated: 2026-11-25 (UTC+3) by Codex (Task 9 post-merge verification)
 
 ## 4. Exact next command
 
-Merge the docs-only post-merge verification PR; then keep the first scheduled run, first changed-data PR, December heartbeat, notification and Cloudflare checks open until their real events occur. Do not start Task 10 without a new owner prompt.
+Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge PR #12. PR #11 is already merged (2026-11-26 07:38 UTC, after the owner re-ran its held `pull_request` `ci` run), so there is no stale PR to repair. On the next changed-data PR, verify the bridge: the PR gets a `ci` check with external id `workflow-run:<id>` from `github-actions`, the ruleset accepts it, auto-merge completes without a manual approval, the merge touches only `data/items.json` and/or `data/heartbeat.txt`, and the branch is deleted. If the PR is still open after 3 hours, the next run must fail with the stale-PR alarm (the bridge check was not accepted). Do not start Task 10 without a new owner prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -314,6 +317,9 @@ Merge the docs-only post-merge verification PR; then keep the first scheduled ru
 | Task 9 first scheduled ingest | monitored scheduled runs for 35 minutes across the 12:17 UTC slot; workflow API | no scheduled run observed; workflow `430269288` is active; accepted GitHub delay/skip risk, keep open for the next real schedule | 2026-11-25 |
 | Task 9 first changed-data PR | manual run produced no changes | open: verify `gh` in publish, dispatched `ci`, required-check satisfaction, auto-merge, ruleset approval, allowlisted merge and branch deletion on the first real data change | 2026-11-25 |
 | Task 9 future platform checks | schedule/history/email/Cloudflare observations | open: 00:17 UTC views update, 2026-12 heartbeat PR, failure email, 60-day activity behavior, Cloudflare bot-merge build and expected lack of post-merge `ci` push run | 2026-11-25 |
+| Task 9 scheduled runs observed | Actions API and run logs | run `45706368108` published PR #11; run `45753344625` later failed the designed stale-PR alarm | 2026-11-26 |
+| Task 9 required-check root cause | PR #11 rollup; dispatched run `45706480058`; official GitHub required-check troubleshooting | dispatched CI passed exact head SHA but `workflow_dispatch` is ineligible for PR ruleset evaluation; PR #11 remained blocked | 2026-11-26 |
+| Task 9 required-check fix | focused/full tests; build; audit; protected diff; workflow/ASCII scans; Codex Security diff scan | 2 files/50 and 32 files/651 passed; build `Complete!`; 0 vulnerabilities; protected diff and scans empty; security scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` sealed with zero findings | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
@@ -383,6 +389,7 @@ Merge the docs-only post-merge verification PR; then keep the first scheduled ru
 - Task 9 audit low (open): re-running a failed `publish` job reuses `ingest/<run id>`, so `git push` is rejected if the branch already exists; if `gh pr create` fails after the push, an `ingest/<run id>` branch without a PR remains. Owner: delete that branch on github.com, then start a new run (do not re-run the old one).
 - Task 9 audit low (open): when a younger ingest PR is open, the summary says `no changes` although this run's data is dropped (the next run recomputes it).
 - Task 9 audit low (open): `check-ingest-artifact.mjs` reads a file fully before the 5 MiB check; an oversized artifact fails closed but can use a lot of memory.
+- Task 9 live finding (fix in `task-09-fix-ci-status`): GitHub does not evaluate checks from `workflow_dispatch` for pull-request required checks, even on the exact head SHA. The fix waits for and validates that run, then uses the GitHub Actions app's `checks: write` permission to create the required `ci` check on the same SHA. It also repairs validated stale `ingest/<run id>` PRs, including PR #11, without accepting fork or malformed branches.
 
 ## 8. Environment notes
 
@@ -594,3 +601,25 @@ Mutations: 22 tried after the fixes (dash-form `uses`, extra `.yaml` workflow, j
 Owner [verify] after merge (cannot be tested before `ingest.yml` is on `main`): (1) settings: "Allow GitHub Actions to create and approve pull requests" on, workflow permissions still read-only, "Allow auto-merge" and "Automatically delete head branches" on; (2) Actions > ingest > Run workflow on `main` is green, summary `no changes`, no `WARN ingest: feed unavailable` (YouTube reachable from the runner); (3) `gh` present on `ubuntu-latest` (the publish step runs); (4) on the first data PR: `ci` is started by `workflow_dispatch`, appears as the `ci` check on the PR's head commit and satisfies the required check; auto-merge squashes it; `require_extra_approval_for_unattributed_changes` does not block it; the merge commit on `main` touches only `data/items.json` and/or `data/heartbeat.txt` and the head branch is deleted; (5) first scheduled run appears at minute 17 UTC, and the 00:17 UTC run commits view changes; (6) on 2026-12-01 the first run opens a heartbeat PR (`2026-12`); (7) failure emails reach the owner (GitHub emails the user who last changed the `cron` line; after a squash merge that should be the owner); (8) bot merges count as repository activity for the 60-day schedule rule; (9) Cloudflare builds on bot merges (Task 10); (10) `ci` on `main` does not run after bot merges (pushes made with `GITHUB_TOKEN` start no workflow); this is expected, the PR's dispatched `ci` covers it.
 Security scan: the PR touches `scripts/` and `.github/`; the owner should run `/claude-security:claude-security` ("scan changes") before merging.
 Result: ready to merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
+
+### Task 9 fix: fix: bridge dispatched ci to required check (PR #12)
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-26 at `6a2ee1e`, fresh clone. PR #12: base `main`, branch `task-09-fix-ci-status`, mergeable `clean`; `ci` check-run on the head SHA: success, app `github-actions` (15368). Ruleset 27892987 read live: required check `ci` from integration 15368, 0 approvals, `strict_required_status_checks_policy: false`.
+Commands: `npm ci` ok, `npm test` 32 files/651 tests (659 after the audit patch), `npm run build` `Complete!`, `dist/index.html` present, `npm audit --audit-level=high` 0 vulnerabilities, `git status --porcelain` clean.
+D1, D2, D11 to D14, D16 pass; no `uses:` change; no `${{ }}` in `run:`; `checks: write` only in `publish`; no `statuses` API; `package*.json`, `data/`, `src/` unchanged. New tests fail on `main` with `Cannot find module` (correct reason).
+Bridge (new-PR path) verified: run id comes only from the run URL that `gh workflow run` prints and must match `https://github.com/<repo>/actions/runs/<digits>`; the payload is built only after `gh run watch --exit-status` and a re-read that requires name `ci`, event `workflow_dispatch`, status `completed`, conclusion `success`, the same URL and `headSha` equal to the commit the job created; the check is created on that SHA. A push between dispatch and run start changes `headSha` and fails closed. Fork PRs are excluded by `isCrossRepository`.
+Live check: PR #11 was merged at 2026-11-26 07:38 UTC by auto-merge after the owner re-ran its held `pull_request` `ci` run (attempt 2), so the repair path was not needed for it.
+Mutations: 19 tried (author/base/fork filters, stale path allowlist and alarm, bridge check app/SHA/result/external id, run name/event/SHA/status/conclusion/URL/server/prefix guards, `gh run watch` removed): 19 caught after the patch; 2 (server URL and URL-prefix guards) survived before it.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `.github/workflows/ingest.yml:161-204` | Stale repair trusted any same-repo open PR on `ingest/<digits>`: no author, base or changed-file check. Anyone with push access (a person or a coding agent) could open `ingest/1` with code changes, or push to a bot branch, and after 3 hours the bot dispatched `ci` from that branch's own `ci.yml` and created a passing required `ci` check for it. | Stale repair only for PRs by `app/github-actions` (bot) into `main`; any other stale `ingest/` PR raises the stale alarm. Before dispatch, the compare API lists the files changed at the exact head SHA and `check-ingest-artifact.mjs --paths` must accept them (only `data/items.json`, `data/heartbeat.txt`), so the dispatched `ci.yml` is `main`'s. | `eafb779` | fixed |
+| 2 | high | `.github/workflows/ingest.yml:200-204` | The stale-PR alarm was removed: every stale PR was repaired and the run ended green. If the created check is not accepted, or the PR is stuck for another reason (conflict, auto-merge off), each hourly run dispatches `ci` again, adds another check and stays green, so data updates stop with no alarm. | `required-check.mjs --bridged` reports whether a successful bridge check (`external_id` `workflow-run:<id>`, app 15368, same SHA) already exists; if so, the original `::error` stale alarm fails the run. Repair happens at most once per commit. | `2dce56f`, `eafb779` | fixed |
+| 3 | medium | `tests/required-check.test.ts:56-82` | The server-URL and run-URL-prefix guards could be deleted without a failing test (other guards hid them). | Two single-guard tests. | `4e098e0` | fixed |
+| 4 | medium | `.github/workflows/ingest.yml:158` | Not verifiable before a real data PR: GitHub documents that the `workflow_dispatch` limit applies to checks created by workflow jobs, not to app checks, but a check created through the API with `GITHUB_TOKEN` is from the same `github-actions` app. Whether the ruleset accepts it is unproven. | Owner [verify] in section 4; with fix 2 a rejected check now ends in the stale alarm, not a silent loop. | - | open ([verify]) |
+| 5 | low | `.github/workflows/ingest.yml:156` | `gh run view` does not read or check `headBranch`; the SHA check already ties the run to the commit. | Recorded. | - | open |
+| 6 | low | `docs/HANDOFF.md:145` | Next command said to repair PR #11, which was already merged. | Section 4 updated. | this commit | fixed |
+| 7 | low | `.github/workflows/ingest.yml:161` | Open `ingest/<non-digits>` PRs no longer block publishing (before: any `ingest/` prefix). Harmless; noted for the record. | Recorded. | - | open |
+
+Security scan: the PR touches `scripts/` and `.github/`; the owner should run `/claude-security:claude-security` ("scan changes") on the patched branch before merging.
+Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
