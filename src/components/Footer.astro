@@ -6,9 +6,10 @@ import { SOCIAL_LINKS } from '../lib/site';
 
 interface Props {
   lang: Lang;
+  includeHreflang?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, includeHreflang = true } = Astro.props;
 ---
 
 <footer class="site-footer">
@@ -35,7 +36,7 @@ const { lang } = Astro.props;
       </ul>
     </div>
     <nav class="footer-nav" aria-label={t(lang, 'lang.label')}>
-      <LangLink lang={lang} />
+      <LangLink lang={lang} includeHreflang={includeHreflang} />
       <a href="#top">{t(lang, 'footer.toTop')}</a>
     </nav>
   </div>

@@ -1,0 +1,45 @@
+---
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import BackToTop from '../components/BackToTop.astro';
+import { t } from '../i18n';
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/base.css';
+import '../styles/home.css';
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1B1D22" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{t('en', 'notFound.title')}</title>
+  </head>
+  <body>
+    <div id="top" class="top-target" tabindex="-1"></div>
+    <a class="skip" href="#main">{t('en', 'a11y.skip')}</a>
+    <Header lang="en" includeHreflang={false} />
+    <main id="main" tabindex="-1">
+      <div class="hero wrap">
+        <section class="hero-copy" aria-labelledby="not-found-en">
+          <p class="eyebrow">404</p>
+          <h1 id="not-found-en">{t('en', 'notFound.heading')}</h1>
+          <p>{t('en', 'notFound.body')}</p>
+          <a class="btn btn-ember" href="/en/#library">{t('en', 'notFound.cta')}</a>
+        </section>
+        <section class="hero-copy" lang="ar" dir="rtl" aria-labelledby="not-found-ar">
+          <h2 id="not-found-ar">{t('ar', 'notFound.heading')}</h2>
+          <p>{t('ar', 'notFound.body')}</p>
+          <a href="/ar/">{t('ar', 'notFound.home')}</a>
+        </section>
+      </div>
+    </main>
+    <Footer lang="en" includeHreflang={false} />
+    <BackToTop lang="en" />
+  </body>
+</html>

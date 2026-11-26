@@ -13,7 +13,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // The root is only a redirect to /en/; it must not be listed.
-      filter: (page) => page !== `${site}/`,
+      filter: (page) => page !== `${site}/` && !page.includes('/404'),
       i18n: {
         defaultLocale: 'en',
         locales: { en: 'en', ar: 'ar' },

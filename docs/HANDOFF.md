@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 bilingual 404 page)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Step 2: security, permissions and immutable asset headers complete |
-| Status | In progress; bilingual 404 page is next |
+| Step | Step 3: bilingual noindex 404 page complete |
+| Status | In progress; workflow credential/deploy-command guards are next |
 | PR | Not opened; bot data PR #13 was open at setup and is allowed |
-| Last commit on branch | `7e87aa3 fix: bridge dispatched ci to required check (#12)` |
+| Last commit on branch | `80d9d16 wip(task-10): security and cache headers` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -128,6 +128,9 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 - [x] Task 10 Step 1 implementation: exact static Worker config (`cue`, 2026-11-26 compatibility date, workers.dev/previews on, auto trailing slash, 404-page), Node 22 selector, root 301, real default origin and fail-closed Workers-build origin guard; no dependency or workflow change.
 - [x] Task 10 Step 2 TDD: headers suite first failed only because `public/_headers` was absent; after adding the exact approved rules, 1 file/5 tests passed. Full suite passed 34 files/669 tests; build `Complete!`; public/dist header SHA-256 values match.
 - [x] Task 10 Step 2 coverage: exact raw and parsed CSP, no unsafe/hash/nonce/wildcard/http sources, exact security/HSTS/Permissions-Policy, facade-derived iframe features, immutable hashed assets, CRLF parsing, malformed ordering, and built HTML/CSS resource compatibility.
+- [x] Task 10 Step 3 TDD: the new not-found suite first failed all three tests because `dist/404.html` was absent. The first implementation run exposed a real page-wide `hreflang` mismatch from the shared language switch; a default-on component option now removes it only on the 404 page, and the focused 3-test suite passes.
+- [x] Task 10 Step 3 implementation: added one bilingual English-shell/Arabic-block `404.astro`, five keys in both sorted dictionaries (Arabic as `\uXXXX`), noindex, links to both locale homes, exactly one ember library action, no canonical/hreflang/OG/JSON-LD, and an explicit sitemap exclusion.
+- [x] Task 10 Step 3 verification: i18n plus 404 suites passed 16 tests; standalone build completed with `dist/404.html` and only the known root-route warning. Two full runs hit unrelated transient Windows subprocess timeout caps (hidden-item build, then ingest CLI); each affected behavior passed alone unchanged, no timeout/test was weakened, and the clean exact `npm test` rerun passed 35 files/672 tests.
 
 ## 3. Not done yet
 
@@ -150,7 +153,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 
 ## 4. Exact next command
 
-Write `tests/not-found.test.ts`, run it to observe the expected missing `dist/404.html` failure, then add the bilingual noindex 404 page, translation keys and exact sitemap exclusion. Do not start Task 11.
+Add workflow-policy tests that reject any `wrangler deploy` command and the Cloudflare credential names `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `CF_API_TOKEN`; observe the failures, then extend only the shared workflow-policy helper. Do not change workflows or start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -346,6 +349,10 @@ Write `tests/not-found.test.ts`, run it to observe the expected missing `dist/40
 | Task 9 scheduled runs observed | Actions API and run logs | run `45706368108` published PR #11; run `45753344625` later failed the designed stale-PR alarm | 2026-11-26 |
 | Task 9 required-check root cause | PR #11 rollup; dispatched run `45706480058`; official GitHub required-check troubleshooting | dispatched CI passed exact head SHA but `workflow_dispatch` is ineligible for PR ruleset evaluation; PR #11 remained blocked | 2026-11-26 |
 | Task 9 required-check fix | focused/full tests; build; audit; protected diff; workflow/ASCII scans; Codex Security diff scan | 2 files/50 and 32 files/651 passed; build `Complete!`; 0 vulnerabilities; protected diff and scans empty; security scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` sealed with zero findings | 2026-11-26 |
+| Task 10 baseline and live facts | `npm test`; `npm run build`; ruleset/API/docs checks | 32 files/659 tests and build passed; 14/14 archive items hidden; ruleset still requires only GitHub Actions `ci`; Wrangler 4.168.0 published 2026-11-24 | 2026-11-26 |
+| Task 10 Step 1 deploy config | focused/full tests; build; `_redirects` source/dist hash | 1 file/5 and 33 files/664 tests passed; build complete; root 301 asset bytes match; real origin and Workers-build guard active | 2026-11-26 |
+| Task 10 Step 2 headers | focused/full tests; build; `_headers` source/dist hash | 1 file/5 and 34 files/669 tests passed; build complete; exact security/cache header asset bytes match | 2026-11-26 |
+| Task 10 Step 3 bilingual 404 | focused red/green; i18n plus 404 tests; exact `npm test`; `npm run build` | missing page failed 3/3 first; final focused 16/16, full 35 files/672 tests and build passed; `dist/404.html` has no discovery/social metadata or hidden IDs and is absent from sitemap; transient Windows subprocess timeouts passed alone and on clean rerun without changing tests | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
