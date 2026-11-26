@@ -11,9 +11,9 @@ Last updated: 2026-11-26 (UTC+3) by Claude Sonnet 5.5 (Task 11 launch checklist,
 | Phase | Task 11 launch checklist |
 | Current task | Record launch checks in `docs/launch-checklist.md`, guard it with tests, authorise Task 11 in AGENTS.md |
 | Branch | `task-11-launch` (fresh from `main` at `73e49fa`) |
-| Step | Tests, checklist, local sample checks, live read-only checks, HANDOFF done; PR next |
-| Status | Waiting for the PR, then Opus audit and the owner's merge request |
-| PR | not opened yet |
+| Step | Tests, checklist, local sample checks, live read-only checks, HANDOFF, PR and Opus audit done; audit patch applied |
+| Status | PR open; waiting for the owner's merge request |
+| PR | #17: `docs: launch checklist` |
 | Feature commit | see the PR |
 | Task prompt | `CODEX-TASK-11-PROMPT.md` (written by Opus; built by Claude Sonnet 5.5 at the owner's request; attachment, not committed) |
 
@@ -273,7 +273,7 @@ Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. 
 | 88 | Workers Previews configuration | Keep `assets`, `compatibility_date`, `workers_dev` and `preview_urls` top-level; add the official empty top-level `previews` block because there are no preview bindings or vars | 2026-11-26 |
 | 89 | AGENTS.md authorisation | Change the line to Tasks 1-11 authorised; nothing else in AGENTS.md changes (default) | 2026-11-26 |
 | 90 | YouTube channel URL | `https://www.youtube.com/@cue-clips`, given by the owner; already the value of `CHANNEL_URL`, so no code change; its page returns channel ID `UC739yG9R2zYRaIoA_2rsPqA` | 2026-11-26 |
-| 91 | Search Console method | HTML tag (default). Deviation: not in this PR, because the code does not exist yet and a placeholder would ship; a separate small PR after the owner has the code, tag on `/en/` and `/ar/` only | 2026-11-26 |
+| 91 | Search Console method | HTML tag (default). Deviation: not in this PR, because the code does not exist yet and a placeholder would ship; a separate small PR after the owner has the code, tag on `/en/` and `/ar/` only. The owner delegated the three open answers to Claude ("consider the chat and read it and make the process based on it"); this deviation rests on that delegation | 2026-11-26 |
 | 92 | Lighthouse method | Incognito, extensions off, three runs, median, Performance and SEO 90+, Accessibility 95+; under target is recorded, not fixed in Task 11 (default) | 2026-11-26 |
 | 93 | First real prompt | No video ready now (default); prompt-page rows stay PENDING for the results PR | 2026-11-26 |
 | 94 | Results PR | `task-11-launch-results`, `docs: launch checklist results`, changes only the checklist and this file (default) | 2026-11-26 |
@@ -405,7 +405,7 @@ Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. 
 ## 7. Known issues and deviations
 
 - Task 11 (in progress): the checklist is `docs/launch-checklist.md`. Open: Lighthouse, console, keyboard, share preview, avatar, About and description links, Search Console (tag in its own PR, then Verify and sitemap), and every prompt-page row until the first real prompt exists.
-- Task 11 finding, HIGH (open, needs its own fix PR): on real bot PR #13 the `publish` job failed with `failed to get run: HTTP 404` for the dispatched `ci` run, right after creating the PR, so the bridge to the required `ci` check never ran. PR #13 is blocked (auto-merge on, mergeable state blocked). Likely cause: the run is looked up before GitHub lists it; retry with a short wait, then keep the existing validation. Until fixed, a real prompt will not publish unattended.
+- Task 11 finding, HIGH (open, needs its own fix PR): on real bot PR #13 the `publish` job failed with `failed to get run: HTTP 404` for the dispatched `ci` run, right after creating the PR, so the bridge to the required `ci` check never ran. PR #13 is blocked (auto-merge on). Cause (Opus audit): `.github/workflows/ingest.yml:155`, `gh run watch "$ci_run_id" --exit-status`, looks the run up in the same second it was created. Fix outline: poll `gh api repos/$GITHUB_REPOSITORY/actions/runs/$ci_run_id` before line 155 with a bounded retry (10 tries, 3 s apart, retry only on 404, fail on anything else), in a small `scripts/ci` helper with tests for 404 then 200, always 404 and 500; keep the id and URL validation and `required-check.mjs` unchanged; the same poll in `run_required_ci` fixes the stale-repair path. Recovery of #13 after the fix merges: run ingest by hand; if #13 stays blocked (its head also has a `pull_request` check suite in `action_required` and the ruleset has `require_extra_approval_for_unattributed_changes`), close #13, delete `ingest/45833401114`, and let the next run open a fresh PR. Until fixed, a real prompt will not publish unattended.
 - Task 11 finding (open): scheduled ingest runs are irregular (three runs in 16 hours, two failed); `workflow_dispatch` runs work. Check after the bridge fix; GitHub may delay scheduled runs.
 - Task 11 note (open): old docs-only PR #15 is still open, behind `main`, and its Cloudflare check failed from the earlier missing previews block; the owner decides whether to close it.
 - Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
@@ -746,3 +746,17 @@ Live preview check (Claude, 2026-11-26): the preview build ran `wrangler preview
 | 3 | low | `docs/HANDOFF.md` section 9 | PR #14 row 7 (`compatibility_date`) still said open after the first production build passed. | Marked closed. | audit patch | fixed |
 
 Result: merge after the audit patch is applied and `ci` passes. No critical or high findings.
+### Task 11: docs: launch checklist (PR #17)
+
+Audited by: Claude (Opus, a different agent from the builder, who was Claude Sonnet 5.5) on 2026-11-26 at `b63bac7`, REST plus a fresh clone. 37 files/683 tests and the build pass; six mutations of its own each failed a guard. Scope is exactly the five allowed files; no secret, email, code or sample data. Verdict: merge after a small docs patch.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | medium | PR #13 may be blocked by more than the missing bridge: its `pull_request` check suite is `action_required` and the ruleset requires extra approval for unattributed changes; REST cannot show which blocks the merge | recorded in section 7; the fix PR must confirm the merge unblocks |
+| 2 | medium | Search Console deviation (decision 91) lacked a recorded owner OK | fixed: decision 91 records the owner's delegation |
+| 3 | low | `tests/site-links.test.ts` regex check is redundant after the exact `toBe` | open, harmless |
+| 4 | low | the `google*.html` guard reads only the top level of `public/` | open, harmless |
+| 5 | low | section 1 said "PR: not opened yet" | fixed |
+| 6 | low | the Lighthouse row check does not catch duplicate rows | open, harmless |
+
+Not re-verifiable from the auditor's shell (workers.dev returns 403): live status codes, headers, redirects, robots and sitemap on the production origin, and the YouTube channel page. The builder checked these in Chrome; see section 6.
