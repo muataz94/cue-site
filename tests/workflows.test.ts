@@ -157,6 +157,9 @@ describe('checkWorkflow policy unit cases', () => {
       ['env:\n      CUE_FEED_FILE: x\n    steps:', 'forbidden-workflow-env'],
       ['env:\n      CUE_DATA_DIR: x\n    steps:', 'forbidden-workflow-env'],
       ['env:\n      SITE_URL: x\n    steps:', 'forbidden-workflow-env'],
+      ['env:\n      CLOUDFLARE_API_TOKEN: x\n    steps:', 'forbidden-workflow-env'],
+      ['env:\n      CLOUDFLARE_ACCOUNT_ID: x\n    steps:', 'forbidden-workflow-env'],
+      ['env:\n      CF_API_TOKEN: x\n    steps:', 'forbidden-workflow-env'],
       ['env:\n      TOKEN: ${{ secrets.ANY }}\n    steps:', 'secret-expression'],
     ];
     for (const [replacement, code] of cases) {
@@ -193,6 +196,9 @@ describe('checkWorkflow policy unit cases', () => {
       ['run: git add .', 'forbidden-command'],
       ['run: git commit -a -m x', 'forbidden-command'],
       ['run: git commit -am x', 'forbidden-command'],
+      ['run: npx wrangler deploy', 'forbidden-command'],
+      ['run: npx --yes wrangler@4.168.0 deploy', 'forbidden-command'],
+      ['run: wrangler deploy', 'forbidden-command'],
       ['continue-on-error: true', 'continue-on-error'],
       ['shell: pwsh', 'powershell-shell'],
     ];

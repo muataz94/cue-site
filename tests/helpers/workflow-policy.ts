@@ -177,7 +177,13 @@ export function checkWorkflow(fileName: string, source: string): string[] {
 
   if (text.includes('GITHUB_ENV')) add('github-env');
   if (text.includes('GITHUB_PATH')) add('github-path');
-  if (/\b(?:CUE_FEED_FILE|CUE_DATA_DIR|SITE_URL)\b/u.test(text)) add('forbidden-workflow-env');
+  if (
+    /\b(?:CUE_FEED_FILE|CUE_DATA_DIR|SITE_URL|CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|CF_API_TOKEN)\b/u.test(
+      text,
+    )
+  ) {
+    add('forbidden-workflow-env');
+  }
 
   const allowedOutputLines = new Set([
     'echo "changed=true" >> "$GITHUB_OUTPUT"',
@@ -222,6 +228,7 @@ export function checkWorkflow(fileName: string, source: string): string[] {
     /\bgit\s+push\s+origin\s+(?:HEAD:)?main(?:\s|$)/u,
     /\bgit\s+add\s+(?:-A|\.)\s*$/mu,
     /\bgit\s+commit\s+-(?:a|am)\b/u,
+    /\b(?:npx\s+(?:--yes\s+)?wrangler(?:@[^\s]+)?|wrangler(?:@[^\s]+)?)\s+deploy\b/u,
   ];
   if (forbiddenCommands.some((pattern) => pattern.test(text))) add('forbidden-command');
   if (/^\s*continue-on-error:\s*true\s*$/mu.test(text)) add('continue-on-error');
