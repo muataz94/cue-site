@@ -289,6 +289,15 @@ describe('checkWorkflow audit cases', () => {
     expect(checkWorkflow('ingest.yml', text)).toContain('token-outside-publish');
   });
 
+  it('allows checks write only in the ingest publish job', () => {
+    const text = cleanWorkflow().replace(
+      '  contents: read',
+      '  contents: read\n  checks: write',
+    );
+    expect(checkWorkflow('clean.yml', text)).toContain('checks-outside-publish');
+    expect(checkWorkflow('ingest.yml', text)).toContain('checks-outside-publish');
+  });
+
   it('allows only the bash shell', () => {
     for (const shell of ['python', 'sh', 'powershell', 'cmd']) {
       expect(checkWorkflow('clean.yml', cleanWorkflow(`shell: ${shell}`)), shell).toContain(
@@ -396,15 +405,15 @@ describe('real ingest workflow', () => {
     expect(jobs[1].text).toContain(
       "if: github.ref == 'refs/heads/main' && needs.ingest.outputs.changed == 'true'",
     );
-    expect(jobs[1].text).toContain('timeout-minutes: 10');
+    expect(jobs[1].text).toContain('timeout-minutes: 20');
   });
 
-  it('grants read-only ingest and only the three publish write permissions', () => {
+  it('grants read-only ingest and only the four publish write permissions', () => {
     const [ingest, publish] = jobBlocks(ingestText);
     expect(ingest.text).toContain('permissions:\n      contents: read');
     expect(ingest.text).not.toContain('contents: write');
     expect(publish.text).toContain(
-      'permissions:\n      contents: write\n      pull-requests: write\n      actions: write',
+      'permissions:\n      contents: write\n      pull-requests: write\n      actions: write\n      checks: write',
     );
   });
 
@@ -445,7 +454,7 @@ describe('real ingest workflow', () => {
     expect(ingestText).not.toMatch(/git push[^\n]*\bmain\b/u);
   });
 
-  it('adds only allowlisted data paths and dispatches CI before auto-merge completes', () => {
+  it('adds only allowlisted data paths and bridges validated CI to the required check', () => {
     const addLines = ingestText
       .split(/\r?\n/gu)
       .map((line) => line.trim())
@@ -454,12 +463,40 @@ describe('real ingest workflow', () => {
       'git add -- data/items.json data/heartbeat.txt',
     ]);
     expect(ingestText).toContain('gh pr merge "ingest/${RUN_ID}" --auto --squash');
-    expect(ingestText).toContain('gh workflow run ci.yml --ref "ingest/${RUN_ID}"');
+    expect(ingestText).toContain('ci_url="$(gh workflow run ci.yml --ref "$branch")"');
+    expect(ingestText).toContain('gh run watch "$ci_run_id" --exit-status');
+    expect(ingestText).toContain(
+      'gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url > "$RUNNER_TEMP/ci-run.json"',
+    );
+    expect(ingestText).toContain(
+      'node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"',
+    );
+    expect(ingestText).toContain(
+      'gh api --method POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "$RUNNER_TEMP/ci-check.json"',
+    );
+    expect(ingestText).not.toContain('statuses/${');
+    const bridgeBody = runBodies(ingestText).find((body) => body.includes('run_required_ci()')) ?? '';
+    const bridgeCommands = [
+      'ci_url="$(gh workflow run ci.yml --ref "$branch")"',
+      'gh run watch "$ci_run_id" --exit-status',
+      'gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url',
+      'node scripts/ci/required-check.mjs',
+      'gh api --method POST "repos/${GITHUB_REPOSITORY}/check-runs"',
+    ];
+    let previous = -1;
+    for (const command of bridgeCommands) {
+      const position = bridgeBody.indexOf(command);
+      expect(position, command).toBeGreaterThan(previous);
+      previous = position;
+    }
+    expect(bridgeBody).toContain(
+      "commit -m 'data: update prompts'\nhead_sha=\"$(git rev-parse HEAD)\"\ngit push origin \"ingest/${RUN_ID}\"",
+    );
   });
 
   it('contains the open-PR age guard and validates changed paths twice', () => {
     expect(ingestText).toContain(
-      'gh pr list --state open --limit 100 --json headRefName,createdAt,isCrossRepository',
+      'gh pr list --state open --limit 100 --json number,headRefName,headRefOid,createdAt,isCrossRepository',
     );
     expect(ingestText).toContain('3 * 60 * 60');
     expect((ingestText.match(/check-ingest-artifact\.mjs --paths/gu) ?? []).length).toBe(2);
@@ -516,6 +553,7 @@ describe('ingest workflow audit checks', () => {
       'contents: write',
       'pull-requests: write',
       'actions: write',
+      'checks: write',
     ]);
     expect((ingestText.match(/^\s*permissions:/gmu) ?? []).length).toBe(3);
     expect((ciText.match(/^\s*permissions:/gmu) ?? []).length).toBe(1);
@@ -527,28 +565,39 @@ describe('ingest workflow audit checks', () => {
     expect(body).toContain('if [ "$status" -ne 0 ]; then\n  exit "$status"\nfi');
   });
 
-  it('maps guard states to a green warning or a red failure', () => {
+  it('maps a young PR to a warning and a stale PR to validated repair', () => {
     expect(ingestText).toContain(
-      "          if [ \"$state\" = 'young' ]; then\n            echo \"::warning title=ingest::An ingest pull request is already open\"\n            echo \"no changes\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n          if [ \"$state\" = 'stale' ]; then\n            echo \"::error title=ingest::An ingest pull request has been open for at least three hours\"\n            exit 1\n          fi\n",
+      "          if [ \"$state\" = 'young' ]; then\n            echo \"::warning title=ingest::An ingest pull request is already open\"\n            echo \"no changes\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n          if [ \"$state\" = 'stale' ]; then\n            run_required_ci \"$existing_branch\" \"$existing_sha\"\n            echo \"existing data PR repaired\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n",
+    );
+    expect(ingestText).toContain(
+      "          if [ \"$state\" != 'none' ]; then\n            echo \"ERROR ingest: invalid-pr-state\"\n            exit 1\n          fi\n",
     );
   });
 
   it('classifies open ingest pull requests by age and origin', () => {
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
     const own = (minutes: number) => ({
+      number: 11,
       headRefName: 'ingest/1',
+      headRefOid: '9'.repeat(40),
       createdAt: ago(minutes),
       isCrossRepository: false,
     });
     expect(guardState([])).toBe('none');
     expect(guardState([own(60)])).toBe('young');
     expect(guardState([own(175)])).toBe('young');
-    expect(guardState([own(185)])).toBe('stale');
+    expect(guardState([own(185)])).toBe(`stale\t11\tingest/1\t${'9'.repeat(40)}`);
     expect(guardState([{ ...own(600), headRefName: 'task-10-cloudflare' }])).toBe('none');
     expect(guardState([{ ...own(600), headRefName: 'ingestion' }])).toBe('none');
     // A fork can name its branch ingest/...; it must not block or fail publishing.
     expect(guardState([{ ...own(600), isCrossRepository: true }])).toBe('none');
-    expect(guardState([own(10), own(400)])).toBe('stale');
-    expect(guardState([{ ...own(10), createdAt: 'not a date' }])).toBe('stale');
+    expect(guardState([own(10), { ...own(400), number: 12, headRefName: 'ingest/2' }])).toBe(
+      `stale\t12\tingest/2\t${'9'.repeat(40)}`,
+    );
+    expect(guardState([{ ...own(10), createdAt: 'not a date' }])).toBe(
+      `stale\t11\tingest/1\t${'9'.repeat(40)}`,
+    );
+    expect(guardState([{ ...own(400), headRefName: 'ingest/not-a-run' }])).toBe('none');
+    expect(guardState([{ ...own(400), headRefOid: 'not-a-sha' }])).toBe('none');
   });
 });

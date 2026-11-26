@@ -186,6 +186,7 @@ export function checkWorkflow(fileName: string, source: string): string[] {
   const allowedSummaryLines = new Set([
     'echo "no changes" >> "$GITHUB_STEP_SUMMARY"',
     'echo "data changed, PR opened" >> "$GITHUB_STEP_SUMMARY"',
+    'echo "existing data PR repaired" >> "$GITHUB_STEP_SUMMARY"',
     'echo "feed unavailable" >> "$GITHUB_STEP_SUMMARY"',
   ]);
   for (const body of bodies) {
@@ -235,6 +236,13 @@ export function checkWorkflow(fileName: string, source: string): string[] {
     : '';
   if ((text.match(tokenPattern) ?? []).length !== (publishJob.match(tokenPattern) ?? []).length) {
     add('token-outside-publish');
+  }
+  const checksWritePattern = /^\s*checks:\s*write\s*$/gmu;
+  if (
+    (text.match(checksWritePattern) ?? []).length !==
+    (publishJob.match(checksWritePattern) ?? []).length
+  ) {
+    add('checks-outside-publish');
   }
 
   for (const body of bodies) {

@@ -120,8 +120,9 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      checks: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
       RUN_ID: ${{ github.run_id }}
@@ -140,29 +141,69 @@ jobs:
 
       - name: Validate and publish data PR
         run: |
-          gh pr list --state open --limit 100 --json headRefName,createdAt,isCrossRepository > "$RUNNER_TEMP/open-prs.json"
-          state="$(node --input-type=module - "$RUNNER_TEMP/open-prs.json" <<'NODE'
+          run_required_ci() {
+            local branch="$1"
+            local head_sha="$2"
+            local ci_url
+            local ci_run_id
+            ci_url="$(gh workflow run ci.yml --ref "$branch")"
+            ci_run_id="${ci_url##*/}"
+            if ! [[ "$ci_run_id" =~ ^[1-9][0-9]*$ ]] || [ "$ci_url" != "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${ci_run_id}" ]; then
+              echo "ERROR ingest: invalid-ci-run"
+              return 1
+            fi
+            gh run watch "$ci_run_id" --exit-status
+            gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url > "$RUNNER_TEMP/ci-run.json"
+            node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "$RUNNER_TEMP/ci-check.json" > /dev/null
+          }
+
+          gh pr list --state open --limit 100 --json number,headRefName,headRefOid,createdAt,isCrossRepository > "$RUNNER_TEMP/open-prs.json"
+          state_line="$(node --input-type=module - "$RUNNER_TEMP/open-prs.json" <<'NODE'
           import { readFileSync } from 'node:fs';
           const prs = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-          const ages = prs
-            .filter((pr) => pr.isCrossRepository === false && typeof pr.headRefName === 'string')
-            .filter((pr) => pr.headRefName.startsWith('ingest/'))
-            .map((pr) => (Date.now() - Date.parse(pr.createdAt)) / 1000);
-          if (ages.length === 0) {
+          const candidates = prs.filter(
+            (pr) =>
+              pr.isCrossRepository === false &&
+              Number.isSafeInteger(pr.number) &&
+              pr.number > 0 &&
+              typeof pr.headRefName === 'string' &&
+              /^ingest\/[1-9][0-9]*$/u.test(pr.headRefName) &&
+              typeof pr.headRefOid === 'string' &&
+              /^[0-9a-f]{40}$/u.test(pr.headRefOid),
+          );
+          if (candidates.length === 0) {
             console.log('none');
           } else {
-            const stale = ages.some((age) => !Number.isFinite(age) || age >= 3 * 60 * 60);
-            console.log(stale ? 'stale' : 'young');
+            const stale = candidates
+              .map((pr) => ({ pr, time: Date.parse(pr.createdAt) }))
+              .filter(({ time }) => !Number.isFinite(time) || (Date.now() - time) / 1000 >= 3 * 60 * 60)
+              .sort((left, right) =>
+                (Number.isFinite(left.time) ? left.time : Number.NEGATIVE_INFINITY) -
+                (Number.isFinite(right.time) ? right.time : Number.NEGATIVE_INFINITY),
+              );
+            if (stale.length === 0) {
+              console.log('young');
+            } else {
+              const { pr } = stale[0];
+              console.log(['stale', pr.number, pr.headRefName, pr.headRefOid].join('\t'));
+            }
           }
           NODE
           )"
+          IFS=$'\t' read -r state existing_pr existing_branch existing_sha <<< "$state_line"
           if [ "$state" = 'young' ]; then
             echo "::warning title=ingest::An ingest pull request is already open"
             echo "no changes" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           if [ "$state" = 'stale' ]; then
-            echo "::error title=ingest::An ingest pull request has been open for at least three hours"
+            run_required_ci "$existing_branch" "$existing_sha"
+            echo "existing data PR repaired" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$state" != 'none' ]; then
+            echo "ERROR ingest: invalid-pr-state"
             exit 1
           fi
 
@@ -179,6 +220,7 @@ jobs:
           git switch -c "ingest/${RUN_ID}"
           git add -- data/items.json data/heartbeat.txt
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: update prompts'
+          head_sha="$(git rev-parse HEAD)"
           git push origin "ingest/${RUN_ID}"
 
           {
@@ -188,5 +230,5 @@ jobs:
           } > "$RUNNER_TEMP/pr-body.md"
           gh pr create --base main --head "ingest/${RUN_ID}" --title 'data: update prompts' --body-file "$RUNNER_TEMP/pr-body.md"
           gh pr merge "ingest/${RUN_ID}" --auto --squash
-          gh workflow run ci.yml --ref "ingest/${RUN_ID}"
+          run_required_ci "ingest/${RUN_ID}" "$head_sha"
           echo "data changed, PR opened" >> "$GITHUB_STEP_SUMMARY"
