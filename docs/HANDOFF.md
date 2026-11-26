@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 guard proofs)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 final verification and review)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 guard proofs)
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Step 5: isolated guard-failure proofs complete |
-| Status | In progress; final real/sample verification and review are next |
+| Step | Steps 6-8: final verification, secrets check and self-review complete |
+| Status | Ready for final commit, push and PR |
 | PR | Not opened; bot data PR #13 was open at setup and is allowed |
-| Last commit on branch | `0a6ec50 wip(task-10): no deploy credentials in workflows` |
+| Last commit on branch | `a8cca5a wip(task-10): guard proofs` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -138,6 +138,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 guard proofs)
 - [x] Task 10 Step 5 guard proof 4 found a real gap: with `DEFAULT_SITE_URL` mutated to the placeholder, `WORKERS_CI=1 npm run build` incorrectly succeeded because the guard compared only with the mutable default. Added a failing in-memory mutation regression, then made the placeholder independently undeployable; the repeated exact build fails during config load with `SITE_URL not deployable` and exit 1. The environment and real origin were restored.
 - [x] Task 10 Step 5 guard proofs 5-7: `style="x"` on the 404 page failed source safety naming that file; a scratch workflow failed both the exact-directory and `forbidden-command` checks; Node selector 24 failed on `24\n` versus `22\n`. The style, scratch workflow and selector were all removed/restored.
 - [x] Task 10 Step 5 clean verification: four guard suites passed 72/72; production build completed with four pages and only the known root warning. One full run hit two unrelated existing workflow subprocess timeouts after both cases had passed focused; no timeout was changed, and the unchanged exact rerun passed 35 files/673 tests.
+- [x] Task 10 Step 6 real-data verification: exact full suite passed 35 files/673 tests; production build completed with four pages and only the known root warning; audit found 0 vulnerabilities; `dist/_headers`, `dist/_redirects` and `dist/404.html` exist; protected-path diff against `main` is empty.
+- [x] Task 10 Step 6 sample verification: temporary approved fixture produced 8 visible/2 hidden items; exact full suite passed 35 files/673 tests; build completed with 32 HTML pages and 16 JSON-LD blocks; 0 hidden-ID hits, 0 `/404` sitemap hits, and source/dist `_headers` hashes match. Restored the real 14-item archive byte-for-byte at SHA-256 `91A394AE4188E642FE65C8F0D6E1C3EA19378DA20DF30F8410D5D602588E18BC` with no diff.
+- [x] Task 10 Step 6 exact scans: placeholder appears only as `PLACEHOLDER_SITE_URL`; `.github` has no Cloudflare credential/account/Wrangler text; required new files are ASCII-only. Live ruleset remains active, squash-only, no bypass and requires only `ci` from integration 15368; only allowed bot data PR #13 is open.
+- [x] Task 10 Steps 7-8 secrets/self-review: 22 expected files in the branch diff; no sensitive filename, secret-shaped value, email, dependency, lockfile, workflow, script, data, root-page, existing hidden guard or unsafe-HTML guard change; no skipped/focused test or existing timeout relaxation; complete diff and never-do rules reviewed; ignored PR body finalized with owner answers, exact assets, evidence, failure limits and post-merge steps.
 
 ## 3. Not done yet
 
@@ -160,7 +164,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 guard proofs)
 
 ## 4. Exact next command
 
-Run Task 10 Step 6 final real-data checks, audits and exact scans; then temporarily replace `data/items.json` with the sample fixture, rerun the full suite/build/CSP checks, restore the archive, and prove it has no diff. Do not start Task 11.
+Commit `chore: cloudflare deploy config`, push `task-10-cloudflare-deploy`, open the PR with the exact title and `docs/pr-body.md`, and wait for required `ci`. Do not start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -362,9 +366,14 @@ Run Task 10 Step 6 final real-data checks, audits and exact scans; then temporar
 | Task 10 Step 3 bilingual 404 | focused red/green; i18n plus 404 tests; exact `npm test`; `npm run build` | missing page failed 3/3 first; final focused 16/16, full 35 files/672 tests and build passed; `dist/404.html` has no discovery/social metadata or hidden IDs and is absent from sitemap; transient Windows subprocess timeouts passed alone and on clean rerun without changing tests | 2026-11-26 |
 | Task 10 Step 4 workflow deployment guards | focused red/green; exact `npm test`; `npm run build` | red run failed only the two new policy groups; focused 47/47 and full 35 files/672 tests passed; build complete; no workflow changed | 2026-11-26 |
 | Task 10 Step 5 guard proofs | seven isolated mutations; focused/full tests; build | all seven caught after the placeholder-guard fix; the first placeholder build unexpectedly succeeded and produced the only real fix; clean focused 72/72, full 35 files/673 tests and build passed; every temporary mutation reverted | 2026-11-26 |
+| Task 10 Step 6 final real/sample verification | exact full suites/builds; audit; dist/protected/scans | real and sample each passed 35 files/673 tests; builds 4 and 32 HTML pages; 0 vulnerabilities; required dist assets present; protected diff/scans clean; real archive restored exactly | 2026-11-26 |
+| Task 10 Steps 7-8 secrets/self-review | complete branch diff; secret/email/unsafe/test scans; live ruleset/PR API | no secret/email/unsafe/dependency/protected change; no test weakening; ruleset unchanged with only `ci`; only bot PR #13 open; ready for exact final commit/title | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
+- Task 11: run Lighthouse on the live workers.dev origin with headers included; test one visible prompt page under the live CSP (no console violation; copy button and facade work); submit `https://cue.muatazthaaer.workers.dev/sitemap-index.xml` in Search Console using HTML-tag or URL-prefix verification [verify]; add the site URL to the channel About and descriptions.
+- Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
+- Open unchanged for later work: Task 4 lock-file/fsync lows; Task 9 lows; Arabic alt text, OG/share-image choice and the owner-approved JSON-LD `set:html` exception.
 - Node v24.19.0 was initially installed; owner replaced it with required Node v22.23.5 before scaffolding.
 - The prescribed robocopy command copied Astro's generic `AGENTS.md` over the project-specific file. Codex restored the captured project instructions; future scaffold copies must exclude `AGENTS.md`.
 - Deleting `E:\Cue Clips Website\cue-scaffold` was blocked twice by execution policy; owner completed it manually.
