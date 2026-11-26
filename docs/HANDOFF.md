@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and the ingest bridge fixes; PR preparation in progress)
+Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and the ingest bridge fixes; PR #20 open for audit)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and 
 | Phase | Task 11 merged; ingest bridge fixes merged; docs-only catch-up |
 | Current task | Reconcile `docs/HANDOFF.md` with merged PRs #17-#19 and the latest live ingest state |
 | Branch | `docs-bridge-fixes` (fresh from `main` at `6861268`) |
-| Step | GitHub state and owner defaults verified; HANDOFF catch-up and local verification in progress |
-| Status | Preparing a docs-only PR for audit |
-| PR | not opened yet |
-| Feature commit | pending |
+| Step | GitHub state, owner defaults, HANDOFF catch-up and local verification complete; PR opened |
+| Status | PR open; waiting for Claude audit and owner-directed merge |
+| PR | #20: `docs: record bridge fixes and Task 11 handoff` |
+| Feature commit | `3153379` plus the PR-number handoff update |
 | Task prompt | `CODEX-CATCHUP-PROMPT.md` (written by Opus; attachment, not committed) |
 
 ## 2. Done in this task
