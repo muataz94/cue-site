@@ -59,7 +59,58 @@ export function requiredCheckPayload(run, expected) {
   };
 }
 
+function invalidChecks() {
+  throw new Error('invalid-checks');
+}
+
+const githubActionsAppId = 15368;
+
+// 'bridged' when this commit already has a successful ci check created by the bridge
+// (external_id workflow-run:<id>); workflow job checks carry UUID external_ids.
+export function bridgedCheckState(response, headSha) {
+  if (
+    !isRecord(response) ||
+    !Array.isArray(response.check_runs) ||
+    typeof headSha !== 'string' ||
+    !shaPattern.test(headSha)
+  ) {
+    invalidChecks();
+  }
+  for (const check of response.check_runs) {
+    if (!isRecord(check)) invalidChecks();
+  }
+  const bridged = response.check_runs.some(
+    (check) =>
+      check.name === 'ci' &&
+      check.head_sha === headSha &&
+      check.status === 'completed' &&
+      check.conclusion === 'success' &&
+      isRecord(check.app) &&
+      check.app.id === githubActionsAppId &&
+      typeof check.external_id === 'string' &&
+      /^workflow-run:[1-9][0-9]*$/u.test(check.external_id),
+  );
+  return bridged ? 'bridged' : 'missing';
+}
+
+function bridgedMain(args) {
+  if (args.length !== 2) {
+    console.error('ERROR required-check: invalid-checks');
+    return 1;
+  }
+  try {
+    const [checksPath, headSha] = args;
+    const state = bridgedCheckState(JSON.parse(readFileSync(checksPath, 'utf8')), headSha);
+    console.log(state);
+    return 0;
+  } catch {
+    console.error('ERROR required-check: invalid-checks');
+    return 1;
+  }
+}
+
 export function cliMain(args) {
+  if (args[0] === '--bridged') return bridgedMain(args.slice(1));
   if (args.length !== 6) {
     console.error('ERROR required-check: invalid-run');
     return 1;
