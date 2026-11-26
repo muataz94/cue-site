@@ -111,6 +111,28 @@ describe('deploy origin guard', () => {
     );
   });
 
+  it('wires the guard into the Astro config so a Workers build cannot ship another origin', () => {
+    const configUrl = new URL('../astro.config.mjs', import.meta.url).href;
+    const loadConfig = (env: NodeJS.ProcessEnv) =>
+      spawnSync(
+        process.execPath,
+        ['--input-type=module', '--eval', `await import(${JSON.stringify(configUrl)});`],
+        { cwd: repositoryRoot, encoding: 'utf8', env },
+      );
+    const baseEnv: NodeJS.ProcessEnv = { ...process.env };
+    delete baseEnv.SITE_URL;
+    delete baseEnv.WORKERS_CI;
+    const real = loadConfig({ ...baseEnv, WORKERS_CI: '1' });
+    expect(real.status, `${real.stdout}\n${real.stderr}`).toBe(0);
+    for (const override of [PLACEHOLDER_SITE_URL, 'https://other.workers.dev']) {
+      const blocked = loadConfig({ ...baseEnv, WORKERS_CI: '1', SITE_URL: override });
+      expect(blocked.status, override).not.toBe(0);
+      expect(blocked.stderr, override).toContain('SITE_URL not deployable');
+    }
+    const local = loadConfig({ ...baseEnv, SITE_URL: PLACEHOLDER_SITE_URL });
+    expect(local.status, `${local.stdout}\n${local.stderr}`).toBe(0);
+  });
+
   it('rejects the placeholder independently of the default assignment', () => {
     const source = read('src', 'lib', 'site-url.mjs').replace(
       "export const DEFAULT_SITE_URL = 'https://cue.muatazthaaer.workers.dev';",
