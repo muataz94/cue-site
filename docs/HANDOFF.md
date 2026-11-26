@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 final verification and review)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 final verification and review
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Steps 6-8: final verification, secrets check and self-review complete |
-| Status | Ready for final commit, push and PR |
-| PR | Not opened; bot data PR #13 was open at setup and is allowed |
-| Last commit on branch | `a8cca5a wip(task-10): guard proofs` |
+| Step | Steps 9-11: branch pushed, PR open, required CI green, handoff ready |
+| Status | PR open, waiting for owner/Claude audit and squash-merge |
+| PR | #14 open with exact title; required `ci` passed in 19 s (run `45850934059`); no Cloudflare check yet, as expected |
+| Last commit on branch | `e001d6b chore: cloudflare deploy config` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -142,6 +142,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 final verification and review
 - [x] Task 10 Step 6 sample verification: temporary approved fixture produced 8 visible/2 hidden items; exact full suite passed 35 files/673 tests; build completed with 32 HTML pages and 16 JSON-LD blocks; 0 hidden-ID hits, 0 `/404` sitemap hits, and source/dist `_headers` hashes match. Restored the real 14-item archive byte-for-byte at SHA-256 `91A394AE4188E642FE65C8F0D6E1C3EA19378DA20DF30F8410D5D602588E18BC` with no diff.
 - [x] Task 10 Step 6 exact scans: placeholder appears only as `PLACEHOLDER_SITE_URL`; `.github` has no Cloudflare credential/account/Wrangler text; required new files are ASCII-only. Live ruleset remains active, squash-only, no bypass and requires only `ci` from integration 15368; only allowed bot data PR #13 is open.
 - [x] Task 10 Steps 7-8 secrets/self-review: 22 expected files in the branch diff; no sensitive filename, secret-shaped value, email, dependency, lockfile, workflow, script, data, root-page, existing hidden guard or unsafe-HTML guard change; no skipped/focused test or existing timeout relaxation; complete diff and never-do rules reviewed; ignored PR body finalized with owner answers, exact assets, evidence, failure limits and post-merge steps.
+- [x] Task 10 Steps 9-10: final commit `e001d6b`, branch pushed, and PR #14 opened with exact title/body. PR base/head/title and head SHA verified; required GitHub Actions `ci` run `45850934059` passed every step in 19 seconds; no Cloudflare check exists before the repository connection, as expected.
+- [x] Task 10 Step 11: HANDOFF set to PR-open/waiting-for-audit. No Task 11 work or Cloudflare dashboard setting started.
 
 ## 3. Not done yet
 
@@ -164,7 +166,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 final verification and review
 
 ## 4. Exact next command
 
-Commit `chore: cloudflare deploy config`, push `task-10-cloudflare-deploy`, open the PR with the exact title and `docs/pr-body.md`, and wait for required `ci`. Do not start Task 11.
+Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are applied and `ci` is green, squash-merge PR #14 and tell Codex `AUDIT DONE`. Do not connect Cloudflare or start Task 11 before the merge is verified.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -368,6 +370,7 @@ Commit `chore: cloudflare deploy config`, push `task-10-cloudflare-deploy`, open
 | Task 10 Step 5 guard proofs | seven isolated mutations; focused/full tests; build | all seven caught after the placeholder-guard fix; the first placeholder build unexpectedly succeeded and produced the only real fix; clean focused 72/72, full 35 files/673 tests and build passed; every temporary mutation reverted | 2026-11-26 |
 | Task 10 Step 6 final real/sample verification | exact full suites/builds; audit; dist/protected/scans | real and sample each passed 35 files/673 tests; builds 4 and 32 HTML pages; 0 vulnerabilities; required dist assets present; protected diff/scans clean; real archive restored exactly | 2026-11-26 |
 | Task 10 Steps 7-8 secrets/self-review | complete branch diff; secret/email/unsafe/test scans; live ruleset/PR API | no secret/email/unsafe/dependency/protected change; no test weakening; ruleset unchanged with only `ci`; only bot PR #13 open; ready for exact final commit/title | 2026-11-26 |
+| Task 10 PR #14 | push; PR create; metadata/check API; run watch | exact title/base/head/head SHA; required `ci` run `45850934059` passed in 19 s; no pre-connection Cloudflare check | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
