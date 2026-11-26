@@ -40,6 +40,7 @@ describe('Cloudflare deploy configuration', () => {
       'workers_dev',
       'preview_urls',
       'assets',
+      'previews',
     ]);
     expect(config).toEqual({
       name: 'cue',
@@ -51,12 +52,17 @@ describe('Cloudflare deploy configuration', () => {
         html_handling: 'auto-trailing-slash',
         not_found_handling: '404-page',
       },
+      previews: {},
     });
     expect(config.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(String(config.compatibility_date) <= new Date().toISOString().slice(0, 10)).toBe(true);
     for (const key of ['main', 'routes', 'vars', 'binding', 'run_worker_first', 'account_id']) {
       expect(config).not.toHaveProperty(key);
       expect(config.assets).not.toHaveProperty(key);
+    }
+    expect(config.previews).toEqual({});
+    for (const key of ['assets', 'routes', 'vars']) {
+      expect(config.previews).not.toHaveProperty(key);
     }
   });
 
