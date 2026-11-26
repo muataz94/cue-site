@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix in progress)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix PR #16 open)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix in 
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Add the required empty Workers Builds `previews` block after PR #15 exposed the missing configuration |
 | Branch | `task-10-fix-previews-block` (fresh from `main`) |
-| Step | TDD fix, live-record update, verification and PR |
-| Status | In progress |
-| PR | Not opened yet |
-| Last commit on branch | Not committed yet |
+| Step | TDD fix, live-record update, verification, push and PR complete |
+| Status | PR open; waiting for owner/Claude audit and squash-merge |
+| PR | #16: `fix: add workers previews configuration` |
+| Feature commit | `a77a2f1 fix: add workers previews configuration` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -173,7 +173,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix in 
 
 ## 4. Exact next command
 
-After the preview-fix PR is opened, ask Claude to audit it with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner squash-merges it, verify the four preview items in section 3 on the next PR; do not start Task 11 yet.
+Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner squash-merges it, verify the four preview items in section 3 on the next PR; do not start Task 11 yet.
 
 ## 5. Owner decisions (exact answers, with date)
 
