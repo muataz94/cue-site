@@ -30,7 +30,10 @@ export function siteUrl(value) {
  * @returns {string}
  */
 export function assertDeploySite(site, env) {
-  if (env.WORKERS_CI === '1' && site !== DEFAULT_SITE_URL) {
+  if (
+    env.WORKERS_CI === '1' &&
+    (site === PLACEHOLDER_SITE_URL || site !== DEFAULT_SITE_URL)
+  ) {
     throw new Error('SITE_URL not deployable');
   }
   return site;

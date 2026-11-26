@@ -110,4 +110,21 @@ describe('deploy origin guard', () => {
       'SITE_URL not deployable',
     );
   });
+
+  it('rejects the placeholder independently of the default assignment', () => {
+    const source = read('src', 'lib', 'site-url.mjs').replace(
+      "export const DEFAULT_SITE_URL = 'https://cue.muatazthaaer.workers.dev';",
+      "export const DEFAULT_SITE_URL = 'https://cue.example';",
+    );
+    const probe = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '--eval',
+        `${source}\ntry { assertDeploySite(PLACEHOLDER_SITE_URL, { WORKERS_CI: '1' }); process.exit(1); } catch (error) { if (error.message !== 'SITE_URL not deployable') process.exit(2); }`,
+      ],
+      { cwd: repositoryRoot, encoding: 'utf8' },
+    );
+    expect(probe.status, `${probe.stdout}\n${probe.stderr}`).toBe(0);
+  });
 });

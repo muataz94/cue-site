@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 workflow deployment guards)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 guard proofs)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 workflow deployment guards)
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Step 4: workflow deployment and credential guards complete |
-| Status | In progress; isolated guard-failure proofs are next |
+| Step | Step 5: isolated guard-failure proofs complete |
+| Status | In progress; final real/sample verification and review are next |
 | PR | Not opened; bot data PR #13 was open at setup and is allowed |
-| Last commit on branch | `84015d7 wip(task-10): bilingual 404 page` |
+| Last commit on branch | `0a6ec50 wip(task-10): no deploy credentials in workflows` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -134,6 +134,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 workflow deployment guards)
 - [x] Task 10 Step 4 TDD: six new workflow-policy cases first produced exactly two expected failures because Cloudflare credential names and Wrangler deploy commands were not guarded; all 45 existing cases passed in the red run.
 - [x] Task 10 Step 4 implementation: the shared policy now reports `forbidden-workflow-env` for `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `CF_API_TOKEN`, and `forbidden-command` for direct, `npx`, `--yes` and version-pinned Wrangler deploy invocations. No workflow changed.
 - [x] Task 10 Step 4 verification: focused workflow suite passed 47/47, exact full suite passed 35 files/672 tests, and production build completed with four pages and only the known root-route warning.
+- [x] Task 10 Step 5 guard proofs 1-3: adding `'unsafe-inline'` failed two exact CSP checks; changing the root 301 to 302 failed the exact redirect check; removing `not_found_handling` failed the exact Wrangler object check. Each mutation was reverted before the next.
+- [x] Task 10 Step 5 guard proof 4 found a real gap: with `DEFAULT_SITE_URL` mutated to the placeholder, `WORKERS_CI=1 npm run build` incorrectly succeeded because the guard compared only with the mutable default. Added a failing in-memory mutation regression, then made the placeholder independently undeployable; the repeated exact build fails during config load with `SITE_URL not deployable` and exit 1. The environment and real origin were restored.
+- [x] Task 10 Step 5 guard proofs 5-7: `style="x"` on the 404 page failed source safety naming that file; a scratch workflow failed both the exact-directory and `forbidden-command` checks; Node selector 24 failed on `24\n` versus `22\n`. The style, scratch workflow and selector were all removed/restored.
+- [x] Task 10 Step 5 clean verification: four guard suites passed 72/72; production build completed with four pages and only the known root warning. One full run hit two unrelated existing workflow subprocess timeouts after both cases had passed focused; no timeout was changed, and the unchanged exact rerun passed 35 files/673 tests.
 
 ## 3. Not done yet
 
@@ -156,7 +160,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 workflow deployment guards)
 
 ## 4. Exact next command
 
-Run and revert each isolated Task 10 guard mutation: unsafe-inline CSP, root 302, missing `not_found_handling`, placeholder default under `WORKERS_CI=1`, inline style on the 404 page, scratch workflow with Wrangler deploy, and Node 24 selector. Record every expected failure; do not change workflows or start Task 11.
+Run Task 10 Step 6 final real-data checks, audits and exact scans; then temporarily replace `data/items.json` with the sample fixture, rerun the full suite/build/CSP checks, restore the archive, and prove it has no diff. Do not start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -357,6 +361,7 @@ Run and revert each isolated Task 10 guard mutation: unsafe-inline CSP, root 302
 | Task 10 Step 2 headers | focused/full tests; build; `_headers` source/dist hash | 1 file/5 and 34 files/669 tests passed; build complete; exact security/cache header asset bytes match | 2026-11-26 |
 | Task 10 Step 3 bilingual 404 | focused red/green; i18n plus 404 tests; exact `npm test`; `npm run build` | missing page failed 3/3 first; final focused 16/16, full 35 files/672 tests and build passed; `dist/404.html` has no discovery/social metadata or hidden IDs and is absent from sitemap; transient Windows subprocess timeouts passed alone and on clean rerun without changing tests | 2026-11-26 |
 | Task 10 Step 4 workflow deployment guards | focused red/green; exact `npm test`; `npm run build` | red run failed only the two new policy groups; focused 47/47 and full 35 files/672 tests passed; build complete; no workflow changed | 2026-11-26 |
+| Task 10 Step 5 guard proofs | seven isolated mutations; focused/full tests; build | all seven caught after the placeholder-guard fix; the first placeholder build unexpectedly succeeded and produced the only real fix; clean focused 72/72, full 35 files/673 tests and build passed; every temporary mutation reverted | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
