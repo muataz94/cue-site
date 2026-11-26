@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix PR #16 open)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
 | Phase | Task 10 Cloudflare deploy configuration |
-| Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
-| Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Steps 9-11: branch pushed, PR open, required CI green, handoff ready |
-| Status | PR open, waiting for owner/Claude audit and squash-merge |
-| PR | #14 open with exact title; required `ci` passed in 19 s (run `45850934059`); no Cloudflare check yet, as expected |
-| Last commit on branch | `e001d6b chore: cloudflare deploy config` |
+| Current task | Add the required empty Workers Builds `previews` block after PR #15 exposed the missing configuration |
+| Branch | `task-10-fix-previews-block` (fresh from `main`) |
+| Step | TDD fix, live-record update, verification, push and PR complete |
+| Status | PR open; waiting for owner/Claude audit and squash-merge |
+| PR | #16: `fix: add workers previews configuration` |
+| Feature commit | `a77a2f1 fix: add workers previews configuration` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -144,6 +144,9 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 - [x] Task 10 Steps 7-8 secrets/self-review: 22 expected files in the branch diff; no sensitive filename, secret-shaped value, email, dependency, lockfile, workflow, script, data, root-page, existing hidden guard or unsafe-HTML guard change; no skipped/focused test or existing timeout relaxation; complete diff and never-do rules reviewed; ignored PR body finalized with owner answers, exact assets, evidence, failure limits and post-merge steps.
 - [x] Task 10 Steps 9-10: final commit `e001d6b`, branch pushed, and PR #14 opened with exact title/body. PR base/head/title and head SHA verified; required GitHub Actions `ci` run `45850934059` passed every step in 19 seconds; no Cloudflare check exists before the repository connection, as expected.
 - [x] Task 10 Step 11: HANDOFF set to PR-open/waiting-for-audit. No Task 11 work or Cloudflare dashboard setting started.
+- [x] Task 10 production deployment: Worker `cue` was created and connected to `muataz94/cue-site`; the first production build passed with Node 22.23.5 and no compatibility-date error; live `/` returned 301 and `/en` returned 307.
+- [x] Task 10 preview diagnosis: docs-only PR #15 reached Workers Builds but `npx --yes wrangler@4.168.0 preview` failed because `wrangler.jsonc` had no top-level `previews` block; production `deploy` remained unaffected.
+- [x] Task 10 preview fix TDD: the deploy-config test first failed because `previews` was missing, then passed its new exact-object assertions after adding the official empty top-level `"previews": {}` block; `assets`, `compatibility_date`, `workers_dev` and `preview_urls` remain top-level and unchanged.
 
 ## 3. Not done yet
 
@@ -163,12 +166,14 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
 - [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
 - [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
-- [ ] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
-- [ ] Task 10 Step 12: owner dashboard connection, branch control and every live `curl.exe`/browser check, recorded in section 6.
+- [x] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
+- [x] Task 10 Step 12 production connection and primary live checks recorded in section 6.
+- [ ] Next-PR preview verification: Workers Builds preview passes, Cloudflare comments the preview URL, that URL responds with `x-robots-tag: noindex`, and repository rules still require only `ci`.
+- [ ] Live 404 routing verification: `/404/` and `/404.html` redirect to `/404`, which returns 200 with a noindex page; record only and do not change this behavior.
 
 ## 4. Exact next command
 
-Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are applied and `ci` is green, squash-merge PR #14 and tell Codex `AUDIT DONE`. Do not connect Cloudflare or start Task 11 before the merge is verified.
+Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner squash-merges it, verify the four preview items in section 3 on the next PR; do not start Task 11 yet.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -261,6 +266,7 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 | 85 | AGENTS deployment rules | Add the exact Workers Builds token and informational-check rules | 2026-11-26 |
 | 86 | Deploy-file tests | Plain JSON/text parsers only; no new package | 2026-11-26 |
 | 87 | Deferred owner items and end-to-end | Keep Arabic alt text, share-image and JSON-LD exception open; visible-prompt end-to-end moves to Task 11 | 2026-11-26 |
+| 88 | Workers Previews configuration | Keep `assets`, `compatibility_date`, `workers_dev` and `preview_urls` top-level; add the official empty top-level `previews` block because there are no preview bindings or vars | 2026-11-26 |
 
 ## 6. [verify] items and results
 
@@ -373,6 +379,11 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 | Task 10 Step 6 final real/sample verification | exact full suites/builds; audit; dist/protected/scans | real and sample each passed 35 files/673 tests; builds 4 and 32 HTML pages; 0 vulnerabilities; required dist assets present; protected diff/scans clean; real archive restored exactly | 2026-11-26 |
 | Task 10 Steps 7-8 secrets/self-review | complete branch diff; secret/email/unsafe/test scans; live ruleset/PR API | no secret/email/unsafe/dependency/protected change; no test weakening; ruleset unchanged with only `ci`; only bot PR #13 open; ready for exact final commit/title | 2026-11-26 |
 | Task 10 PR #14 | push; PR create; metadata/check API; run watch | exact title/base/head/head SHA; required `ci` run `45850934059` passed in 19 s; no pre-connection Cloudflare check | 2026-11-26 |
+| Task 10 production live record | Cloudflare build log and browser/header checks | Worker `cue` created; first production build passed on Node 22.23.5 with no compatibility-date error; `/` returned 301 and `/en` returned 307 | 2026-11-26 |
+| Task 10 PR #15 preview failure | Workers Builds deploy log | `npx --yes wrangler@4.168.0 preview` failed because the Wrangler configuration was missing a `previews` block; production deploy was unaffected | 2026-11-26 |
+| Task 10 preview-block fix | official Cloudflare Previews documentation; red/green deploy-config test; full suite; production build | Official docs require an empty top-level `previews` block for top-level-only settings; added it without moving assets or compatibility settings. `npx vitest run --testTimeout=30000` passed 35 files/674 tests and the build completed; three unchanged `npm test` attempts passed 673/674 with only the existing Windows Astro-config subprocess exceeding its 5 s test cap | 2026-11-26 |
+| Preview behavior after merge | next PR Workers Builds check, PR comments, response headers and repository ruleset | open: preview passes; Cloudflare comments its URL; preview sends `x-robots-tag: noindex`; `ci` remains the only required check | 2026-11-26 |
+| Live `/404` aliases | browser or `curl.exe` against `/404/`, `/404.html` and `/404` | open: record that both aliases redirect to `/404`, which returns 200 with noindex; do not change behavior | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
@@ -446,6 +457,7 @@ Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are a
 - Task 9 audit low (open): when a younger ingest PR is open, the summary says `no changes` although this run's data is dropped (the next run recomputes it).
 - Task 9 audit low (open): `check-ingest-artifact.mjs` reads a file fully before the 5 MiB check; an oversized artifact fails closed but can use a lot of memory.
 - Task 9 live finding (fix in `task-09-fix-ci-status`): GitHub does not evaluate checks from `workflow_dispatch` for pull-request required checks, even on the exact head SHA. The fix waits for and validates that run, then uses the GitHub Actions app's `checks: write` permission to create the required `ci` check on the same SHA. It also repairs validated stale `ingest/<run id>` PRs, including PR #11, without accepting fork or malformed branches.
+- Task 10 audit (open): on Windows, `tests/deploy-config.test.ts:120` (four `astro.config` subprocess loads) goes past the 5 s Vitest default, so local `npm test` shows 673/674; `npx vitest run --testTimeout=30000` passes 674. CI on Linux passes. Fix later with an explicit per-test timeout.
 
 ## 8. Environment notes
 
@@ -696,8 +708,21 @@ Mutations: 13 tried (unsafe-inline, 302, no `not_found_handling`, config without
 | 4 | low | `src/components/Header.astro:8`, `Footer.astro:9`, `LangLink.astro:9` | Files outside the prompt's Modify list (new `includeHreflang` prop, default on, off only on the 404 page) and not named in the PR body (HANDOFF section 2 mentions it). Behaviour on other pages unchanged and pinned by `layout-dist` hreflang tests. | Recorded here. | - | accepted |
 | 5 | low | `astro.config.mjs:16` | `!page.includes('/404')` (as the prompt specified) would also drop a prompt page whose slug starts with `404` (title beginning "404"). `@astrojs/sitemap` already omits the 404 page by itself (checked: removing the clause still gives 0 `/404` entries). | Owner choice for a later PR: match `${site}/404/` exactly or drop the clause. | - | open |
 | 6 | low | `docs/HANDOFF.md:148` | Section 3 had no open Task 10 items (merge, Step 12 dashboard and live checks). PR body "Tasks 11-12" omits Lighthouse, Search Console and the channel URL items (HANDOFF section 7 has them). | Two open rows added to section 3. | this commit | fixed |
-| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | open ([verify]) |
+| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | closed (first production build passed, no compatibility-date error) |
 | 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Owner [verify] with `curl.exe -sI "$s/404/"` during Step 12. | - | open ([verify]) |
 
 Not verifiable offline (Step 12): live headers on 200, 404 and redirect responses; `/` 301 and `/en` 307; `_headers`/`_redirects` returning 404; Node version and clean install in the Cloudflare log; preview `X-Robots-Tag`; facade playback, copy button and fonts under the live CSP and Permissions-Policy (Chrome console clean).
 Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
+
+### Task 10 fix: fix: add workers previews configuration (PR #16)
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-26 at `9673760`, REST only. PR #16: base `main`, branch `task-10-fix-previews-block`; checks `ci` (github-actions) and `Workers Builds: cue` (cloudflare-workers-and-pages) success on the head. Three files changed, as the task requires; no workflow, script, package, lockfile or data change. The new test fails without the block and no assertion was weakened; no helper or sibling test reads `wrangler.jsonc`. Cloudflare docs: the top-level `previews` block is required and may be empty; `assets` and `compatibility_date` stay top-level.
+Live preview check (Claude, 2026-11-26): the preview build ran `wrangler preview` and deployed; the Cloudflare PR comment links only to the build log, the preview URL is in the log; `/en/` on the preview returned 200 with `x-robots-tag: noindex` and a CSP header; its canonical still points at the production origin.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | medium | `docs/HANDOFF.md` section 9 | The builder added its own row to the PR #14 audit table. | Row removed there and recorded in this block. | audit patch | fixed |
+| 2 | medium | `tests/deploy-config.test.ts:120` | On Windows four `astro.config` subprocess loads go past the 5 s default, so local `npm test` shows 673/674; CI on Linux passes. | Recorded in section 7; raise the timeout in a separate PR. | - | open (section 7) |
+| 3 | low | `docs/HANDOFF.md` section 9 | PR #14 row 7 (`compatibility_date`) still said open after the first production build passed. | Marked closed. | audit patch | fixed |
+
+Result: merge after the audit patch is applied and `ci` passes. No critical or high findings.
