@@ -746,6 +746,7 @@ Live preview check (Claude, 2026-11-26): the preview build ran `wrangler preview
 | 3 | low | `docs/HANDOFF.md` section 9 | PR #14 row 7 (`compatibility_date`) still said open after the first production build passed. | Marked closed. | audit patch | fixed |
 
 Result: merge after the audit patch is applied and `ci` passes. No critical or high findings.
+
 ### Task 11: docs: launch checklist (PR #17)
 
 Audited by: Claude (Opus, a different agent from the builder, who was Claude Sonnet 5.5) on 2026-11-26 at `b63bac7`, REST plus a fresh clone. 37 files/683 tests and the build pass; six mutations of its own each failed a guard. Scope is exactly the five allowed files; no secret, email, code or sample data. Verdict: merge after a small docs patch.
