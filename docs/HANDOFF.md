@@ -11,8 +11,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 | Phase | Task 10 Cloudflare deploy configuration |
 | Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
 | Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
-| Step | Step 1: Wrangler config, production origin, Node selector and root redirect complete |
-| Status | In progress; security/cache headers are next |
+| Step | Step 2: security, permissions and immutable asset headers complete |
+| Status | In progress; bilingual 404 page is next |
 | PR | Not opened; bot data PR #13 was open at setup and is allowed |
 | Last commit on branch | `7e87aa3 fix: bridge dispatched ci to required check (#12)` |
 | Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
@@ -126,6 +126,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 - [x] Task 10 owner decisions: all defaults approved; public origin `https://cue.muatazthaaer.workers.dev`; no paid domain; end-to-end visible-prompt test deferred to Task 11; Arabic alt text, share image and JSON-LD exception remain open.
 - [x] Task 10 Step 1 TDD: deploy-config suite first failed on missing `wrangler.jsonc`, `.node-version`, `_redirects`, the real origin and `assertDeploySite`; after implementation 1 file/5 tests passed. Full suite passed 33 files/664 tests; build `Complete!`; public/dist redirect SHA-256 values match.
 - [x] Task 10 Step 1 implementation: exact static Worker config (`cue`, 2026-11-26 compatibility date, workers.dev/previews on, auto trailing slash, 404-page), Node 22 selector, root 301, real default origin and fail-closed Workers-build origin guard; no dependency or workflow change.
+- [x] Task 10 Step 2 TDD: headers suite first failed only because `public/_headers` was absent; after adding the exact approved rules, 1 file/5 tests passed. Full suite passed 34 files/669 tests; build `Complete!`; public/dist header SHA-256 values match.
+- [x] Task 10 Step 2 coverage: exact raw and parsed CSP, no unsafe/hash/nonce/wildcard/http sources, exact security/HSTS/Permissions-Policy, facade-derived iframe features, immutable hashed assets, CRLF parsing, malformed ordering, and built HTML/CSS resource compatibility.
 
 ## 3. Not done yet
 
@@ -148,7 +150,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 
 ## 4. Exact next command
 
-Extend `tests/helpers/static-rules.ts` with `parseHeadersFile`, write `tests/headers.test.ts`, run it to observe the expected missing `_headers` failure, then add only the exact approved security/cache headers. Do not start Task 11.
+Write `tests/not-found.test.ts`, run it to observe the expected missing `dist/404.html` failure, then add the bilingual noindex 404 page, translation keys and exact sitemap exclusion. Do not start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 

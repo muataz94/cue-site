@@ -1,4 +1,26 @@
 export type RedirectRule = { from: string; to: string; code: number };
+export type HeaderRule = { pattern: string; headers: [string, string][] };
+
+export function parseHeadersFile(text: string): HeaderRule[] {
+  const rules: HeaderRule[] = [];
+  let current: HeaderRule | undefined;
+  for (const rawLine of text.replace(/\r\n?/gu, '\n').split('\n')) {
+    if (rawLine.trim() === '' || rawLine.trimStart().startsWith('#')) continue;
+    if (/^\s/u.test(rawLine)) {
+      if (current === undefined) throw new Error('header before pattern');
+      const line = rawLine.trim();
+      const colon = line.indexOf(':');
+      if (colon < 1 || line.slice(colon + 1).trim() === '') throw new Error('invalid header');
+      current.headers.push([line.slice(0, colon).trim(), line.slice(colon + 1).trim()]);
+      continue;
+    }
+    const pattern = rawLine.trim();
+    if (!pattern.startsWith('/')) throw new Error('invalid header pattern');
+    current = { pattern, headers: [] };
+    rules.push(current);
+  }
+  return rules;
+}
 
 export function parseRedirectsFile(text: string): RedirectRule[] {
   const rules: RedirectRule[] = [];
