@@ -69,6 +69,7 @@ describe('Cloudflare static headers', () => {
     const rules = parseHeadersFile(source);
     expect(rules.length).toBeLessThanOrEqual(100);
     expect(rules.map(({ pattern }) => pattern)).toEqual(['/*', '/_astro/*']);
+    expect(readFileSync(join(distRoot, '_headers'), 'utf8')).toBe(source);
 
     const general = headerMap(rules[0]?.headers ?? []);
     expect(Object.fromEntries(general)).toEqual({
