@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 setup and owner decisions)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 9 live automation fix after first changed-data PR |
-| Current task | Bridge dispatched CI to the required PR check and recover stale bot PRs |
-| Branch | `task-09-fix-ci-status` (from `main` at `6de2ff4`) |
-| Step | Fix PR #12 open; required `ci` passed; audit/merge next |
-| Status | Waiting for owner audit and squash-merge; live recovery of PR #11 remains |
-| PR | #12 open and green; data PR #11 remains blocked until this fix merges |
-| Last commit on branch | `b8a768f fix: bridge dispatched ci to required check` |
-| Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
+| Phase | Task 10 Cloudflare deploy configuration |
+| Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
+| Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
+| Step | Step 0: baseline, live facts and owner decisions recorded |
+| Status | In progress; TDD implementation starts with deploy configuration |
+| PR | Not opened; bot data PR #13 was open at setup and is allowed |
+| Last commit on branch | `7e87aa3 fix: bridge dispatched ci to required check (#12)` |
+| Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -120,6 +120,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 - [x] Task 9 live failure diagnosis: scheduled run `45706368108` created PR #11 and dispatched CI run `45706480058`; CI passed on PR #11's exact head SHA, but PR status rollup stayed empty and auto-merge remained blocked. GitHub's official required-check troubleshooting documentation confirms `workflow_dispatch` job checks do not appear on a PR or satisfy ruleset checks. Later scheduled run `45753344625` correctly failed the stale-PR alarm.
 - [x] Task 9 required-check fix: added a fail-closed run validator/payload builder, `checks: write` only in publish, a bridge that dispatches/waits/validates exact CI then creates the `ci` check through the GitHub Actions app, and stale-PR repair using the same path. Publish timeout is 20 minutes; raw commit statuses are forbidden. Focused 2 files/50 tests and full 32 files/651 tests passed; build complete; audit 0; protected diff and scans clean. Codex Security diff scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` completed with zero findings across the six fix files; no live token mutation was performed.
 - [x] Task 9 required-check fix PR: pushed `task-09-fix-ci-status`, opened PR #12, and its PR-attached required `ci` check passed on exact head SHA `b8a768f2a3214d769707dc59f87b39852c1aadb6` in 20 seconds.
+- [x] Task 9 required-check audit/merge: Claude added four audit commits plus HANDOFF, CI passed, and PR #12 squash-merged as `7e87aa3`; the owner-authorized cleanup deleted leftover remote branch `ingest/45706368108` after verifying its exact merged head.
+- [x] Task 10 Step 0: verified `main` at `7e87aa3`, Node v22.23.5, allowed bot PR #13 open, baseline 32 files/659 tests and production build green; archive has 14 items, all hidden.
+- [x] Task 10 Step 0 live checks: ruleset 27892987 still requires only `ci` from GitHub Actions integration 15368 with squash-only PR merges and no bypass; Wrangler latest is 4.168.0, published 2026-11-24 by Cloudflare; official Cloudflare docs reconfirm static assets, custom 404, automatic trailing slashes and `.node-version` overrides.
+- [x] Task 10 owner decisions: all defaults approved; public origin `https://cue.muatazthaaer.workers.dev`; no paid domain; end-to-end visible-prompt test deferred to Task 11; Arabic alt text, share image and JSON-LD exception remain open.
 
 ## 3. Not done yet
 
@@ -142,7 +146,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 
 ## 4. Exact next command
 
-Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge PR #12. PR #11 is already merged (2026-11-26 07:38 UTC, after the owner re-ran its held `pull_request` `ci` run), so there is no stale PR to repair. On the next changed-data PR, verify the bridge: the PR gets a `ci` check with external id `workflow-run:<id>` from `github-actions`, the ruleset accepts it, auto-merge completes without a manual approval, the merge touches only `data/items.json` and/or `data/heartbeat.txt`, and the branch is deleted. If the PR is still open after 3 hours, the next run must fail with the stale-PR alarm (the bridge check was not accepted). Do not start Task 10 without a new owner prompt.
+Write `tests/deploy-config.test.ts` first, run it to observe the expected missing-file/export failures, then add the minimal Wrangler configuration, Node version file, root redirect and deploy-origin guard. Do not start Task 11.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -217,6 +221,24 @@ Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge
 | 67 | AGENTS.md Task 9 exceptions | Add stored-credential publish checkout, automated data-PR merge and slug-log exceptions; record Task 8 dependency and JSON-LD owner approvals | 2026-11-25 |
 | 68 | Workflow tests | Text/indent policy helper only; no YAML parser or new package | 2026-11-25 |
 | 69 | Sample fixture in CI | Do not run it; workflow data overrides remain banned | 2026-11-25 |
+| 70 | Authorize Task 10 and use branch `task-10-cloudflare-deploy` | Yes, approved default | 2026-11-26 |
+| 71 | Public deployment origin | Commit `https://cue.muatazthaaer.workers.dev`; no Cloudflare build variable; keep `SITE_URL` test-only | 2026-11-26 |
+| 72 | Worker name and workers.dev route | `cue`; `workers_dev: true` | 2026-11-26 |
+| 73 | Paid custom domain | No domain now; stay on the free workers.dev origin | 2026-11-26 |
+| 74 | Root redirect | `/` to `/en/` with 301 through `_redirects`; keep Astro root page | 2026-11-26 |
+| 75 | Static HTML routing | `html_handling: auto-trailing-slash` | 2026-11-26 |
+| 76 | Not-found behavior | Cloudflare `404-page` plus bilingual noindex `dist/404.html` | 2026-11-26 |
+| 77 | First-deploy headers | Add the exact approved CSP, security, Permissions-Policy, HSTS and immutable hashed-asset cache headers | 2026-11-26 |
+| 78 | Web Analytics | Defer; use Worker Metrics only until a later CSP-tested PR | 2026-11-26 |
+| 79 | Wrangler | Use live exact `4.168.0` via `npx --yes`; do not add a dependency | 2026-11-26 |
+| 80 | Cloudflare build Node | Commit `.node-version` as `22` plus LF; verify build log is at least 22.23.4 | 2026-11-26 |
+| 81 | Cloudflare build command | `npm run build` only; no build variables | 2026-11-26 |
+| 82 | Preview builds | Enable public non-production Worker Previews; explicit `preview_urls: true` | 2026-11-26 |
+| 83 | Cloudflare check and ruleset | Informational only; keep only GitHub Actions `ci` required | 2026-11-26 |
+| 84 | Cloudflare credentials in GitHub | Ban tokens, account IDs and Wrangler commands from workflows; Cloudflare keeps its own token | 2026-11-26 |
+| 85 | AGENTS deployment rules | Add the exact Workers Builds token and informational-check rules | 2026-11-26 |
+| 86 | Deploy-file tests | Plain JSON/text parsers only; no new package | 2026-11-26 |
+| 87 | Deferred owner items and end-to-end | Keep Arabic alt text, share-image and JSON-LD exception open; visible-prompt end-to-end moves to Task 11 | 2026-11-26 |
 
 ## 6. [verify] items and results
 
