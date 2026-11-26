@@ -496,10 +496,11 @@ describe('real ingest workflow', () => {
 
   it('contains the open-PR age guard and validates changed paths twice', () => {
     expect(ingestText).toContain(
-      'gh pr list --state open --limit 100 --json number,headRefName,headRefOid,createdAt,isCrossRepository',
+      'gh pr list --state open --limit 100 --json number,headRefName,headRefOid,baseRefName,author,createdAt,isCrossRepository',
     );
     expect(ingestText).toContain('3 * 60 * 60');
-    expect((ingestText.match(/check-ingest-artifact\.mjs --paths/gu) ?? []).length).toBe(2);
+    // Changed paths of this run, of the publish checkout and of a stale PR being repaired.
+    expect((ingestText.match(/check-ingest-artifact\.mjs --paths/gu) ?? []).length).toBe(3);
     expect(ingestText).toContain('check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"');
   });
 });
@@ -567,7 +568,7 @@ describe('ingest workflow audit checks', () => {
 
   it('maps a young PR to a warning and a stale PR to validated repair', () => {
     expect(ingestText).toContain(
-      "          if [ \"$state\" = 'young' ]; then\n            echo \"::warning title=ingest::An ingest pull request is already open\"\n            echo \"no changes\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n          if [ \"$state\" = 'stale' ]; then\n            run_required_ci \"$existing_branch\" \"$existing_sha\"\n            echo \"existing data PR repaired\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n",
+      "          if [ \"$state\" = 'young' ]; then\n            echo \"::warning title=ingest::An ingest pull request is already open\"\n            echo \"no changes\" >> \"$GITHUB_STEP_SUMMARY\"\n            exit 0\n          fi\n          if [ \"$state\" = 'alarm' ]; then\n            echo \"::error title=ingest::An ingest pull request has been open for at least three hours\"\n            exit 1\n          fi\n          if [ \"$state\" = 'stale' ]; then\n            gh api \"repos/${GITHUB_REPOSITORY}/compare/main...${existing_sha}\"",
     );
     expect(ingestText).toContain(
       "          if [ \"$state\" != 'none' ]; then\n            echo \"ERROR ingest: invalid-pr-state\"\n            exit 1\n          fi\n",
@@ -582,6 +583,8 @@ describe('ingest workflow audit checks', () => {
       headRefOid: '9'.repeat(40),
       createdAt: ago(minutes),
       isCrossRepository: false,
+      baseRefName: 'main',
+      author: { login: 'app/github-actions', is_bot: true },
     });
     expect(guardState([])).toBe('none');
     expect(guardState([own(60)])).toBe('young');
@@ -599,5 +602,65 @@ describe('ingest workflow audit checks', () => {
     );
     expect(guardState([{ ...own(400), headRefName: 'ingest/not-a-run' }])).toBe('none');
     expect(guardState([{ ...own(400), headRefOid: 'not-a-sha' }])).toBe('none');
+  });
+
+  it('repairs only stale PRs opened by the Actions bot against main and alarms otherwise', () => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const own = (minutes: number) => ({
+      number: 11,
+      headRefName: 'ingest/1',
+      headRefOid: '9'.repeat(40),
+      createdAt: ago(minutes),
+      isCrossRepository: false,
+      baseRefName: 'main',
+      author: { login: 'app/github-actions', is_bot: true },
+    });
+    expect(guardState([own(400)])).toBe(`stale\t11\tingest/1\t${'9'.repeat(40)}`);
+    for (const author of [
+      { login: 'muataz94', is_bot: false },
+      { login: 'app/github-actions', is_bot: false },
+      { login: 'app/other-bot', is_bot: true },
+      { login: 'github-actions', is_bot: true },
+      null,
+      undefined,
+    ]) {
+      expect(guardState([{ ...own(400), author }]), JSON.stringify(author)).toBe('alarm');
+    }
+    expect(guardState([{ ...own(400), baseRefName: 'release' }])).toBe('alarm');
+    expect(guardState([{ ...own(400), baseRefName: undefined }])).toBe('alarm');
+    // A young PR from anyone still only blocks publishing with a warning.
+    expect(guardState([{ ...own(30), author: { login: 'muataz94', is_bot: false } }])).toBe('young');
+  });
+
+  it('alarms on untrusted stale PRs and validates stale PR files and prior repair before CI', () => {
+    expect(ingestText).toContain(
+      'gh pr list --state open --limit 100 --json number,headRefName,headRefOid,baseRefName,author,createdAt,isCrossRepository',
+    );
+    expect(ingestText).toContain(
+      "          if [ \"$state\" = 'alarm' ]; then\n            echo \"::error title=ingest::An ingest pull request has been open for at least three hours\"\n            exit 1\n          fi\n",
+    );
+    const body = runBodies(ingestText).find((text) => text.includes('run_required_ci()')) ?? '';
+    const start = body.indexOf("if [ \"$state\" = 'stale' ]; then");
+    const end = body.indexOf('fi\nif [ "$state" != \'none\' ]; then');
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const stale = body.slice(start, end);
+    const ordered = [
+      'gh api "repos/${GITHUB_REPOSITORY}/compare/main...${existing_sha}" --jq \'.files[].filename\' > "$RUNNER_TEMP/stale-paths.txt"',
+      'node scripts/ci/check-ingest-artifact.mjs --paths < "$RUNNER_TEMP/stale-paths.txt" > "$RUNNER_TEMP/stale-change-state"',
+      "grep -qx 'changed' \"$RUNNER_TEMP/stale-change-state\"",
+      'gh api "repos/${GITHUB_REPOSITORY}/commits/${existing_sha}/check-runs?check_name=ci&filter=all&per_page=100" > "$RUNNER_TEMP/stale-checks.json"',
+      'node scripts/ci/required-check.mjs --bridged "$RUNNER_TEMP/stale-checks.json" "$existing_sha" > "$RUNNER_TEMP/stale-check-state"',
+      "if grep -qx 'bridged' \"$RUNNER_TEMP/stale-check-state\"; then\n    echo \"::error title=ingest::An ingest pull request has been open for at least three hours\"\n    exit 1\n  fi",
+      "grep -qx 'missing' \"$RUNNER_TEMP/stale-check-state\"",
+      'run_required_ci "$existing_branch" "$existing_sha"',
+      'echo "existing data PR repaired" >> "$GITHUB_STEP_SUMMARY"\n  exit 0',
+    ];
+    let previous = -1;
+    for (const command of ordered) {
+      const position = stale.indexOf(command);
+      expect(position, command).toBeGreaterThan(previous);
+      previous = position;
+    }
   });
 });
