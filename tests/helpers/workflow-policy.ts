@@ -228,7 +228,7 @@ export function checkWorkflow(fileName: string, source: string): string[] {
     /\bgit\s+push\s+origin\s+(?:HEAD:)?main(?:\s|$)/u,
     /\bgit\s+add\s+(?:-A|\.)\s*$/mu,
     /\bgit\s+commit\s+-(?:a|am)\b/u,
-    /\b(?:npx\s+(?:--yes\s+)?wrangler(?:@[^\s]+)?|wrangler(?:@[^\s]+)?)\s+deploy\b/u,
+    /\bwrangler\b/iu,
   ];
   if (forbiddenCommands.some((pattern) => pattern.test(text))) add('forbidden-command');
   if (/^\s*continue-on-error:\s*true\s*$/mu.test(text)) add('continue-on-error');
