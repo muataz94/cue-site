@@ -163,6 +163,8 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
 - [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
 - [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
+- [ ] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
+- [ ] Task 10 Step 12: owner dashboard connection, branch control and every live `curl.exe`/browser check, recorded in section 6.
 
 ## 4. Exact next command
 
@@ -676,4 +678,26 @@ Mutations: 19 tried (author/base/fork filters, stale path allowlist and alarm, b
 | 7 | low | `.github/workflows/ingest.yml:161` | Open `ingest/<non-digits>` PRs no longer block publishing (before: any `ingest/` prefix). Harmless; noted for the record. | Recorded. | - | open |
 
 Security scan: the PR touches `scripts/` and `.github/`; the owner should run `/claude-security:claude-security` ("scan changes") on the patched branch before merging.
+Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
+
+### Task 10: chore: cloudflare deploy config (PR #14)
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-26 at `6a90e52`, fresh clone. PR #14: base `main`, branch `task-10-cloudflare-deploy`, title exact, mergeable; `ci` check-run on the head SHA: success, app `github-actions`. No Cloudflare check yet (repository not connected; expected).
+Commands: `npm ci` ok (0 vulnerabilities), `npm test` 35 files/673 tests (674 after the audit patch), `npm run build` `Complete!` (only the known root-route warning), `npm audit --audit-level=high` 0, `git status --porcelain` clean. Sample fixture over `data/items.json`: 673 passed, build complete, 16 JSON-LD blocks, then restored with no diff.
+dist: `_headers` and `_redirects` equal `public/`; `404.html` noindex, `lang="en"` shell with one `lang="ar" dir="rtl"` block, one ember action, no canonical/hreflang/OG/JSON-LD; `index.html` is the meta-refresh fallback only; robots, sitemap, canonical, OG and JSON-LD `embedUrl` use `https://cue.muatazthaaer.workers.dev`; `cue.example` absent from `dist`; sitemap has no `/404`. Inline `<script>` in dist (real and sample data): only `type="application/ld+json"`; no `<style>` element or `style=` attribute; scripts, stylesheets and fonts same-origin; images same-origin or `i.ytimg.com`; the only external host in built JS is `www.youtube-nocookie.com` (frame-src). No `<form>`, so `form-action 'none'` breaks nothing. `WORKERS_CI=1 SITE_URL=https://cue.example npm run build` exits 1 with `SITE_URL not deployable`; `WORKERS_CI=1` with the committed origin builds.
+D1, D2, D10, D11, D14, D16 pass; protected paths (`.github`, `scripts`, `data`, package files, `src/pages/index.astro`, hidden/unsafe-HTML tests, fixtures, `jsonld.ts`, `seo.ts`) unchanged. New tests fail on `main` for the right reason (missing files, `assertDeploySite is not a function`, placeholder origin). No test weakened: the only removed test lines are the sanctioned `DEFAULT_SITE_URL` expectation and the replaced (stricter) workflow-env regex.
+Mutations: 13 tried (unsafe-inline, 302, no `not_found_handling`, config without the guard, placeholder-only guard, `style=` on 404, Node 24, no noindex, no HSTS, no `dir="rtl"`, inline script on 404, `wrangler versions upload`/`preview`/`pages deploy` in a workflow): all caught after the patch; 2 survived before it (config without the guard; non-deploy Wrangler commands).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `astro.config.mjs:8` | `assertDeploySite` was only unit-tested; removing the call from the Astro config left all 673 tests green, so the "a Cloudflare build cannot ship the placeholder" guarantee had no test. | Test loads the real config with `WORKERS_CI=1`: fails for the placeholder and `https://other.workers.dev`, loads for the committed origin and for local overrides. | audit patch 0001 | fixed |
+| 2 | medium | `tests/helpers/workflow-policy.ts:231` | Policy matched only `wrangler deploy`; `wrangler versions upload`/`versions deploy`/`preview`/`pages deploy` and `npm install --global wrangler` passed, contrary to AGENTS.md section 4 and decision 84 ("no `wrangler` command in GitHub"). | Test cases first (red 1/47), then `forbidden-command` for any `wrangler` word. | audit patches 0002, 0003 | fixed |
+| 3 | low | `tests/headers.test.ts:72` | `dist/_headers` was not compared with `public/_headers` (only `_redirects` was). | Byte-equality assertion. | audit patch 0004 | fixed |
+| 4 | low | `src/components/Header.astro:8`, `Footer.astro:9`, `LangLink.astro:9` | Files outside the prompt's Modify list (new `includeHreflang` prop, default on, off only on the 404 page) and not named in the PR body (HANDOFF section 2 mentions it). Behaviour on other pages unchanged and pinned by `layout-dist` hreflang tests. | Recorded here. | - | accepted |
+| 5 | low | `astro.config.mjs:16` | `!page.includes('/404')` (as the prompt specified) would also drop a prompt page whose slug starts with `404` (title beginning "404"). `@astrojs/sitemap` already omits the 404 page by itself (checked: removing the clause still gives 0 `/404` entries). | Owner choice for a later PR: match `${site}/404/` exactly or drop the clause. | - | open |
+| 6 | low | `docs/HANDOFF.md:148` | Section 3 had no open Task 10 items (merge, Step 12 dashboard and live checks). PR body "Tasks 11-12" omits Lighthouse, Search Console and the channel URL items (HANDOFF section 7 has them). | Two open rows added to section 3. | this commit | fixed |
+| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | open ([verify]) |
+| 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Owner [verify] with `curl.exe -sI "$s/404/"` during Step 12. | - | open ([verify]) |
+
+Not verifiable offline (Step 12): live headers on 200, 404 and redirect responses; `/` 301 and `/en` 307; `_headers`/`_redirects` returning 404; Node version and clean install in the Cloudflare log; preview `X-Robots-Tag`; facade playback, copy button and fonts under the live CSP and Permissions-Policy (Chrome console clean).
 Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
