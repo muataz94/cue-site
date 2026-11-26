@@ -152,6 +152,7 @@ jobs:
               echo "ERROR ingest: invalid-ci-run"
               return 1
             fi
+            node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id"
             gh run watch "$ci_run_id" --exit-status
             gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url > "$RUNNER_TEMP/ci-run.json"
             node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"
