@@ -457,6 +457,7 @@ Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After th
 - Task 9 audit low (open): when a younger ingest PR is open, the summary says `no changes` although this run's data is dropped (the next run recomputes it).
 - Task 9 audit low (open): `check-ingest-artifact.mjs` reads a file fully before the 5 MiB check; an oversized artifact fails closed but can use a lot of memory.
 - Task 9 live finding (fix in `task-09-fix-ci-status`): GitHub does not evaluate checks from `workflow_dispatch` for pull-request required checks, even on the exact head SHA. The fix waits for and validates that run, then uses the GitHub Actions app's `checks: write` permission to create the required `ci` check on the same SHA. It also repairs validated stale `ingest/<run id>` PRs, including PR #11, without accepting fork or malformed branches.
+- Task 10 audit (open): on Windows, `tests/deploy-config.test.ts:120` (four `astro.config` subprocess loads) goes past the 5 s Vitest default, so local `npm test` shows 673/674; `npx vitest run --testTimeout=30000` passes 674. CI on Linux passes. Fix later with an explicit per-test timeout.
 
 ## 8. Environment notes
 
@@ -707,9 +708,21 @@ Mutations: 13 tried (unsafe-inline, 302, no `not_found_handling`, config without
 | 4 | low | `src/components/Header.astro:8`, `Footer.astro:9`, `LangLink.astro:9` | Files outside the prompt's Modify list (new `includeHreflang` prop, default on, off only on the 404 page) and not named in the PR body (HANDOFF section 2 mentions it). Behaviour on other pages unchanged and pinned by `layout-dist` hreflang tests. | Recorded here. | - | accepted |
 | 5 | low | `astro.config.mjs:16` | `!page.includes('/404')` (as the prompt specified) would also drop a prompt page whose slug starts with `404` (title beginning "404"). `@astrojs/sitemap` already omits the 404 page by itself (checked: removing the clause still gives 0 `/404` entries). | Owner choice for a later PR: match `${site}/404/` exactly or drop the clause. | - | open |
 | 6 | low | `docs/HANDOFF.md:148` | Section 3 had no open Task 10 items (merge, Step 12 dashboard and live checks). PR body "Tasks 11-12" omits Lighthouse, Search Console and the channel URL items (HANDOFF section 7 has them). | Two open rows added to section 3. | this commit | fixed |
-| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | open ([verify]) |
+| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | closed (first production build passed, no compatibility-date error) |
 | 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Owner [verify] with `curl.exe -sI "$s/404/"` during Step 12. | - | open ([verify]) |
-| 9 | high | `wrangler.jsonc` | PR #15 proved that Workers Builds preview deploys fail when the required top-level `previews` block is absent. Production deploys are unaffected. | Added red/green exact-shape coverage and the official empty `"previews": {}` block without moving production assets, routes or variables into it. | this PR | fixed |
 
 Not verifiable offline (Step 12): live headers on 200, 404 and redirect responses; `/` 301 and `/en` 307; `_headers`/`_redirects` returning 404; Node version and clean install in the Cloudflare log; preview `X-Robots-Tag`; facade playback, copy button and fonts under the live CSP and Permissions-Policy (Chrome console clean).
 Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
+
+### Task 10 fix: fix: add workers previews configuration (PR #16)
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-26 at `9673760`, REST only. PR #16: base `main`, branch `task-10-fix-previews-block`; checks `ci` (github-actions) and `Workers Builds: cue` (cloudflare-workers-and-pages) success on the head. Three files changed, as the task requires; no workflow, script, package, lockfile or data change. The new test fails without the block and no assertion was weakened; no helper or sibling test reads `wrangler.jsonc`. Cloudflare docs: the top-level `previews` block is required and may be empty; `assets` and `compatibility_date` stay top-level.
+Live preview check (Claude, 2026-11-26): the preview build ran `wrangler preview` and deployed; the Cloudflare PR comment links only to the build log, the preview URL is in the log; `/en/` on the preview returned 200 with `x-robots-tag: noindex` and a CSP header; its canonical still points at the production origin.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | medium | `docs/HANDOFF.md` section 9 | The builder added its own row to the PR #14 audit table. | Row removed there and recorded in this block. | audit patch | fixed |
+| 2 | medium | `tests/deploy-config.test.ts:120` | On Windows four `astro.config` subprocess loads go past the 5 s default, so local `npm test` shows 673/674; CI on Linux passes. | Recorded in section 7; raise the timeout in a separate PR. | - | open (section 7) |
+| 3 | low | `docs/HANDOFF.md` section 9 | PR #14 row 7 (`compatibility_date`) still said open after the first production build passed. | Marked closed. | audit patch | fixed |
+
+Result: merge after the audit patch is applied and `ci` passes. No critical or high findings.
