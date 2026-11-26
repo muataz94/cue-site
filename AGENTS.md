@@ -38,6 +38,7 @@ Secrets and accounts
 - Never commit secrets: tokens, passwords, API keys, `.env*`, `.dev.vars*`, `*.pem`, `*.key`, `.mcp.json` with a real token, `.wrangler/`. If you see one in the working tree or in `git status`, stop and tell the owner. Do not try to remove it from history yourself.
 - Never create, request, paste or use a GitHub personal access token (classic or fine-grained). Phase A needs none. Later automation uses the built-in `GITHUB_TOKEN` or a repo-scoped deploy key only.
 - Never ask the owner to paste a password, token, PIN or recovery code into the chat.
+- Deploys run only in Cloudflare Workers Builds with Cloudflare's own token; no Cloudflare token, account ID or `wrangler` command in GitHub (owner decision 84).
 
 Untrusted text in the page
 - Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`). One exception (Task 8, owner decision 50): the prompt page's JSON-LD block `<script type="application/ld+json" slot="head" set:html={jsonLd} />`, where `jsonLd` is the escaped output of `videoJsonLd()`; `tests/no-unsafe-html.test.ts` allows exactly that and nothing else.
@@ -108,14 +109,16 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 7 | `task-07-prompt-pages` | `feat: prompt and category pages` |
 | 8 | `task-08-seo` | `feat: seo metadata, hreflang, sitemap and video json-ld` |
 | 9 | `task-09-ci-ingest` | `ci: add test/build workflow and hourly ingest` |
-| 10 | `task-10-cloudflare` | `chore: cloudflare deploy config` |
+| 10 | `task-10-cloudflare-deploy` | `chore: cloudflare deploy config` |
 | 11 | `task-11-launch` | `docs: launch checklist` |
 | 12 | `task-12-security` | `chore: security headers, input validation and scanning` |
 | 13 | `task-13-admin-api` | `feat: admin API with D1 and Cloudflare Access login` |
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-9 are authorised. Do not start Task 10 or later without a new prompt from the owner.
+Tasks 1-10 are authorised. Do not start Task 11 or later without a new prompt from the owner.
+
+The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
 Automated data PRs: branch `ingest/<run id>`, title `data: update prompts`, made only by `ingest.yml`.
 

@@ -5,9 +5,10 @@ import { CHANNEL_URL } from '../lib/site';
 
 interface Props {
   lang: Lang;
+  includeHreflang?: boolean;
 }
 
-const { lang } = Astro.props;
+const { lang, includeHreflang = true } = Astro.props;
 ---
 
 <header class="site-header">
@@ -20,7 +21,7 @@ const { lang } = Astro.props;
       <a href={`/${lang}/#library`}>{t(lang, 'nav.library')}</a>
     </nav>
     <nav class="language-nav" aria-label={t(lang, 'lang.label')}>
-      <LangLink lang={lang} />
+      <LangLink lang={lang} includeHreflang={includeHreflang} />
     </nav>
     <a class="follow-link" href={CHANNEL_URL}>
       <span class="follow-long">{t(lang, 'header.follow')}</span>

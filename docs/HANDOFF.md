@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
+Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 PR #14 open and green)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 9 live automation fix after first changed-data PR |
-| Current task | Bridge dispatched CI to the required PR check and recover stale bot PRs |
-| Branch | `task-09-fix-ci-status` (from `main` at `6de2ff4`) |
-| Step | Fix PR #12 open; required `ci` passed; audit/merge next |
-| Status | Waiting for owner audit and squash-merge; live recovery of PR #11 remains |
-| PR | #12 open and green; data PR #11 remains blocked until this fix merges |
-| Last commit on branch | `b8a768f fix: bridge dispatched ci to required check` |
-| Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
+| Phase | Task 10 Cloudflare deploy configuration |
+| Current task | Configure a static Cloudflare Worker for `https://cue.muatazthaaer.workers.dev` without credentials in GitHub |
+| Branch | `task-10-cloudflare-deploy` (from `main` at `7e87aa3`) |
+| Step | Steps 9-11: branch pushed, PR open, required CI green, handoff ready |
+| Status | PR open, waiting for owner/Claude audit and squash-merge |
+| PR | #14 open with exact title; required `ci` passed in 19 s (run `45850934059`); no Cloudflare check yet, as expected |
+| Last commit on branch | `e001d6b chore: cloudflare deploy config` |
+| Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -120,6 +120,30 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 - [x] Task 9 live failure diagnosis: scheduled run `45706368108` created PR #11 and dispatched CI run `45706480058`; CI passed on PR #11's exact head SHA, but PR status rollup stayed empty and auto-merge remained blocked. GitHub's official required-check troubleshooting documentation confirms `workflow_dispatch` job checks do not appear on a PR or satisfy ruleset checks. Later scheduled run `45753344625` correctly failed the stale-PR alarm.
 - [x] Task 9 required-check fix: added a fail-closed run validator/payload builder, `checks: write` only in publish, a bridge that dispatches/waits/validates exact CI then creates the `ci` check through the GitHub Actions app, and stale-PR repair using the same path. Publish timeout is 20 minutes; raw commit statuses are forbidden. Focused 2 files/50 tests and full 32 files/651 tests passed; build complete; audit 0; protected diff and scans clean. Codex Security diff scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` completed with zero findings across the six fix files; no live token mutation was performed.
 - [x] Task 9 required-check fix PR: pushed `task-09-fix-ci-status`, opened PR #12, and its PR-attached required `ci` check passed on exact head SHA `b8a768f2a3214d769707dc59f87b39852c1aadb6` in 20 seconds.
+- [x] Task 9 required-check audit/merge: Claude added four audit commits plus HANDOFF, CI passed, and PR #12 squash-merged as `7e87aa3`; the owner-authorized cleanup deleted leftover remote branch `ingest/45706368108` after verifying its exact merged head.
+- [x] Task 10 Step 0: verified `main` at `7e87aa3`, Node v22.23.5, allowed bot PR #13 open, baseline 32 files/659 tests and production build green; archive has 14 items, all hidden.
+- [x] Task 10 Step 0 live checks: ruleset 27892987 still requires only `ci` from GitHub Actions integration 15368 with squash-only PR merges and no bypass; Wrangler latest is 4.168.0, published 2026-11-24 by Cloudflare; official Cloudflare docs reconfirm static assets, custom 404, automatic trailing slashes and `.node-version` overrides.
+- [x] Task 10 owner decisions: all defaults approved; public origin `https://cue.muatazthaaer.workers.dev`; no paid domain; end-to-end visible-prompt test deferred to Task 11; Arabic alt text, share image and JSON-LD exception remain open.
+- [x] Task 10 Step 1 TDD: deploy-config suite first failed on missing `wrangler.jsonc`, `.node-version`, `_redirects`, the real origin and `assertDeploySite`; after implementation 1 file/5 tests passed. Full suite passed 33 files/664 tests; build `Complete!`; public/dist redirect SHA-256 values match.
+- [x] Task 10 Step 1 implementation: exact static Worker config (`cue`, 2026-11-26 compatibility date, workers.dev/previews on, auto trailing slash, 404-page), Node 22 selector, root 301, real default origin and fail-closed Workers-build origin guard; no dependency or workflow change.
+- [x] Task 10 Step 2 TDD: headers suite first failed only because `public/_headers` was absent; after adding the exact approved rules, 1 file/5 tests passed. Full suite passed 34 files/669 tests; build `Complete!`; public/dist header SHA-256 values match.
+- [x] Task 10 Step 2 coverage: exact raw and parsed CSP, no unsafe/hash/nonce/wildcard/http sources, exact security/HSTS/Permissions-Policy, facade-derived iframe features, immutable hashed assets, CRLF parsing, malformed ordering, and built HTML/CSS resource compatibility.
+- [x] Task 10 Step 3 TDD: the new not-found suite first failed all three tests because `dist/404.html` was absent. The first implementation run exposed a real page-wide `hreflang` mismatch from the shared language switch; a default-on component option now removes it only on the 404 page, and the focused 3-test suite passes.
+- [x] Task 10 Step 3 implementation: added one bilingual English-shell/Arabic-block `404.astro`, five keys in both sorted dictionaries (Arabic as `\uXXXX`), noindex, links to both locale homes, exactly one ember library action, no canonical/hreflang/OG/JSON-LD, and an explicit sitemap exclusion.
+- [x] Task 10 Step 3 verification: i18n plus 404 suites passed 16 tests; standalone build completed with `dist/404.html` and only the known root-route warning. Two full runs hit unrelated transient Windows subprocess timeout caps (hidden-item build, then ingest CLI); each affected behavior passed alone unchanged, no timeout/test was weakened, and the clean exact `npm test` rerun passed 35 files/672 tests.
+- [x] Task 10 Step 4 TDD: six new workflow-policy cases first produced exactly two expected failures because Cloudflare credential names and Wrangler deploy commands were not guarded; all 45 existing cases passed in the red run.
+- [x] Task 10 Step 4 implementation: the shared policy now reports `forbidden-workflow-env` for `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `CF_API_TOKEN`, and `forbidden-command` for direct, `npx`, `--yes` and version-pinned Wrangler deploy invocations. No workflow changed.
+- [x] Task 10 Step 4 verification: focused workflow suite passed 47/47, exact full suite passed 35 files/672 tests, and production build completed with four pages and only the known root-route warning.
+- [x] Task 10 Step 5 guard proofs 1-3: adding `'unsafe-inline'` failed two exact CSP checks; changing the root 301 to 302 failed the exact redirect check; removing `not_found_handling` failed the exact Wrangler object check. Each mutation was reverted before the next.
+- [x] Task 10 Step 5 guard proof 4 found a real gap: with `DEFAULT_SITE_URL` mutated to the placeholder, `WORKERS_CI=1 npm run build` incorrectly succeeded because the guard compared only with the mutable default. Added a failing in-memory mutation regression, then made the placeholder independently undeployable; the repeated exact build fails during config load with `SITE_URL not deployable` and exit 1. The environment and real origin were restored.
+- [x] Task 10 Step 5 guard proofs 5-7: `style="x"` on the 404 page failed source safety naming that file; a scratch workflow failed both the exact-directory and `forbidden-command` checks; Node selector 24 failed on `24\n` versus `22\n`. The style, scratch workflow and selector were all removed/restored.
+- [x] Task 10 Step 5 clean verification: four guard suites passed 72/72; production build completed with four pages and only the known root warning. One full run hit two unrelated existing workflow subprocess timeouts after both cases had passed focused; no timeout was changed, and the unchanged exact rerun passed 35 files/673 tests.
+- [x] Task 10 Step 6 real-data verification: exact full suite passed 35 files/673 tests; production build completed with four pages and only the known root warning; audit found 0 vulnerabilities; `dist/_headers`, `dist/_redirects` and `dist/404.html` exist; protected-path diff against `main` is empty.
+- [x] Task 10 Step 6 sample verification: temporary approved fixture produced 8 visible/2 hidden items; exact full suite passed 35 files/673 tests; build completed with 32 HTML pages and 16 JSON-LD blocks; 0 hidden-ID hits, 0 `/404` sitemap hits, and source/dist `_headers` hashes match. Restored the real 14-item archive byte-for-byte at SHA-256 `91A394AE4188E642FE65C8F0D6E1C3EA19378DA20DF30F8410D5D602588E18BC` with no diff.
+- [x] Task 10 Step 6 exact scans: placeholder appears only as `PLACEHOLDER_SITE_URL`; `.github` has no Cloudflare credential/account/Wrangler text; required new files are ASCII-only. Live ruleset remains active, squash-only, no bypass and requires only `ci` from integration 15368; only allowed bot data PR #13 is open.
+- [x] Task 10 Steps 7-8 secrets/self-review: 22 expected files in the branch diff; no sensitive filename, secret-shaped value, email, dependency, lockfile, workflow, script, data, root-page, existing hidden guard or unsafe-HTML guard change; no skipped/focused test or existing timeout relaxation; complete diff and never-do rules reviewed; ignored PR body finalized with owner answers, exact assets, evidence, failure limits and post-merge steps.
+- [x] Task 10 Steps 9-10: final commit `e001d6b`, branch pushed, and PR #14 opened with exact title/body. PR base/head/title and head SHA verified; required GitHub Actions `ci` run `45850934059` passed every step in 19 seconds; no Cloudflare check exists before the repository connection, as expected.
+- [x] Task 10 Step 11: HANDOFF set to PR-open/waiting-for-audit. No Task 11 work or Cloudflare dashboard setting started.
 
 ## 3. Not done yet
 
@@ -139,10 +163,12 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 - [x] Owner applied the Task 8 patches, approved the open dependency/JSON-LD decisions, pushed, passed CI and squash-merged PR #8 as `eddf1ea`.
 - [x] Task 9 Steps 1-11: heartbeat/artifact/workflows, guards, local verification, PR and CI complete.
 - [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
+- [ ] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
+- [ ] Task 10 Step 12: owner dashboard connection, branch control and every live `curl.exe`/browser check, recorded in section 6.
 
 ## 4. Exact next command
 
-Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge PR #12. PR #11 is already merged (2026-11-26 07:38 UTC, after the owner re-ran its held `pull_request` `ci` run), so there is no stale PR to repair. On the next changed-data PR, verify the bridge: the PR gets a `ci` check with external id `workflow-run:<id>` from `github-actions`, the ruleset accepts it, auto-merge completes without a manual approval, the merge touches only `data/items.json` and/or `data/heartbeat.txt`, and the branch is deleted. If the PR is still open after 3 hours, the next run must fail with the stale-PR alarm (the bridge check was not accepted). Do not start Task 10 without a new owner prompt.
+Ask Claude to audit PR #14 with `AUDIT-PLAYBOOK.md`. After the audit fixes are applied and `ci` is green, squash-merge PR #14 and tell Codex `AUDIT DONE`. Do not connect Cloudflare or start Task 11 before the merge is verified.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -217,6 +243,24 @@ Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge
 | 67 | AGENTS.md Task 9 exceptions | Add stored-credential publish checkout, automated data-PR merge and slug-log exceptions; record Task 8 dependency and JSON-LD owner approvals | 2026-11-25 |
 | 68 | Workflow tests | Text/indent policy helper only; no YAML parser or new package | 2026-11-25 |
 | 69 | Sample fixture in CI | Do not run it; workflow data overrides remain banned | 2026-11-25 |
+| 70 | Authorize Task 10 and use branch `task-10-cloudflare-deploy` | Yes, approved default | 2026-11-26 |
+| 71 | Public deployment origin | Commit `https://cue.muatazthaaer.workers.dev`; no Cloudflare build variable; keep `SITE_URL` test-only | 2026-11-26 |
+| 72 | Worker name and workers.dev route | `cue`; `workers_dev: true` | 2026-11-26 |
+| 73 | Paid custom domain | No domain now; stay on the free workers.dev origin | 2026-11-26 |
+| 74 | Root redirect | `/` to `/en/` with 301 through `_redirects`; keep Astro root page | 2026-11-26 |
+| 75 | Static HTML routing | `html_handling: auto-trailing-slash` | 2026-11-26 |
+| 76 | Not-found behavior | Cloudflare `404-page` plus bilingual noindex `dist/404.html` | 2026-11-26 |
+| 77 | First-deploy headers | Add the exact approved CSP, security, Permissions-Policy, HSTS and immutable hashed-asset cache headers | 2026-11-26 |
+| 78 | Web Analytics | Defer; use Worker Metrics only until a later CSP-tested PR | 2026-11-26 |
+| 79 | Wrangler | Use live exact `4.168.0` via `npx --yes`; do not add a dependency | 2026-11-26 |
+| 80 | Cloudflare build Node | Commit `.node-version` as `22` plus LF; verify build log is at least 22.23.4 | 2026-11-26 |
+| 81 | Cloudflare build command | `npm run build` only; no build variables | 2026-11-26 |
+| 82 | Preview builds | Enable public non-production Worker Previews; explicit `preview_urls: true` | 2026-11-26 |
+| 83 | Cloudflare check and ruleset | Informational only; keep only GitHub Actions `ci` required | 2026-11-26 |
+| 84 | Cloudflare credentials in GitHub | Ban tokens, account IDs and Wrangler commands from workflows; Cloudflare keeps its own token | 2026-11-26 |
+| 85 | AGENTS deployment rules | Add the exact Workers Builds token and informational-check rules | 2026-11-26 |
+| 86 | Deploy-file tests | Plain JSON/text parsers only; no new package | 2026-11-26 |
+| 87 | Deferred owner items and end-to-end | Keep Arabic alt text, share-image and JSON-LD exception open; visible-prompt end-to-end moves to Task 11 | 2026-11-26 |
 
 ## 6. [verify] items and results
 
@@ -320,9 +364,21 @@ Apply the PR #12 audit patch (section 9), push, wait for `ci`, then squash-merge
 | Task 9 scheduled runs observed | Actions API and run logs | run `45706368108` published PR #11; run `45753344625` later failed the designed stale-PR alarm | 2026-11-26 |
 | Task 9 required-check root cause | PR #11 rollup; dispatched run `45706480058`; official GitHub required-check troubleshooting | dispatched CI passed exact head SHA but `workflow_dispatch` is ineligible for PR ruleset evaluation; PR #11 remained blocked | 2026-11-26 |
 | Task 9 required-check fix | focused/full tests; build; audit; protected diff; workflow/ASCII scans; Codex Security diff scan | 2 files/50 and 32 files/651 passed; build `Complete!`; 0 vulnerabilities; protected diff and scans empty; security scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` sealed with zero findings | 2026-11-26 |
+| Task 10 baseline and live facts | `npm test`; `npm run build`; ruleset/API/docs checks | 32 files/659 tests and build passed; 14/14 archive items hidden; ruleset still requires only GitHub Actions `ci`; Wrangler 4.168.0 published 2026-11-24 | 2026-11-26 |
+| Task 10 Step 1 deploy config | focused/full tests; build; `_redirects` source/dist hash | 1 file/5 and 33 files/664 tests passed; build complete; root 301 asset bytes match; real origin and Workers-build guard active | 2026-11-26 |
+| Task 10 Step 2 headers | focused/full tests; build; `_headers` source/dist hash | 1 file/5 and 34 files/669 tests passed; build complete; exact security/cache header asset bytes match | 2026-11-26 |
+| Task 10 Step 3 bilingual 404 | focused red/green; i18n plus 404 tests; exact `npm test`; `npm run build` | missing page failed 3/3 first; final focused 16/16, full 35 files/672 tests and build passed; `dist/404.html` has no discovery/social metadata or hidden IDs and is absent from sitemap; transient Windows subprocess timeouts passed alone and on clean rerun without changing tests | 2026-11-26 |
+| Task 10 Step 4 workflow deployment guards | focused red/green; exact `npm test`; `npm run build` | red run failed only the two new policy groups; focused 47/47 and full 35 files/672 tests passed; build complete; no workflow changed | 2026-11-26 |
+| Task 10 Step 5 guard proofs | seven isolated mutations; focused/full tests; build | all seven caught after the placeholder-guard fix; the first placeholder build unexpectedly succeeded and produced the only real fix; clean focused 72/72, full 35 files/673 tests and build passed; every temporary mutation reverted | 2026-11-26 |
+| Task 10 Step 6 final real/sample verification | exact full suites/builds; audit; dist/protected/scans | real and sample each passed 35 files/673 tests; builds 4 and 32 HTML pages; 0 vulnerabilities; required dist assets present; protected diff/scans clean; real archive restored exactly | 2026-11-26 |
+| Task 10 Steps 7-8 secrets/self-review | complete branch diff; secret/email/unsafe/test scans; live ruleset/PR API | no secret/email/unsafe/dependency/protected change; no test weakening; ruleset unchanged with only `ci`; only bot PR #13 open; ready for exact final commit/title | 2026-11-26 |
+| Task 10 PR #14 | push; PR create; metadata/check API; run watch | exact title/base/head/head SHA; required `ci` run `45850934059` passed in 19 s; no pre-connection Cloudflare check | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
+- Task 11: run Lighthouse on the live workers.dev origin with headers included; test one visible prompt page under the live CSP (no console violation; copy button and facade work); submit `https://cue.muatazthaaer.workers.dev/sitemap-index.xml` in Search Console using HTML-tag or URL-prefix verification [verify]; add the site URL to the channel About and descriptions.
+- Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
+- Open unchanged for later work: Task 4 lock-file/fsync lows; Task 9 lows; Arabic alt text, OG/share-image choice and the owner-approved JSON-LD `set:html` exception.
 - Node v24.19.0 was initially installed; owner replaced it with required Node v22.23.5 before scaffolding.
 - The prescribed robocopy command copied Astro's generic `AGENTS.md` over the project-specific file. Codex restored the captured project instructions; future scaffold copies must exclude `AGENTS.md`.
 - Deleting `E:\Cue Clips Website\cue-scaffold` was blocked twice by execution policy; owner completed it manually.
@@ -622,4 +678,26 @@ Mutations: 19 tried (author/base/fork filters, stale path allowlist and alarm, b
 | 7 | low | `.github/workflows/ingest.yml:161` | Open `ingest/<non-digits>` PRs no longer block publishing (before: any `ingest/` prefix). Harmless; noted for the record. | Recorded. | - | open |
 
 Security scan: the PR touches `scripts/` and `.github/`; the owner should run `/claude-security:claude-security` ("scan changes") on the patched branch before merging.
+Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.
+
+### Task 10: chore: cloudflare deploy config (PR #14)
+
+Audited by: Claude (Opus, a different agent from the builder) on 2026-11-26 at `6a90e52`, fresh clone. PR #14: base `main`, branch `task-10-cloudflare-deploy`, title exact, mergeable; `ci` check-run on the head SHA: success, app `github-actions`. No Cloudflare check yet (repository not connected; expected).
+Commands: `npm ci` ok (0 vulnerabilities), `npm test` 35 files/673 tests (674 after the audit patch), `npm run build` `Complete!` (only the known root-route warning), `npm audit --audit-level=high` 0, `git status --porcelain` clean. Sample fixture over `data/items.json`: 673 passed, build complete, 16 JSON-LD blocks, then restored with no diff.
+dist: `_headers` and `_redirects` equal `public/`; `404.html` noindex, `lang="en"` shell with one `lang="ar" dir="rtl"` block, one ember action, no canonical/hreflang/OG/JSON-LD; `index.html` is the meta-refresh fallback only; robots, sitemap, canonical, OG and JSON-LD `embedUrl` use `https://cue.muatazthaaer.workers.dev`; `cue.example` absent from `dist`; sitemap has no `/404`. Inline `<script>` in dist (real and sample data): only `type="application/ld+json"`; no `<style>` element or `style=` attribute; scripts, stylesheets and fonts same-origin; images same-origin or `i.ytimg.com`; the only external host in built JS is `www.youtube-nocookie.com` (frame-src). No `<form>`, so `form-action 'none'` breaks nothing. `WORKERS_CI=1 SITE_URL=https://cue.example npm run build` exits 1 with `SITE_URL not deployable`; `WORKERS_CI=1` with the committed origin builds.
+D1, D2, D10, D11, D14, D16 pass; protected paths (`.github`, `scripts`, `data`, package files, `src/pages/index.astro`, hidden/unsafe-HTML tests, fixtures, `jsonld.ts`, `seo.ts`) unchanged. New tests fail on `main` for the right reason (missing files, `assertDeploySite is not a function`, placeholder origin). No test weakened: the only removed test lines are the sanctioned `DEFAULT_SITE_URL` expectation and the replaced (stricter) workflow-env regex.
+Mutations: 13 tried (unsafe-inline, 302, no `not_found_handling`, config without the guard, placeholder-only guard, `style=` on 404, Node 24, no noindex, no HSTS, no `dir="rtl"`, inline script on 404, `wrangler versions upload`/`preview`/`pages deploy` in a workflow): all caught after the patch; 2 survived before it (config without the guard; non-deploy Wrangler commands).
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| 1 | high | `astro.config.mjs:8` | `assertDeploySite` was only unit-tested; removing the call from the Astro config left all 673 tests green, so the "a Cloudflare build cannot ship the placeholder" guarantee had no test. | Test loads the real config with `WORKERS_CI=1`: fails for the placeholder and `https://other.workers.dev`, loads for the committed origin and for local overrides. | audit patch 0001 | fixed |
+| 2 | medium | `tests/helpers/workflow-policy.ts:231` | Policy matched only `wrangler deploy`; `wrangler versions upload`/`versions deploy`/`preview`/`pages deploy` and `npm install --global wrangler` passed, contrary to AGENTS.md section 4 and decision 84 ("no `wrangler` command in GitHub"). | Test cases first (red 1/47), then `forbidden-command` for any `wrangler` word. | audit patches 0002, 0003 | fixed |
+| 3 | low | `tests/headers.test.ts:72` | `dist/_headers` was not compared with `public/_headers` (only `_redirects` was). | Byte-equality assertion. | audit patch 0004 | fixed |
+| 4 | low | `src/components/Header.astro:8`, `Footer.astro:9`, `LangLink.astro:9` | Files outside the prompt's Modify list (new `includeHreflang` prop, default on, off only on the 404 page) and not named in the PR body (HANDOFF section 2 mentions it). Behaviour on other pages unchanged and pinned by `layout-dist` hreflang tests. | Recorded here. | - | accepted |
+| 5 | low | `astro.config.mjs:16` | `!page.includes('/404')` (as the prompt specified) would also drop a prompt page whose slug starts with `404` (title beginning "404"). `@astrojs/sitemap` already omits the 404 page by itself (checked: removing the clause still gives 0 `/404` entries). | Owner choice for a later PR: match `${site}/404/` exactly or drop the clause. | - | open |
+| 6 | low | `docs/HANDOFF.md:148` | Section 3 had no open Task 10 items (merge, Step 12 dashboard and live checks). PR body "Tasks 11-12" omits Lighthouse, Search Console and the channel URL items (HANDOFF section 7 has them). | Two open rows added to section 3. | this commit | fixed |
+| 7 | low | `wrangler.jsonc:3` | `compatibility_date` 2026-11-26 is two days newer than Wrangler 4.168.0 (2026-11-24). Deploys normally accept any date up to today. | Owner [verify]: first build log shows no compatibility-date error or fallback warning. | - | open ([verify]) |
+| 8 | low | `wrangler.jsonc:8` | With `auto-trailing-slash`, `/404/` (and `/404.html` via redirect) likely serves the 404 page with status 200. Noindex, so harmless. | Owner [verify] with `curl.exe -sI "$s/404/"` during Step 12. | - | open ([verify]) |
+
+Not verifiable offline (Step 12): live headers on 200, 404 and redirect responses; `/` 301 and `/en` 307; `_headers`/`_redirects` returning 404; Node version and clean install in the Cloudflare log; preview `X-Robots-Tag`; facade playback, copy button and fonts under the live CSP and Permissions-Policy (Chrome console clean).
 Result: merge after the audit patch is applied, pushed, and `ci` passes. No critical findings.

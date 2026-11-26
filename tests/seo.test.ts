@@ -8,8 +8,8 @@ import fixture from './fixtures/items.sample.json';
 const items = fixture as Item[];
 
 describe('site URL setting', () => {
-  it('defaults to the placeholder origin without a trailing slash', () => {
-    expect(DEFAULT_SITE_URL).toBe('https://cue.example');
+  it('defaults to the deployed origin without a trailing slash', () => {
+    expect(DEFAULT_SITE_URL).toBe('https://cue.muatazthaaer.workers.dev');
     expect(siteUrl(undefined)).toBe(DEFAULT_SITE_URL);
     expect(siteUrl('')).toBe(DEFAULT_SITE_URL);
     expect(siteUrl('   ')).toBe(DEFAULT_SITE_URL);
