@@ -11,10 +11,10 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 | Phase | Task 9 live automation fix after first changed-data PR |
 | Current task | Bridge dispatched CI to the required PR check and recover stale bot PRs |
 | Branch | `task-09-fix-ci-status` (from `main` at `6de2ff4`) |
-| Step | Fix implemented and fully verified; PR creation next |
-| Status | In progress; fix PR and live recovery of PR #11 remain |
-| PR | #9 merged; docs PR #10 merged; data PR #11 blocked awaiting this fix |
-| Last commit on branch | `6de2ff4 docs: record task 9 post-merge verification (#10)` |
+| Step | Fix PR #12 open; required `ci` passed; audit/merge next |
+| Status | Waiting for owner audit and squash-merge; live recovery of PR #11 remains |
+| PR | #12 open and green; data PR #11 remains blocked until this fix merges |
+| Last commit on branch | `b8a768f fix: bridge dispatched ci to required check` |
 | Task prompt | `# Prompt 07 (Codex): Cue Task 9 = CI and scheduled ingest` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -119,6 +119,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 - [x] Task 9 Step 12: repository settings were already correct (read-only default workflow permission, Actions may approve PRs, auto-merge on, delete merged branches on). Manual run `45609164336` on `main` passed in 17 seconds: `ingest: no changes`, `heartbeat: no change`, no emitted feed warning, changed-data steps and `publish` skipped, and no ingest PR was created.
 - [x] Task 9 live failure diagnosis: scheduled run `45706368108` created PR #11 and dispatched CI run `45706480058`; CI passed on PR #11's exact head SHA, but PR status rollup stayed empty and auto-merge remained blocked. GitHub's official required-check troubleshooting documentation confirms `workflow_dispatch` job checks do not appear on a PR or satisfy ruleset checks. Later scheduled run `45753344625` correctly failed the stale-PR alarm.
 - [x] Task 9 required-check fix: added a fail-closed run validator/payload builder, `checks: write` only in publish, a bridge that dispatches/waits/validates exact CI then creates the `ci` check through the GitHub Actions app, and stale-PR repair using the same path. Publish timeout is 20 minutes; raw commit statuses are forbidden. Focused 2 files/50 tests and full 32 files/651 tests passed; build complete; audit 0; protected diff and scans clean. Codex Security diff scan `9e031cc0-24aa-4bbe-9014-15bd62d9d76d` completed with zero findings across the six fix files; no live token mutation was performed.
+- [x] Task 9 required-check fix PR: pushed `task-09-fix-ci-status`, opened PR #12, and its PR-attached required `ci` check passed on exact head SHA `b8a768f2a3214d769707dc59f87b39852c1aadb6` in 20 seconds.
 
 ## 3. Not done yet
 
@@ -141,7 +142,7 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 9 required-check fix)
 
 ## 4. Exact next command
 
-Push `task-09-fix-ci-status`, open its fix PR, wait for required `ci`, and ask the owner to squash-merge it. After merge, run `ingest` on `main`; the stale repair path must dispatch/validate CI for PR #11, create its required `ci` check, and let auto-merge complete. Verify PR #11's merge touches only `data/items.json`, its branch is deleted, and the next scheduled ingest is green. Do not start Task 10 without a new owner prompt.
+Audit and squash-merge PR #12. After merge, run `gh workflow run ingest.yml --ref main`; the stale repair path must dispatch/validate CI for PR #11, create its required `ci` check, and let auto-merge complete. Verify PR #11's merge touches only `data/items.json`, its branch is deleted, and the next scheduled ingest is green. Do not start Task 10 without a new owner prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
