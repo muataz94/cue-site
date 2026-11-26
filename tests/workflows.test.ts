@@ -199,6 +199,11 @@ describe('checkWorkflow policy unit cases', () => {
       ['run: npx wrangler deploy', 'forbidden-command'],
       ['run: npx --yes wrangler@4.168.0 deploy', 'forbidden-command'],
       ['run: wrangler deploy', 'forbidden-command'],
+      ['run: npx wrangler versions upload', 'forbidden-command'],
+      ['run: npx wrangler versions deploy', 'forbidden-command'],
+      ['run: npx --yes wrangler@4.168.0 preview', 'forbidden-command'],
+      ['run: npx wrangler pages deploy dist', 'forbidden-command'],
+      ['run: npm install --global wrangler', 'forbidden-command'],
       ['continue-on-error: true', 'continue-on-error'],
       ['shell: pwsh', 'powershell-shell'],
     ];
