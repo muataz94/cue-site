@@ -489,6 +489,8 @@ describe('real ingest workflow', () => {
     const bridgeBody = runBodies(ingestText).find((body) => body.includes('run_required_ci()')) ?? '';
     const bridgeCommands = [
       'ci_url="$(gh workflow run ci.yml --ref "$branch")"',
+      'echo "ERROR ingest: invalid-ci-run"',
+      'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id"',
       'gh run watch "$ci_run_id" --exit-status',
       'gh run view "$ci_run_id" --json name,event,headSha,status,conclusion,url',
       'node scripts/ci/required-check.mjs',
@@ -641,6 +643,34 @@ describe('ingest workflow audit checks', () => {
     expect(guardState([{ ...own(400), baseRefName: undefined }])).toBe('alarm');
     // A young PR from anyone still only blocks publishing with a warning.
     expect(guardState([{ ...own(30), author: { login: 'muataz94', is_bot: false } }])).toBe('young');
+  });
+
+  it('polls for every dispatched ci run before watching it', () => {
+    const lines = ingestText.split('\n').map((line) => line.trim());
+    const waitLine = 'node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id"';
+    const watchIndexes = lines.flatMap((line, index) => (/\bgh\s+run\s+watch\b/u.test(line) ? [index] : []));
+    expect(watchIndexes.length).toBeGreaterThan(0);
+    for (const index of watchIndexes) {
+      expect(lines[index - 1], `line before ${lines[index]}`).toBe(waitLine);
+    }
+    expect(lines.filter((line) => line === waitLine)).toHaveLength(watchIndexes.length);
+    // Every dispatch goes through the one bridge function, so the new-PR path and the
+    // stale-repair path both poll before watching.
+    expect((ingestText.match(/\bgh\s+workflow\s+run\b/gu) ?? []).length).toBe(1);
+    const body = runBodies(ingestText).find((text) => text.includes('run_required_ci()')) ?? '';
+    const functionEnd = body.indexOf('\n}\n');
+    expect(functionEnd).toBeGreaterThan(-1);
+    expect(body.slice(0, functionEnd)).toContain('gh workflow run ci.yml');
+    expect(body.slice(functionEnd)).not.toMatch(/\bgh\s+(?:workflow\s+run|run\s+watch)\b/u);
+    const calls = body
+      .slice(functionEnd)
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('run_required_ci '));
+    expect(calls).toEqual([
+      'run_required_ci "$existing_branch" "$existing_sha"',
+      'run_required_ci "ingest/${RUN_ID}" "$head_sha"',
+    ]);
   });
 
   it('alarms on untrusted stale PRs and validates stale PR files and prior repair before CI', () => {
