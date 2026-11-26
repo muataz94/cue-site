@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix PR #16 open)
+Last updated: 2026-11-26 (UTC+3) by Claude Sonnet 5.5 (Task 11 launch checklist, owner-approved substitution for Codex while Codex was at its usage limit; PR open for audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 10 Cloudflare deploy configuration |
-| Current task | Add the required empty Workers Builds `previews` block after PR #15 exposed the missing configuration |
-| Branch | `task-10-fix-previews-block` (fresh from `main`) |
-| Step | TDD fix, live-record update, verification, push and PR complete |
-| Status | PR open; waiting for owner/Claude audit and squash-merge |
-| PR | #16: `fix: add workers previews configuration` |
-| Feature commit | `a77a2f1 fix: add workers previews configuration` |
-| Task prompt | `# Prompt 08 (Codex): Cue Task 10 = Cloudflare deploy and domain` (attachment, not committed) |
+| Phase | Task 11 launch checklist |
+| Current task | Record launch checks in `docs/launch-checklist.md`, guard it with tests, authorise Task 11 in AGENTS.md |
+| Branch | `task-11-launch` (fresh from `main` at `73e49fa`) |
+| Step | Tests, checklist, local sample checks, live read-only checks, HANDOFF, PR and Opus audit done; audit patch applied |
+| Status | PR open; waiting for the owner's merge request |
+| PR | #17: `docs: launch checklist` |
+| Feature commit | see the PR |
+| Task prompt | `CODEX-TASK-11-PROMPT.md` (written by Opus; built by Claude Sonnet 5.5 at the owner's request; attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -168,12 +168,16 @@ Last updated: 2026-11-26 (UTC+3) by Codex (Task 10 preview-configuration fix PR 
 - [x] Task 9 audit/merge and Step 12: settings verified and first manual ingest run green on `main`.
 - [x] Task 10 audit patch applied, `ci` green, PR #14 squash-merged (owner).
 - [x] Task 10 Step 12 production connection and primary live checks recorded in section 6.
-- [ ] Next-PR preview verification: Workers Builds preview passes, Cloudflare comments the preview URL, that URL responds with `x-robots-tag: noindex`, and repository rules still require only `ci`.
-- [ ] Live 404 routing verification: `/404/` and `/404.html` redirect to `/404`, which returns 200 with a noindex page; record only and do not change this behavior.
+- [x] Task 10 PR #16 audited and squash-merged as `73e49fa`.
+- [x] Task 11 tests, checklist, local sample checks and live read-only checks recorded in `docs/launch-checklist.md`.
+- [ ] Next-PR preview verification (this PR is that next PR; check the Cloudflare comment and noindex after it opens): Workers Builds preview passes, Cloudflare comments the preview URL, that URL responds with `x-robots-tag: noindex`, and repository rules still require only `ci`.
+- [x] Live 404 routing verified 2026-11-26: `/404/` and `/404.html` redirect to `/404` (200, noindex meta); recorded only, not changed.
+- [ ] Ingest bridge fix (new, see section 7): bot PR #13 is stuck; needs its own fix PR before the first real prompt can publish unattended.
+- [ ] Task 11 owner steps (Lighthouse, YouTube edits, Search Console, avatar, share preview) and the results PR; see `docs/launch-checklist.md` sections 2-9.
 
 ## 4. Exact next command
 
-Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner squash-merges it, verify the four preview items in section 3 on the next PR; do not start Task 11 yet.
+Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner asks for the squash merge, do the owner steps in `docs/launch-checklist.md`; do not start Task 12 yet. The ingest bridge fix (section 7) comes before the first real prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -267,6 +271,15 @@ Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After th
 | 86 | Deploy-file tests | Plain JSON/text parsers only; no new package | 2026-11-26 |
 | 87 | Deferred owner items and end-to-end | Keep Arabic alt text, share-image and JSON-LD exception open; visible-prompt end-to-end moves to Task 11 | 2026-11-26 |
 | 88 | Workers Previews configuration | Keep `assets`, `compatibility_date`, `workers_dev` and `preview_urls` top-level; add the official empty top-level `previews` block because there are no preview bindings or vars | 2026-11-26 |
+| 89 | AGENTS.md authorisation | Change the line to Tasks 1-11 authorised; nothing else in AGENTS.md changes (default) | 2026-11-26 |
+| 90 | YouTube channel URL | `https://www.youtube.com/@cue-clips`, given by the owner; already the value of `CHANNEL_URL`, so no code change; its page returns channel ID `UC739yG9R2zYRaIoA_2rsPqA` | 2026-11-26 |
+| 91 | Search Console method | HTML tag (default). Deviation: not in this PR, because the code does not exist yet and a placeholder would ship; a separate small PR after the owner has the code, tag on `/en/` and `/ar/` only. The owner delegated the three open answers to Claude ("consider the chat and read it and make the process based on it"); this deviation rests on that delegation | 2026-11-26 |
+| 92 | Lighthouse method | Incognito, extensions off, three runs, median, Performance and SEO 90+, Accessibility 95+; under target is recorded, not fixed in Task 11 (default) | 2026-11-26 |
+| 93 | First real prompt | No video ready now (default); prompt-page rows stay PENDING for the results PR | 2026-11-26 |
+| 94 | Results PR | `task-11-launch-results`, `docs: launch checklist results`, changes only the checklist and this file (default) | 2026-11-26 |
+| 95 | Open decisions | Arabic logo alt text, share image, JSON-LD `set:html` exception, sitemap 404 rule and Windows test timeout are recorded only (default) | 2026-11-26 |
+| 96 | Local sample build | Built in a throwaway copy of the repository outside the working tree, so no sample data touched `data/items.json` (deviation from the prompt, which allowed a working-tree copy) | 2026-11-26 |
+| 97 | Builder | Claude Sonnet 5.5 built Task 11 instead of Codex (at its usage limit) on the owner's request; Opus audits; Task 11 only | 2026-11-26 |
 
 ## 6. [verify] items and results
 
@@ -384,10 +397,17 @@ Ask Claude to audit PR #16 with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After th
 | Task 10 preview-block fix | official Cloudflare Previews documentation; red/green deploy-config test; full suite; production build | Official docs require an empty top-level `previews` block for top-level-only settings; added it without moving assets or compatibility settings. `npx vitest run --testTimeout=30000` passed 35 files/674 tests and the build completed; three unchanged `npm test` attempts passed 673/674 with only the existing Windows Astro-config subprocess exceeding its 5 s test cap | 2026-11-26 |
 | Preview behavior after merge | next PR Workers Builds check, PR comments, response headers and repository ruleset | open: preview passes; Cloudflare comments its URL; preview sends `x-robots-tag: noindex`; `ci` remains the only required check | 2026-11-26 |
 | Live `/404` aliases | browser or `curl.exe` against `/404/`, `/404.html` and `/404` | open: record that both aliases redirect to `/404`, which returns 200 with noindex; do not change behavior | 2026-11-26 |
+| Task 11 live read-only checks | browser fetches against the production origin; GitHub REST | `/en/` and `/ar/` 200 and indexable; `/` is a redirect; `/404/` and `/404.html` redirect to `/404` (200, noindex meta); robots.txt and sitemap correct; sitemap lists only `/en/` and `/ar/`; `/_headers` and a Google verification file path are 404; ruleset requires only `ci` (15368) | 2026-11-26 |
+| Task 11 local sample checks | throwaway copy built with the sample fixture plus one 209-character Arabic title | `<b>x</b>` escaped, 600-character prompt intact, hostile title escaped, rtl on `/ar/`, one valid JSON-LD block on all 18 prompt pages, hidden items absent, no verification tag anywhere; local, indicative | 2026-11-26 |
+| Task 11 guard tests | red first (checklist missing), then green; seven mutations each failed one guard and were reverted | 3 site-links and 6 checklist tests | 2026-11-26 |
+| Ingest bridge on a real bot PR | PR #13 and its run | FAIL: publish job failed at its run lookup (HTTP 404 on the dispatched run id); PR #13 stays blocked with auto-merge on | 2026-11-26 |
 
 ## 7. Known issues and deviations
 
-- Task 11: run Lighthouse on the live workers.dev origin with headers included; test one visible prompt page under the live CSP (no console violation; copy button and facade work); submit `https://cue.muatazthaaer.workers.dev/sitemap-index.xml` in Search Console using HTML-tag or URL-prefix verification [verify]; add the site URL to the channel About and descriptions.
+- Task 11 (in progress): the checklist is `docs/launch-checklist.md`. Open: Lighthouse, console, keyboard, share preview, avatar, About and description links, Search Console (tag in its own PR, then Verify and sitemap), and every prompt-page row until the first real prompt exists.
+- Task 11 finding, HIGH (open, needs its own fix PR): on real bot PR #13 the `publish` job failed with `failed to get run: HTTP 404` for the dispatched `ci` run, right after creating the PR, so the bridge to the required `ci` check never ran. PR #13 is blocked (auto-merge on). Cause (Opus audit): `.github/workflows/ingest.yml:155`, `gh run watch "$ci_run_id" --exit-status`, looks the run up in the same second it was created. Fix outline: poll `gh api repos/$GITHUB_REPOSITORY/actions/runs/$ci_run_id` before line 155 with a bounded retry (10 tries, 3 s apart, retry only on 404, fail on anything else), in a small `scripts/ci` helper with tests for 404 then 200, always 404 and 500; keep the id and URL validation and `required-check.mjs` unchanged; the same poll in `run_required_ci` fixes the stale-repair path. Recovery of #13 after the fix merges: run ingest by hand; if #13 stays blocked (its head also has a `pull_request` check suite in `action_required` and the ruleset has `require_extra_approval_for_unattributed_changes`), close #13, delete `ingest/45833401114`, and let the next run open a fresh PR. Until fixed, a real prompt will not publish unattended.
+- Task 11 finding (open): scheduled ingest runs are irregular (three runs in 16 hours, two failed); `workflow_dispatch` runs work. Check after the bridge fix; GitHub may delay scheduled runs.
+- Task 11 note (open): old docs-only PR #15 is still open, behind `main`, and its Cloudflare check failed from the earlier missing previews block; the owner decides whether to close it.
 - Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
 - Open unchanged for later work: Task 4 lock-file/fsync lows; Task 9 lows; Arabic alt text, OG/share-image choice and the owner-approved JSON-LD `set:html` exception.
 - Node v24.19.0 was initially installed; owner replaced it with required Node v22.23.5 before scaffolding.
@@ -726,3 +746,18 @@ Live preview check (Claude, 2026-11-26): the preview build ran `wrangler preview
 | 3 | low | `docs/HANDOFF.md` section 9 | PR #14 row 7 (`compatibility_date`) still said open after the first production build passed. | Marked closed. | audit patch | fixed |
 
 Result: merge after the audit patch is applied and `ci` passes. No critical or high findings.
+
+### Task 11: docs: launch checklist (PR #17)
+
+Audited by: Claude (Opus, a different agent from the builder, who was Claude Sonnet 5.5) on 2026-11-26 at `b63bac7`, REST plus a fresh clone. 37 files/683 tests and the build pass; six mutations of its own each failed a guard. Scope is exactly the five allowed files; no secret, email, code or sample data. Verdict: merge after a small docs patch.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | medium | PR #13 may be blocked by more than the missing bridge: its `pull_request` check suite is `action_required` and the ruleset requires extra approval for unattributed changes; REST cannot show which blocks the merge | recorded in section 7; the fix PR must confirm the merge unblocks |
+| 2 | medium | Search Console deviation (decision 91) lacked a recorded owner OK | fixed: decision 91 records the owner's delegation |
+| 3 | low | `tests/site-links.test.ts` regex check is redundant after the exact `toBe` | open, harmless |
+| 4 | low | the `google*.html` guard reads only the top level of `public/` | open, harmless |
+| 5 | low | section 1 said "PR: not opened yet" | fixed |
+| 6 | low | the Lighthouse row check does not catch duplicate rows | open, harmless |
+
+Not re-verifiable from the auditor's shell (workers.dev returns 403): live status codes, headers, redirects, robots and sitemap on the production origin, and the YouTube channel page. The builder checked these in Chrome; see section 6.

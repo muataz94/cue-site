@@ -116,7 +116,7 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-10 are authorised. Do not start Task 11 or later without a new prompt from the owner.
+Tasks 1-11 are authorised. Do not start Task 12 or later without a new prompt from the owner.
 
 The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
