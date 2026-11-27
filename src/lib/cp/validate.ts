@@ -51,7 +51,7 @@ export function validateText(
   options: { max: number; singleLine: boolean },
 ): Result<string> {
   if (typeof value !== 'string') return fail('not_string');
-  const cleaned = cleanText(value.normalize('NFC').replace(/\r\n?/g, '\n')).trim();
+  const cleaned = cleanText(value.normalize('NFC').replace(/\r\n?|[\u2028\u2029]/g, '\n')).trim();
   if (cleaned.length === 0) return fail('empty');
   if (codePointLength(cleaned) > options.max) return fail('too_long');
   const lines = cleaned.split('\n').length;
@@ -80,6 +80,7 @@ export function validateHttpsUrl(value: unknown): Result<string> {
   const bareHostname = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
   if (bareHostname === 'localhost' || bareHostname.endsWith('.localhost')) return fail('bad_host');
   if (hostname.startsWith('[') || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return fail('ip_host');
+  if (url.href.length > 300) return fail('too_long');
   return { ok: true, value: url.href };
 }
 
