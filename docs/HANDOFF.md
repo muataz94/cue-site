@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-27 (UTC+3) by Claude (Task 12 closeout after PR #21 merge, main `ff6b1cd`; branch `task-12-closeout`, docs only)
+Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a-cp-validators`)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 12: security hardening and bug gates |
-| Current task | Task 12 (`chore: security headers, input validation and scanning`) |
-| Branch | `task-12-closeout` (from `main` at `ff6b1cd`; PR #21 merged) |
-| Step | Task 12 steps 0-11 done; owner settings all confirmed 2026-11-27; step 9 preview noindex check passed 2026-11-27: https://task-12-closeout-cue.muatazthaaer.workers.dev/en/ returned HTTP 200 with `x-robots-tag: noindex`, plus a CSP header and `x-content-type-options: nosniff` |
-| Status | PR #21 squash-merged as `ff6b1cd`; `ci`, `security` (gitleaks v8.30.1 pinned, CodeQL v4.39.5 pin 915412ff) and Dependabot green on main; 41 test files / 736 tests pass with `--testTimeout=30000`; Tasks 13+ not authorised |
-| PR | #21 merged: `chore: security headers, input validation and scanning`; closeout PR is docs only (`SECURITY.md` section 4 and this file) |
-| Feature commit | `ff6b1cd` (PR #21 squash merge) |
-| Task prompt | `CODEX-TASK-12-PROMPT.md` (written by Opus; attachment, not committed) |
+| Phase | Task 13a: pure CP input validators |
+| Current task | Task 13a (`feat: CP validators (task 13a)`) |
+| Branch | `task-13a-cp-validators` (from `main` at `490fd03`) |
+| Step | Task 13a implementation, verification, self-review, push and PR complete |
+| Status | PR open, waiting for audit; Task 13b+ not authorised |
+| PR | #24: `feat: CP validators (task 13a)` |
+| Feature commit | `9a244af` |
+| Task prompt | Task 13a owner prompt (attachment, not committed); draft spec copied byte-for-byte to `docs/specs/task-13-cp.md` |
 
 ## 2. Done in this task
 
@@ -196,12 +196,18 @@ Last updated: 2026-11-27 (UTC+3) by Claude (Task 12 closeout after PR #21 merge,
 - [x] Task 12 Steps 9-11: files applied on `task-12-security` through the GitHub web editor, PR #21 opened, `ci`, `security` and CodeQL passed. Preview noindex check done, see step row.
 - [x] Task 12 live header re-check against production (done 2026-11-27, through Claude in Chrome, not by the owner): CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404.
 - [x] 2026-11-28: Task 12 post-merge verification - Dependabot npm and github-actions update jobs succeeded; security.yml on main passed. Test-infra fix: raised timeouts for slow build-based tests (branch fix-test-timeout).
+- [x] Task 13a setup: PR #23 was merged as `490fd03`; clean `main` fast-forwarded and `task-13a-cp-validators` created.
+- [x] Task 13a TDD: listed validator failure scenarios; focused run failed on missing `src/lib/cp/validate.ts`, then passed 26 tests after the pure implementation.
+- [x] Task 13a docs/rules: copied the draft spec byte-for-byte (SHA-256 `B10C74A282F5EE3FB915D91A78762709C8359A16D6D1EF824587236A38FEAF59`) and authorised only Task 13a in `AGENTS.md`.
+- [x] Task 13a verification: full suite passed 42 files/762 tests; production build ended `Complete!`; `npm audit --audit-level=high` found 0 vulnerabilities.
+- [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
+- [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Tasks 13-15 remain unauthorised; wait for a new Opus prompt.
+- [ ] Task 13b and later remain unauthorised; wait for a new owner prompt.
 
 ## 4. Exact next command
 
-Owner: say `merge PR #N` in claude.ai chat for the Task 12 closeout PR after audit; tell Codex `AUDIT DONE` after 10:29 PM Baghdad. Tasks 13+ are not authorised; Task 13 needs the owner's go-ahead and a new Opus prompt.
+Owner: ask Claude to audit PR #24. After the audit and merge, tell Codex `AUDIT DONE`. Do not start Task 13b.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -332,6 +338,19 @@ Owner: say `merge PR #N` in claude.ai chat for the Task 12 closeout PR after aud
 | 123 | Gitleaks version and checksum source | `v8.30.1` (latest tag by `git ls-remote`); `GITLEAKS_SHA256` is the `linux_x64.tar.gz` line of `gitleaks_8.30.1_checksums.txt` from the official release download URL; the downloaded archive matched it | 2026-11-27 |
 | 124 | CodeQL version | `github/codeql-action` `v4.39.5`, annotated tag, pinned to its `^{}` commit `915412f` for both init and analyze | 2026-11-27 |
 | 125 | Task 12 builder | Claude Opus 5.5 built Task 12 locally because Codex was rate-limited; the caller relayed the owner's "All defaults"; files go to GitHub through the web editor; a separate agent audits | 2026-11-27 |
+| 126 | Task 13 Q1: YouTube `auto_publish` | Off | 2026-11-28 |
+| 127 | Task 13 Q2: template categories | `landing`, `portfolio`, `blog`, `store`, `dashboard`, `docs`, `other` | 2026-11-28 |
+| 128 | Task 13 Q3: Workers AI drafting | Yes, marked "check it" | 2026-11-28 |
+| 129 | Task 13 Q4: GitHub token | No; stay unauthenticated | 2026-11-28 |
+| 130 | Task 13 Q5: CP UI language | English UI with bilingual content fields | 2026-11-28 |
+| 131 | Task 13a Q1: bidi/control characters | Strip in text fields via cleanText; reject in URLs, tags, SPDX and install commands. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 132 | Task 13a Q2: Result and ErrorCode | Result<T> union with an exported ErrorCode string-literal union; errors never echo input. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 133 | Task 13a Q3: GitHub case | Host matched case-insensitively and returned lowercase; owner/repo keep case; own-release check ignores case. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 134 | Task 13a Q4: validateInstallCommand | Included: one line, printable ASCII, 1-300 characters. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 135 | Task 13a Q5: TEMPLATE_CATEGORIES | Exported from src/lib/cp/validate.ts, no separate file. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 136 | Task 13a Q6: spec copy | docs/specs/task-13-cp.md, byte-for-byte, no edits. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 137 | Task 13a Q7: AGENTS.md | Add the 13a table row and authorise Task 13a only. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 138 | Task 13a Q8: test file | One file, tests/cp-validate.test.ts. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
 
 ## 6. [verify] items and results
 
