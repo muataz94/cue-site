@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-27 (UTC+3) by Claude Opus 5.5 (Task 12 built locally on `task-12-security` while Codex was rate-limited; PR not opened yet)
+Last updated: 2026-11-27 (UTC+3) by Claude Opus 5.5 (Task 12 built locally on `task-12-security` while Codex was rate-limited; PR #21 open for audit)
 
 ## 1. Where we are
 
@@ -11,10 +11,10 @@ Last updated: 2026-11-27 (UTC+3) by Claude Opus 5.5 (Task 12 built locally on `t
 | Phase | Task 12: security hardening and bug gates |
 | Current task | Task 12 (`chore: security headers, input validation and scanning`) |
 | Branch | `task-12-security` (from `main` at `4861cc2`; Task 11 and PR #20 merged) |
-| Step | Steps 0-7 done locally; step 8 (owner account clicks) pending; steps 9-11 (push, PR) not done: the builder cannot write to GitHub |
-| Status | Local commits ready; files exported for the GitHub web editor; PR not opened |
-| PR | not opened |
-| Feature commit | local `wip(task-12)` commits on `task-12-security` (not pushed) |
+| Step | Steps 0-7 done; files applied on `task-12-security` and PR #21 opened; step 8 (owner account clicks) pending |
+| Status | PR #21 open; `ci`, `security`, CodeQL and Workers Builds passed at `d3346a4`; audit patch applied; waiting for step 8 and the owner-directed merge |
+| PR | #21: `chore: security headers, input validation and scanning` |
+| Feature commit | PR #21 head (web-editor commits; first head `d3346a4`) |
 | Task prompt | `CODEX-TASK-12-PROMPT.md` (written by Opus; attachment, not committed) |
 
 ## 2. Done in this task
@@ -193,14 +193,14 @@ Last updated: 2026-11-27 (UTC+3) by Claude Opus 5.5 (Task 12 built locally on `t
 - [ ] Separate fix for the known Windows default-timeout failure at `tests/deploy-config.test.ts:120`.
 - [x] Task 12 Steps 0-7 built locally on `task-12-security` (Claude Opus 5.5).
 - [ ] Task 12 Step 8: owner clicks the GitHub and Cloudflare settings in `SECURITY.md` section 4 and reads back on/off/not there; tick them in this PR before merge.
-- [ ] Task 12 Steps 9-11: apply the exported files through the GitHub web editor on branch `task-12-security`, open the PR `chore: security headers, input validation and scanning`, check `ci` and `security`, read CodeQL alerts, check the preview `x-robots-tag: noindex`.
+- [x] Task 12 Steps 9-11: files applied on `task-12-security` through the GitHub web editor, PR #21 opened, `ci`, `security` and CodeQL passed. Left: check the preview `x-robots-tag: noindex`.
 - [ ] Task 12 live header re-check against production (blocked for the builder).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
 - [ ] Tasks 13-15 remain unauthorised; wait for a new Opus prompt.
 
 ## 4. Exact next command
 
-Owner: apply the Task 12 files on branch `task-12-security` (GitHub web editor, from the exported bundle and its MANIFEST), open the PR with the exact title, click the step 8 settings, then ask Claude to audit PR #<n>; say "merge PR #<n>" after the audit; then type AUDIT DONE. Tasks 13+ are not authorised.
+Owner: apply the Task 12 files on branch `task-12-security` (GitHub web editor, from the exported bundle and its MANIFEST), open the PR with the exact title, click the step 8 settings, then ask Claude to audit PR #21; say "merge PR #21" after the audit; then type AUDIT DONE. Tasks 13+ are not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -460,18 +460,18 @@ Owner: apply the Task 12 files on branch `task-12-security` (GitHub web editor, 
 | Bridge end-to-end after PR #19 | Run #7 and PR #13 | PASS on the stale-repair path (PR #13 auto-merged as `4284e34`); new-PR path PENDING until the next bot PR | 2026-11-27 |
 | PR #13 check state | GitHub API, run `45833525905` | was `action_required`, now `completed` / `failure`; it did not block the merge, and PR #13 merged without approval | 2026-11-27 |
 | Task 12 baseline | fresh clone of `main` `4861cc2`; both test commands; build; audit | 38 files/700 tests (both); `Complete!`; 0 vulnerabilities; no `*.map` in `dist` | 2026-11-27 |
-| Task 12 repo state | `gh api` read-only | `public false`; ruleset 27892987 active, rules deletion, non_fast_forward, required_status_checks (`ci`, 15368 only), pull_request (0 approvals, squash only), no bypass; no open PR; `security_and_analysis` not visible to the builder token; code-scanning default-setup read refused (HTTP 403): `N/A: gh scope`, owner reads it in step 8 | 2026-11-27 |
+| Task 12 repo state | `gh api` read-only | `private false` (visibility `public`); ruleset 27892987 active, rules deletion, non_fast_forward, required_status_checks (`ci`, 15368 only), pull_request (0 approvals, squash only), no bypass; no open PR; `security_and_analysis` not visible to the builder token; code-scanning default-setup read refused (HTTP 403): `N/A: gh scope`, owner reads it in step 8 | 2026-11-27 |
 | Task 12 CodeQL pin | `git ls-remote --tags https://github.com/github/codeql-action "refs/tags/v4.39.5*"` | annotated tag; `^{}` commit `915412f` used; `init/action.yml` at that commit documents `build-mode: none` as "Available for all interpreted languages" | 2026-11-27 |
 | Task 12 gitleaks pin | latest tag by `git ls-remote`; checksums file from the release download URL | `v8.30.1`; Linux and Windows checksum lines in the PR body; Linux archive verified with `sha256sum --check`; `gitleaks git --help` lists `--redact`, `--no-banner`, `--exit-code` | 2026-11-27 |
 | Task 12 GitHub releases pages | browser/API | not opened: the builder's network policy refused github.com release pages and the releases API; tags read with `git ls-remote` instead; release publisher not confirmed beyond the `gitleaks/gitleaks` download path | 2026-11-27 |
 | Task 12 Dependabot cooldown | "Dependabot options reference - GitHub Docs" | supported: `default-days` "is supported for all package managers listed"; also `schedule.day`/`time`/`timezone` and `open-pull-requests-limit` (default 5) | 2026-11-27 |
-| Task 12 free features | "GitHub security features - GitHub Docs" | code scanning, secret scanning and push protection "Available for public repositories by default"; Dependabot on all plans; private vulnerability reporting not named on that page [verify in step 8] | 2026-11-27 |
+| Task 12 free features | "GitHub security features - GitHub Docs" | code scanning, secret scanning and push protection "Available for public repositories by default"; Dependabot on all plans; private vulnerability reporting not named on that page; API read 2026-11-27: enabled | 2026-11-27 |
 | Task 12 local gitleaks | official Linux 8.30.1 release, SHA-256 verified, outside the repo | `gitleaks git . --redact --no-banner --exit-code 1`: no leaks found (before and after the Task 12 commits); `gitleaks dir .`: no leaks found. Windows zip not run (Linux builder) | 2026-11-27 |
 | Task 12 security step dry run | the workflow's gitleaks `run:` body executed locally with `RUNNER_TEMP` set | pass; with a wrong checksum it stops at `sha256sum` (exit 1) before `tar`; `npm audit` works without `node_modules` (lockfile only) | 2026-11-27 |
 | Task 12 bug hunt | step 7 commands | unsafe HTML: only the JSON-LD line; console lines print fixed codes and counts only; no tag/branch pins; no `pull_request_target`/`workflow_run`; `github.event` only as `github.event_name` in concurrency; no package diff; audit 0 | 2026-11-27 |
 | Task 12 live headers | `curl -sI` on production | not run: the builder's network policy refused the `workers.dev` host; owner or auditor re-checks | 2026-11-27 |
 | Task 12 account settings | owner clicks (step 8) | pending: owner; ruleset items ticked from the read-only API result above | 2026-11-27 |
-| Task 12 PR checks, CodeQL alerts, preview noindex | PR | pending: PR not opened | 2026-11-27 |
+| Task 12 PR checks, CodeQL alerts, preview noindex | PR | PR #21 at `d3346a4`: `ci`, `security`, CodeQL and Workers Builds success; CodeQL "No new alerts in code changed by this pull request"; preview `x-robots-tag` not checked (network blocks `workers.dev`) | 2026-11-27 |
 
 ## 7. Known issues and deviations
 
@@ -868,6 +868,6 @@ Verification: 36 files/691 tests passed; 24/24 mutations were caught. PR #19 squ
 
 Result: merged; live-verified on the stale-repair path by run #7 (PR #13 auto-merged as `4284e34`); the new-PR path waits for the next bot PR.
 
-### Task 12: chore: security headers, input validation and scanning (PR not opened yet)
+### Task 12: chore: security headers, input validation and scanning (PR #21)
 
 Built by Claude Opus 5.5 from `CODEX-TASK-12-PROMPT.md` (Opus) while Codex was rate-limited. Audit: pending; a separate Opus agent fills this block. The builder writes no audit row.
