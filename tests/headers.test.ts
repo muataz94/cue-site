@@ -5,6 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseHeadersFile } from './helpers/static-rules';
 
+// A full Astro build can be slow on Windows under load. This timeout applies only to the build hook.
+const BUILD_TIMEOUT_MS = 120_000;
+
 const repositoryRoot = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const distRoot = join(repositoryRoot, 'dist');
 const headersPath = join(repositoryRoot, 'public', '_headers');
@@ -49,7 +52,7 @@ beforeAll(() => {
     `stderr: ${build.stderr}`,
   ].join('\n');
   expect(build.status, details).toBe(0);
-}, 60_000);
+}, BUILD_TIMEOUT_MS);
 
 describe('Cloudflare static headers', () => {
   it('parses CRLF and rejects a header before a path pattern', () => {

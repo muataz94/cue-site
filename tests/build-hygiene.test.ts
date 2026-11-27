@@ -7,6 +7,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 // Task 12 characterisation suite: the build already ships no source maps,
 // environment files or secret-shaped text; these checks keep it that way.
 
+// A full Astro build can be slow on Windows under load. This timeout applies only to the build hook.
+const BUILD_TIMEOUT_MS = 120_000;
+
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const distRoot = join(repositoryRoot, 'dist');
 const textExtensions = new Set(['.html', '.js', '.css', '.xml', '.txt', '.json', '.svg']);
@@ -44,7 +47,7 @@ beforeAll(() => {
     `stderr: ${build.stderr}`,
   ].join('\n');
   expect(build.status, details).toBe(0);
-}, 60_000);
+}, BUILD_TIMEOUT_MS);
 
 describe('build hygiene', () => {
   it('ships no source map file and no environment file', () => {
