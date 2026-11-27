@@ -319,6 +319,82 @@ describe('checkWorkflow audit cases', () => {
   });
 });
 
+describe('checkWorkflow security workflow policy cases', () => {
+  const codeqlSha = 'b'.repeat(40);
+
+  it('accepts pinned CodeQL init and analyze actions', () => {
+    for (const action of ['init', 'analyze']) {
+      const text = cleanWorkflow(`uses: github/codeql-action/${action}@${codeqlSha} # v4.0.0`);
+      expect(checkWorkflow('clean.yml', text), action).toEqual([]);
+    }
+    expect(
+      checkWorkflow('clean.yml', cleanWorkflow('uses: github/codeql-action/upload-sarif@' + codeqlSha + ' # v4.0.0')),
+    ).toContain('action-not-allowed');
+  });
+
+  it('allows security-events write only in the security job of security.yml', () => {
+    const jobLevel = cleanWorkflow().replace(
+      '    timeout-minutes: 15\n',
+      '    timeout-minutes: 15\n    permissions:\n      contents: read\n      security-events: write\n',
+    );
+    expect(checkWorkflow('clean.yml', jobLevel)).toContain('security-events-outside-security');
+    expect(checkWorkflow('security.yml', jobLevel)).toContain('security-events-outside-security');
+    const securityJob = jobLevel.replace('  check:\n', '  security:\n');
+    expect(checkWorkflow('security.yml', securityJob)).not.toContain('security-events-outside-security');
+    expect(checkWorkflow('clean.yml', securityJob)).toContain('security-events-outside-security');
+
+    const workflowLevel = securityJob.replace(
+      'permissions:\n  contents: read\n',
+      'permissions:\n  contents: read\n  security-events: write\n',
+    );
+    expect(checkWorkflow('security.yml', workflowLevel)).toContain('security-events-outside-security');
+    const flowForm = cleanWorkflow().replace(
+      'permissions:\n  contents: read',
+      'permissions: { contents: read, security-events: write }',
+    );
+    expect(checkWorkflow('clean.yml', flowForm)).toContain('security-events-outside-security');
+  });
+
+  it('requires a checksum check after every download and before any use', () => {
+    const missing = cleanWorkflow('run: curl -fsSL -o x https://example.com/x');
+    expect(checkWorkflow('clean.yml', missing)).toContain('unverified-download');
+
+    const extractedFirst = cleanWorkflow(
+      'run: |\n          curl -fsSL -o x https://example.com/x\n          tar -xzf x\n          echo "abc  x" | sha256sum --check --strict -',
+    );
+    expect(checkWorkflow('clean.yml', extractedFirst)).toContain('unverified-download');
+
+    const ranFirst = cleanWorkflow(
+      'run: |\n          curl -fsSL -o x https://example.com/x\n          ./x\n          echo "abc  x" | sha256sum --check --strict -',
+    );
+    expect(checkWorkflow('clean.yml', ranFirst)).toContain('unverified-download');
+
+    const secondUnchecked = cleanWorkflow(
+      'run: |\n          curl -fsSL -o x https://example.com/x\n          echo "abc  x" | sha256sum --check --strict -\n          curl -fsSL -o y https://example.com/y\n          ./y',
+    );
+    expect(checkWorkflow('clean.yml', secondUnchecked)).toContain('unverified-download');
+
+    const verified = cleanWorkflow(
+      'run: |\n          curl -fsSL -o x https://example.com/x\n\n          echo "abc  x" | sha256sum --check --strict -\n          tar -xzf x',
+    );
+    expect(checkWorkflow('clean.yml', verified)).toEqual([]);
+  });
+
+  it('requires one SHA and one version comment for all CodeQL actions in a file', () => {
+    const pair = (initPin: string, analyzePin: string): string =>
+      cleanWorkflow(
+        `uses: github/codeql-action/init@${initPin}\n      - name: Analyze\n        uses: github/codeql-action/analyze@${analyzePin}`,
+      );
+    expect(checkWorkflow('clean.yml', pair(`${codeqlSha} # v4.0.0`, `${codeqlSha} # v4.0.0`))).toEqual([]);
+    expect(
+      checkWorkflow('clean.yml', pair(`${codeqlSha} # v4.0.0`, `${'c'.repeat(40)} # v4.0.0`)),
+    ).toContain('codeql-pin-mismatch');
+    expect(
+      checkWorkflow('clean.yml', pair(`${codeqlSha} # v4.0.0`, `${codeqlSha} # v4.0.1`)),
+    ).toContain('codeql-pin-mismatch');
+  });
+});
+
 describe('real ci workflow', () => {
   it('passes the shared workflow policy', () => {
     expect(checkWorkflow('ci.yml', ciText)).toEqual([]);
@@ -369,10 +445,10 @@ describe('real ci workflow', () => {
 });
 
 describe('real ingest workflow', () => {
-  it('keeps the workflow directory to the two approved files', () => {
+  it('keeps the workflow directory to the three approved files', () => {
     // Every entry counts: GitHub also runs .yaml files.
     const names = readdirSync(workflowDirectory).sort();
-    expect(names).toEqual(['ci.yml', 'ingest.yml']);
+    expect(names).toEqual(['ci.yml', 'ingest.yml', 'security.yml']);
   });
 
   it('checks every workflow file through the shared policy', () => {
@@ -713,5 +789,122 @@ describe('ingest workflow audit checks', () => {
       expect(position, command).toBeGreaterThan(previous);
       previous = position;
     }
+  });
+});
+
+describe('real security workflow', () => {
+  const securityUrl = new URL('../.github/workflows/security.yml', import.meta.url);
+  const securityText = existsSync(securityUrl) ? lf(readFileSync(securityUrl, 'utf8')) : '';
+  const codeqlUses = (): string[] =>
+    usesLines(securityText).filter((line) => line.startsWith('uses: github/codeql-action/'));
+
+  it('exists and passes the shared workflow policy', () => {
+    expect(existsSync(securityUrl)).toBe(true);
+    expect(checkWorkflow('security.yml', securityText)).toEqual([]);
+  });
+
+  it('keeps the workflow name, the four exact triggers and the weekly cron', () => {
+    expect(securityText).toMatch(/^name: security$/mu);
+    expect(securityText).toContain(
+      "on:\n  pull_request:\n  push:\n    branches:\n      - main\n  schedule:\n    - cron: '41 3 * * 1'\n  workflow_dispatch:\n\n",
+    );
+    expect((securityText.match(/cron:/gu) ?? []).length).toBe(1);
+    expect(securityText).not.toMatch(/workflow_dispatch:\s*\n\s+inputs:/u);
+  });
+
+  it('sets empty workflow permissions and PR-aware concurrency', () => {
+    expect(securityText).toContain('\npermissions: {}\n');
+    expect(securityText).toContain(
+      "concurrency:\n  group: security-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    );
+  });
+
+  it('defines exactly one job named security with exact permissions and a bounded timeout', () => {
+    const jobs = jobBlocks(securityText);
+    expect(jobs.map((job) => job.id)).toEqual(['security']);
+    expect(jobs[0].text).toMatch(/^    name: security$/mu);
+    expect(permissionLines(jobs[0].text)).toEqual(['contents: read', 'security-events: write']);
+    expect((securityText.match(/^\s*permissions:/gmu) ?? []).length).toBe(2);
+    const timeout = jobs[0].text.match(/^    timeout-minutes:\s*(\d+)\s*$/mu);
+    expect(timeout).not.toBeNull();
+    expect(Number(timeout?.[1])).toBeLessThanOrEqual(20);
+  });
+
+  it('pins checkout and setup-node exactly as ci.yml and checks out full history without credentials', () => {
+    expect(securityText).toContain(`uses: actions/checkout@${checkoutSha} # v7.0.1`);
+    expect(securityText).toContain(`uses: actions/setup-node@${setupNodeSha} # v7.1.0`);
+    expect(ciText).toContain(`uses: actions/checkout@${checkoutSha} # v7.0.1`);
+    expect(ciText).toContain(`uses: actions/setup-node@${setupNodeSha} # v7.1.0`);
+    expect(securityText).toContain(
+      '        with:\n          fetch-depth: 0\n          persist-credentials: false\n',
+    );
+    expect(securityText).toContain('node-version: 22');
+  });
+
+  it('runs audit, gitleaks, CodeQL init and analyze in that order without installing packages', () => {
+    const ordered = [
+      'npm audit --audit-level=high',
+      '"$RUNNER_TEMP/gitleaks" git . --redact --no-banner --exit-code 1',
+      'uses: github/codeql-action/init@',
+      'uses: github/codeql-action/analyze@',
+    ];
+    let previous = -1;
+    for (const marker of ordered) {
+      const position = securityText.indexOf(marker);
+      expect(position, marker).toBeGreaterThan(previous);
+      previous = position;
+    }
+    expect(securityText).not.toMatch(/\bnpm\s+(?:ci|install|i)\b/u);
+    expect(securityText).not.toMatch(/\bnpx\b/u);
+  });
+
+  it('downloads only the pinned official gitleaks release and verifies it before use', () => {
+    const version = securityText.match(/^      GITLEAKS_VERSION: '([^']*)'$/mu)?.[1];
+    const checksum = securityText.match(/^      GITLEAKS_SHA256: '([^']*)'$/mu)?.[1];
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/u);
+    expect(checksum).toMatch(/^[0-9a-f]{64}$/u);
+
+    const body = runBodies(securityText).find((text) => text.includes('gitleaks')) ?? '';
+    const lines = body.split('\n');
+    const download = lines.findIndex((line) => /^curl /u.test(line));
+    const check = lines.findIndex((line) => line.includes('sha256sum --check --strict -'));
+    const extract = lines.findIndex((line) => /^tar /u.test(line));
+    const scan = lines.findIndex((line) => line.startsWith('"$RUNNER_TEMP/gitleaks" git '));
+    expect(download).toBeGreaterThanOrEqual(0);
+    expect(lines[download]).toContain(
+      '"https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"',
+    );
+    expect(lines[download]).toContain("--proto '=https'");
+    expect(check).toBeGreaterThan(download);
+    expect(extract).toBeGreaterThan(check);
+    expect(scan).toBeGreaterThan(extract);
+    expect(lines[check]).toBe('echo "${GITLEAKS_SHA256}  $archive" | sha256sum --check --strict -');
+    expect((body.match(/\bcurl\b/gu) ?? []).length).toBe(1);
+    expect(body).toContain('--redact');
+    expect(body).not.toMatch(/--verbose|\s-v\b/u);
+    expect(body).not.toMatch(/--report|--log-level/u);
+    expect(body).toMatch(/token="\$\(openssl rand -hex 16\)"\necho "::stop-commands::\$token"\n"\$RUNNER_TEMP\/gitleaks" git [^\n]+\necho "::\$token::"/u);
+  });
+
+  it('configures CodeQL for JavaScript and TypeScript with one shared live pin', () => {
+    const uses = codeqlUses();
+    expect(uses.map((line) => line.slice(0, line.indexOf('@')))).toEqual([
+      'uses: github/codeql-action/init',
+      'uses: github/codeql-action/analyze',
+    ]);
+    const pins = new Set(uses.map((line) => line.slice(line.indexOf('@') + 1)));
+    expect(pins.size).toBe(1);
+    expect([...pins][0]).toMatch(/^[0-9a-f]{40} # v4\.\d+\.\d+$/u);
+    expect(securityText).toContain(
+      '        with:\n          languages: javascript-typescript\n          build-mode: none\n          queries: security-extended\n',
+    );
+    expect(securityText).toContain('          category: /language:javascript-typescript\n');
+    expect(securityText).not.toMatch(/^\s+token:/mu);
+    expect(securityText).not.toContain('secrets.');
+    expect(securityText).not.toContain('github.token');
+  });
+
+  it('is one of exactly three workflow files', () => {
+    expect(readdirSync(workflowDirectory).sort()).toEqual(['ci.yml', 'ingest.yml', 'security.yml']);
   });
 });
