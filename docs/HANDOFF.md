@@ -10,11 +10,11 @@ Last updated: 2026-11-27 (UTC+3) by Claude (Task 12 closeout after PR #21 merge,
 |---|---|
 | Phase | Task 12: security hardening and bug gates |
 | Current task | Task 12 (`chore: security headers, input validation and scanning`) |
-| Branch | `task-12-security` (from `main` at `4861cc2`; Task 11 and PR #20 merged) |
-| Step | Task 12 steps 0-11 done; step 8 owner settings confirmed 2026-11-27 except SECURITY.md dependency graph and code scanning default setup (pending: owner to confirm); preview `x-robots-tag: noindex` check pending until the closeout PR preview (step 9) |
+| Branch | `task-12-closeout` (from `main` at `ff6b1cd`; PR #21 merged) |
+| Step | Task 12 steps 0-11 done; owner settings all confirmed 2026-11-27; step 9 preview noindex check passed 2026-11-27: https://task-12-closeout-cue.muatazthaaer.workers.dev/en/ returned HTTP 200 with `x-robots-tag: noindex`, plus a CSP header and `x-content-type-options: nosniff` |
 | Status | PR #21 squash-merged as `ff6b1cd`; `ci`, `security` (gitleaks v8.30.1 pinned, CodeQL v4.39.5 pin 915412ff) and Dependabot green on main; 41 test files / 736 tests pass with `--testTimeout=30000`; Tasks 13+ not authorised |
 | PR | #21 merged: `chore: security headers, input validation and scanning`; closeout PR is docs only (`SECURITY.md` section 4 and this file) |
-| Feature commit | PR #21 head (web-editor commits; first head `d3346a4`) |
+| Feature commit | `ff6b1cd` (PR #21 squash merge) |
 | Task prompt | `CODEX-TASK-12-PROMPT.md` (written by Opus; attachment, not committed) |
 
 ## 2. Done in this task
@@ -181,7 +181,7 @@ Last updated: 2026-11-27 (UTC+3) by Claude (Task 12 closeout after PR #21 merge,
 - [x] Task 11 PR #17 squash-merged as `387eedc`.
 - [x] Ingest bridge fix PR #18 squash-merged as `1eaa7de`; its first live run exposed a second lookup race at `gh run watch`.
 - [x] Whole-run polling fix PR #19 squash-merged as `6861268`; Opus audited and live-checked the helper against a real run.
-- [ ] Next-PR preview verification (the Task 12 closeout PR is that next PR; check the Cloudflare comment and noindex after it opens): Workers Builds preview passes, Cloudflare comments the preview URL, that URL responds with `x-robots-tag: noindex`, and repository rules still require only `ci` (pending: closeout PR preview, step 9).
+- [x] Next-PR preview verification (done 2026-11-27 on the Task 12 closeout PR #22): Workers Builds preview passes and `https://task-12-closeout-cue.muatazthaaer.workers.dev/en/` returned HTTP 200 with `x-robots-tag: noindex`, a CSP header and `x-content-type-options: nosniff`. The Cloudflare check linked only dashboard pages, not the preview URL.
 - [x] Live 404 routing verified 2026-11-26: `/404/` and `/404.html` redirect to `/404` (200, noindex meta); recorded only, not changed.
 - [x] PR #19 bridge verified live on the stale-repair path: scheduled ingest run #7 (`45908107789`, on `6861268`) dispatched `ci` run `45908187880`, posted the bridge check, and PR #13 auto-merged as `4284e34`.
 - [ ] PR #19 bridge new-PR path not yet seen live: the next bot PR that ingest opens must get the bridge check and auto-merge.
@@ -192,15 +192,15 @@ Last updated: 2026-11-27 (UTC+3) by Claude (Task 12 closeout after PR #21 merge,
 - [ ] `task-11-launch-results` docs PR after the remaining launch checks.
 - [ ] Separate fix for the known Windows default-timeout failure at `tests/deploy-config.test.ts:120`.
 - [x] Task 12 Steps 0-7 built locally on `task-12-security` (Claude Opus 5.5).
-- [ ] Task 12 Step 8 (pending: owner to confirm `SECURITY.md` section 4 dependency graph and code scanning default setup; every other setting done 2026-11-27): PR #21 squash-merged as `ff6b1cd`; `ci`, `security` and Dependabot green on main. Ruleset 27892987: PR required, 0 approvals, squash only, required check `ci` only, no bypass; `security` is intentionally not required because bot `ingest/*` PRs cannot trigger it. Private vulnerability reporting enabled. Owner confirmed GitHub 2FA, Cloudflare 2FA and workers.dev-only route; Dependabot alerts, security updates, secret scanning and push protection read from the GitHub API (alerts 204) and ticked with the owner's approval on 2026-11-27. Dependency graph and code scanning default setup (must stay off) remain pending: owner to confirm. Default `npm test` times out at 5 s on Windows in `tests/deploy-config.test.ts:120`; with `--testTimeout=30000` all 41 files / 736 tests pass.
-- [x] Task 12 Steps 9-11: files applied on `task-12-security` through the GitHub web editor, PR #21 opened, `ci`, `security` and CodeQL passed. Left: check the preview `x-robots-tag: noindex`.
-- [x] Task 12 live header re-check against production (done 2026-11-27, owner in Chrome): CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404.
+- [x] Task 12 Step 8 (done 2026-11-27): PR #21 squash-merged as `ff6b1cd`; `ci`, `security` and Dependabot green on main. Ruleset 27892987: PR required, 0 approvals, squash only, required check `ci` only, no bypass; `security` is intentionally not required because bot `ingest/*` PRs cannot trigger it. Private vulnerability reporting enabled. Owner confirmed GitHub 2FA, Cloudflare 2FA and workers.dev-only route; Dependabot alerts, security updates, secret scanning and push protection read from the GitHub API (alerts 204) and ticked with the owner's approval on 2026-11-27. Owner confirmed dependency graph on and code scanning default setup off (Advanced setup via `security.yml`) on 2026-11-27. Default `npm test` times out at 5 s on Windows in `tests/deploy-config.test.ts:120`; with `--testTimeout=30000` all 41 files / 736 tests pass.
+- [x] Task 12 Steps 9-11: files applied on `task-12-security` through the GitHub web editor, PR #21 opened, `ci`, `security` and CodeQL passed. Preview noindex check done, see step row.
+- [x] Task 12 live header re-check against production (done 2026-11-27, through Claude in Chrome, not by the owner): CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404.
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
 - [ ] Tasks 13-15 remain unauthorised; wait for a new Opus prompt.
 
 ## 4. Exact next command
 
-Owner: confirm SECURITY.md section 4 dependency graph and code scanning default setup (off); say `merge PR #N` in claude.ai chat for the Task 12 closeout PR after audit; tell Codex `AUDIT DONE` after 10:29 PM Baghdad. Tasks 13+ are not authorised; Task 13 needs the owner's go-ahead and a new Opus prompt.
+Owner: say `merge PR #N` in claude.ai chat for the Task 12 closeout PR after audit; tell Codex `AUDIT DONE` after 10:29 PM Baghdad. Tasks 13+ are not authorised; Task 13 needs the owner's go-ahead and a new Opus prompt.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -446,7 +446,7 @@ Owner: confirm SECURITY.md section 4 dependency graph and code scanning default 
 | Task 10 production live record | Cloudflare build log and browser/header checks | Worker `cue` created; first production build passed on Node 22.23.5 with no compatibility-date error; `/` returned 301 and `/en` returned 307 | 2026-11-26 |
 | Task 10 PR #15 preview failure | Workers Builds deploy log | `npx --yes wrangler@4.168.0 preview` failed because the Wrangler configuration was missing a `previews` block; production deploy was unaffected | 2026-11-26 |
 | Task 10 preview-block fix | official Cloudflare Previews documentation; red/green deploy-config test; full suite; production build | Official docs require an empty top-level `previews` block for top-level-only settings; added it without moving assets or compatibility settings. `npx vitest run --testTimeout=30000` passed 35 files/674 tests and the build completed; three unchanged `npm test` attempts passed 673/674 with only the existing Windows Astro-config subprocess exceeding its 5 s test cap | 2026-11-26 |
-| Preview behavior after merge | next PR Workers Builds check, PR comments, response headers and repository ruleset | open: preview passes; Cloudflare comments its URL; preview sends `x-robots-tag: noindex`; `ci` remains the only required check; pending: closeout PR preview (step 9) | 2026-11-26 |
+| Preview behavior after merge | next PR Workers Builds check, PR comments, response headers and repository ruleset | open: preview passes; Cloudflare comments its URL; preview sends `x-robots-tag: noindex`; `ci` remains the only required check; done 2026-11-27 on PR #22 (HTTP 200, `x-robots-tag: noindex`, CSP, nosniff) | 2026-11-26 |
 | Live `/404` aliases | browser or `curl.exe` against `/404/`, `/404.html` and `/404` | open: record that both aliases redirect to `/404`, which returns 200 with noindex; do not change behavior | 2026-11-26 |
 | Task 11 live read-only checks | browser fetches against the production origin; GitHub REST | `/en/` and `/ar/` 200 and indexable; `/` is a redirect; `/404/` and `/404.html` redirect to `/404` (200, noindex meta); robots.txt and sitemap correct; sitemap lists only `/en/` and `/ar/`; `/_headers` and a Google verification file path are 404; ruleset requires only `ci` (15368) | 2026-11-26 |
 | Task 11 local sample checks | throwaway copy built with the sample fixture plus one 209-character Arabic title | `<b>x</b>` escaped, 600-character prompt intact, hostile title escaped, rtl on `/ar/`, one valid JSON-LD block on all 18 prompt pages, hidden items absent, no verification tag anywhere; local, indicative | 2026-11-26 |
@@ -470,9 +470,9 @@ Owner: confirm SECURITY.md section 4 dependency graph and code scanning default 
 | Task 12 security step dry run | the workflow's gitleaks `run:` body executed locally with `RUNNER_TEMP` set | pass; with a wrong checksum it stops at `sha256sum` (exit 1) before `tar`; `npm audit` works without `node_modules` (lockfile only) | 2026-11-27 |
 | Task 12 bug hunt | step 7 commands | unsafe HTML: only the JSON-LD line; console lines print fixed codes and counts only; no tag/branch pins; no `pull_request_target`/`workflow_run`; `github.event` only as `github.event_name` in concurrency; no package diff; audit 0 | 2026-11-27 |
 | Task 12 live headers | `curl -sI` on production | not run: the builder's network policy refused the `workers.dev` host; owner or auditor re-checks | 2026-11-27 |
-| Task 12 live production headers | owner in Chrome | CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404 | 2026-11-27 |
-| Task 12 account settings | owner confirmed (step 8); `gh api` read-only | ticked: GitHub 2FA, Cloudflare 2FA, workers.dev-only route, Dependabot alerts (204), Dependabot security updates, secret scanning, push protection; pending: owner to confirm dependency graph and code scanning default setup off | 2026-11-27 |
-| Task 12 PR checks, CodeQL alerts, preview noindex | PR | PR #21 at `d3346a4`: `ci`, `security`, CodeQL and Workers Builds success; CodeQL "No new alerts in code changed by this pull request"; squash-merged as `ff6b1cd`; preview `x-robots-tag` pending until the closeout PR preview (step 9) | 2026-11-27 |
+| Task 12 live production headers | Claude in Chrome (not the owner) | CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404 | 2026-11-27 |
+| Task 12 account settings | owner confirmed (step 8); `gh api` read-only | ticked: GitHub 2FA, Cloudflare 2FA, workers.dev-only route, Dependabot alerts (204), Dependabot security updates, secret scanning, push protection; owner confirmed dependency graph on and code scanning default setup off (Advanced setup via `security.yml`) | 2026-11-27 |
+| Task 12 PR checks, CodeQL alerts, preview noindex | PR | PR #21 at `d3346a4`: `ci`, `security`, CodeQL and Workers Builds success; CodeQL "No new alerts in code changed by this pull request"; squash-merged as `ff6b1cd`; preview `x-robots-tag: noindex` confirmed on the PR #22 preview (HTTP 200, CSP, nosniff) | 2026-11-27 |
 
 ## 7. Known issues and deviations
 
