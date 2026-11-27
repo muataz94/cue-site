@@ -11,10 +11,10 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a
 | Phase | Task 13a: pure CP input validators |
 | Current task | Task 13a (`feat: CP validators (task 13a)`) |
 | Branch | `task-13a-cp-validators` (from `main` at `490fd03`) |
-| Step | Focused TDD green: missing module red, then 26 tests passed; full suite 42 files/762 tests passed; build complete; audit 0 |
-| Status | Implementation verified locally; self-review and PR pending; Task 13b+ not authorised |
-| PR | Not opened |
-| Feature commit | Pending |
+| Step | Task 13a implementation, verification, self-review, push and PR complete |
+| Status | PR open, waiting for audit; Task 13b+ not authorised |
+| PR | #24: `feat: CP validators (task 13a)` |
+| Feature commit | `9a244af` |
 | Task prompt | Task 13a owner prompt (attachment, not committed); draft spec copied byte-for-byte to `docs/specs/task-13-cp.md` |
 
 ## 2. Done in this task
@@ -200,12 +200,13 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a
 - [x] Task 13a TDD: listed validator failure scenarios; focused run failed on missing `src/lib/cp/validate.ts`, then passed 26 tests after the pure implementation.
 - [x] Task 13a docs/rules: copied the draft spec byte-for-byte (SHA-256 `B10C74A282F5EE3FB915D91A78762709C8359A16D6D1EF824587236A38FEAF59`) and authorised only Task 13a in `AGENTS.md`.
 - [x] Task 13a verification: full suite passed 42 files/762 tests; production build ended `Complete!`; `npm audit --audit-level=high` found 0 vulnerabilities.
+- [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
 - [ ] Task 13b and later remain unauthorised; wait for a new owner prompt.
 
 ## 4. Exact next command
 
-Review `git diff main...HEAD`, verify the five-file scope and open the Task 13a PR; do not start Task 13b.
+Owner: ask Claude to audit PR #24. After the audit and merge, tell Codex `AUDIT DONE`. Do not start Task 13b.
 
 ## 5. Owner decisions (exact answers, with date)
 
