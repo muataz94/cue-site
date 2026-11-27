@@ -10,6 +10,11 @@ import {
 } from '../src/lib/site-url.mjs';
 import { parseRedirectsFile } from './helpers/static-rules';
 
+// A full Astro build can be slow on Windows under load. This timeout applies only to the build hook.
+const BUILD_TIMEOUT_MS = 120_000;
+// Spawned Astro config imports can be slow on Windows.
+const ASTRO_CONFIG_IMPORT_TIMEOUT_MS = 30_000;
+
 const repositoryRoot = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const fromRoot = (...parts: string[]) => join(repositoryRoot, ...parts);
 const read = (...parts: string[]) => readFileSync(fromRoot(...parts), 'utf8');
@@ -27,7 +32,7 @@ beforeAll(() => {
     encoding: 'utf8',
   });
   expect(build.status, `${build.stdout}\n${build.stderr}`).toBe(0);
-}, 60_000);
+}, BUILD_TIMEOUT_MS);
 
 describe('Cloudflare deploy configuration', () => {
   it('uses the exact static Worker configuration', () => {
@@ -137,7 +142,7 @@ describe('deploy origin guard', () => {
     }
     const local = loadConfig({ ...baseEnv, SITE_URL: PLACEHOLDER_SITE_URL });
     expect(local.status, `${local.stdout}\n${local.stderr}`).toBe(0);
-  });
+  }, ASTRO_CONFIG_IMPORT_TIMEOUT_MS);
 
   it('rejects the placeholder independently of the default assignment', () => {
     const source = read('src', 'lib', 'site-url.mjs').replace(

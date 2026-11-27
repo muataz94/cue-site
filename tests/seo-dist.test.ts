@@ -6,6 +6,9 @@ import itemsData from '../data/items.json';
 import { siteUrl } from '../src/lib/site-url.mjs';
 import type { Item } from '../src/lib/types';
 
+// A full Astro build can be slow on Windows under load. This timeout applies only to the build hook.
+const BUILD_TIMEOUT_MS = 120_000;
+
 const repositoryRoot = resolve(import.meta.dirname, '..');
 const distRoot = join(repositoryRoot, 'dist');
 const site = siteUrl(process.env.SITE_URL);
@@ -55,7 +58,7 @@ beforeAll(() => {
     `stderr: ${build.stderr}`,
   ].join('\n');
   expect(build.status, details).toBe(0);
-}, 60_000);
+}, BUILD_TIMEOUT_MS);
 
 describe('robots.txt', () => {
   it('allows crawling and points at the sitemap index on the configured site', () => {
