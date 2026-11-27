@@ -269,3 +269,29 @@ describe('public contract and source guard', () => {
     expect(source).not.toMatch(/\bfetch\s*\(/);
   });
 });
+
+describe('audit additions', () => {
+  it('treats U+2028 and U+2029 as line breaks', () => {
+    expect(validateText('a\u2028b', { max: 80, singleLine: true })).toEqual({ ok: false, error: 'too_many_lines' });
+    expect(validateText('1\u20282\u20293\u20284', { max: 280, singleLine: false })).toEqual({ ok: false, error: 'too_many_lines' });
+  });
+
+  it('caps the normalised URL at 300 characters', () => {
+    expect(validateHttpsUrl('https://example.com/' + '\u00e9'.repeat(100))).toEqual({ ok: false, error: 'too_long' });
+  });
+
+  it('rejects look-alike own repositories', () => {
+    expect(validateReleaseUrl('https://github.com/muataz94/cue-templates-evil/releases/download/v1/x.zip', 'own')).toEqual({ ok: false, error: 'bad_release_url' });
+    expect(validateReleaseUrl('https://github.com/muataz9/cue-templates/releases/download/v1/x.zip', 'own')).toEqual({ ok: false, error: 'bad_release_url' });
+  });
+
+  it('rejects octal, short and trailing-dot IPv4 and mapped IPv6', () => {
+    for (const url of ['https://0177.0.0.1/', 'https://127.1/', 'https://127.0.0.1./', 'https://[::ffff:127.0.0.1]/']) {
+      expect(validateHttpsUrl(url)).toEqual({ ok: false, error: 'ip_host' });
+    }
+  });
+
+  it('rejects www.github.com in parseGithubRepoUrl', () => {
+    expect(parseGithubRepoUrl('https://www.github.com/o/r')).toBeNull();
+  });
+});
