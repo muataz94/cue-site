@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-26 (UTC+3) by Claude Sonnet 5.5 (Task 11 launch checklist, owner-approved substitution for Codex while Codex was at its usage limit; PR open for audit)
+Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and the ingest bridge fixes; PR #20 open for audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 11 launch checklist |
-| Current task | Record launch checks in `docs/launch-checklist.md`, guard it with tests, authorise Task 11 in AGENTS.md |
-| Branch | `task-11-launch` (fresh from `main` at `73e49fa`) |
-| Step | Tests, checklist, local sample checks, live read-only checks, HANDOFF, PR and Opus audit done; audit patch applied |
-| Status | PR open; waiting for the owner's merge request |
-| PR | #17: `docs: launch checklist` |
-| Feature commit | see the PR |
-| Task prompt | `CODEX-TASK-11-PROMPT.md` (written by Opus; built by Claude Sonnet 5.5 at the owner's request; attachment, not committed) |
+| Phase | Task 11 merged; ingest bridge fixes merged; docs-only catch-up |
+| Current task | Reconcile `docs/HANDOFF.md` with merged PRs #17-#19 and the latest live ingest state |
+| Branch | `docs-bridge-fixes` (fresh from `main` at `6861268`) |
+| Step | GitHub state, owner defaults, HANDOFF catch-up and local verification complete; PR opened |
+| Status | PR open; waiting for Claude audit and owner-directed merge |
+| PR | #20: `docs: record bridge fixes and Task 11 handoff` |
+| Feature commit | `3153379` plus the PR-number handoff update |
+| Task prompt | `CODEX-CATCHUP-PROMPT.md` (written by Opus; attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -170,14 +170,24 @@ Last updated: 2026-11-26 (UTC+3) by Claude Sonnet 5.5 (Task 11 launch checklist,
 - [x] Task 10 Step 12 production connection and primary live checks recorded in section 6.
 - [x] Task 10 PR #16 audited and squash-merged as `73e49fa`.
 - [x] Task 11 tests, checklist, local sample checks and live read-only checks recorded in `docs/launch-checklist.md`.
+- [x] Task 11 PR #17 squash-merged as `387eedc`.
+- [x] Ingest bridge fix PR #18 squash-merged as `1eaa7de`; its first live run exposed a second lookup race at `gh run watch`.
+- [x] Whole-run polling fix PR #19 squash-merged as `6861268`; Opus audited and live-checked the helper against a real run.
 - [ ] Next-PR preview verification (this PR is that next PR; check the Cloudflare comment and noindex after it opens): Workers Builds preview passes, Cloudflare comments the preview URL, that URL responds with `x-robots-tag: noindex`, and repository rules still require only `ci`.
 - [x] Live 404 routing verified 2026-11-26: `/404/` and `/404.html` redirect to `/404` (200, noindex meta); recorded only, not changed.
-- [ ] Ingest bridge fix (new, see section 7): bot PR #13 is stuck; needs its own fix PR before the first real prompt can publish unattended.
+- [x] PR #19 bridge verified live on the stale-repair path: scheduled ingest run #7 (`45908107789`, on `6861268`) dispatched `ci` run `45908187880`, posted the bridge check, and PR #13 auto-merged as `4284e34`.
+- [ ] PR #19 bridge new-PR path not yet seen live: the next bot PR that ingest opens must get the bridge check and auto-merge.
+- [ ] Owner decision: delete the leftover branch `ingest/45833401114` (PR #13 is merged; the branch still exists).
+- [ ] Owner decision on stale docs-only PR #15.
+- [ ] Separate Search Console tag PR after the owner supplies the verification code.
 - [ ] Task 11 owner steps (Lighthouse, YouTube edits, Search Console, avatar, share preview) and the results PR; see `docs/launch-checklist.md` sections 2-9.
+- [ ] `task-11-launch-results` docs PR after the remaining launch checks.
+- [ ] Separate fix for the known Windows default-timeout failure at `tests/deploy-config.test.ts:120`.
+- [ ] Tasks 12-15 remain unauthorised; wait for a new Opus prompt.
 
 ## 4. Exact next command
 
-Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. After the owner asks for the squash merge, do the owner steps in `docs/launch-checklist.md`; do not start Task 12 yet. The ingest bridge fix (section 7) comes before the first real prompt.
+Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed: PR #13 auto-merged as `4284e34` in run #7. The next bot PR proves the new-PR path. The owner decides on deleting `ingest/45833401114` and on PR #15. Codex waits for a new Opus prompt; Tasks 12+ are not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -280,6 +290,18 @@ Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. 
 | 95 | Open decisions | Arabic logo alt text, share image, JSON-LD `set:html` exception, sitemap 404 rule and Windows test timeout are recorded only (default) | 2026-11-26 |
 | 96 | Local sample build | Built in a throwaway copy of the repository outside the working tree, so no sample data touched `data/items.json` (deviation from the prompt, which allowed a working-tree copy) | 2026-11-26 |
 | 97 | Builder | Claude Sonnet 5.5 built Task 11 instead of Codex (at its usage limit) on the owner's request; Opus audits; Task 11 only | 2026-11-26 |
+| 98 | Catch-up prerequisite | Owner approved proceeding after GitHub API verification that PR #17 merged as `387eedc` and PR #19 merged as `6861268` | 2026-11-27 |
+| 99 | PR #19 audit findings | Record its three low findings as open only; do not open a fix PR now | 2026-11-27 |
+| 100 | PR #18 audit record | Add a factual block and state that the audit summary was not supplied | 2026-11-27 |
+| 101 | Latest ingest state | Default (yes): record any ingest run newer than #6 exactly as the API shows it; otherwise the end-to-end row is PENDING | 2026-11-27 |
+| 102 | Existing PRs | Record PR #13 and PR #15 states only; take no close, approval, branch-delete or merge action | 2026-11-27 |
+| 103 | Catch-up branch and title | Owner approved `docs-bridge-fixes` and `docs: record bridge fixes and Task 11 handoff`, despite those names not appearing in the AGENTS task table | 2026-11-27 |
+| 104 | Task 11 builder substitution | Claude Sonnet 5.5 built Task 11 at the owner's request; PR #17 was audited and merged as `387eedc` | 2026-11-27 |
+| 105 | PR #18 bridge approach | Poll the just-dispatched run API before `gh run watch`: 10 attempts, 3 seconds apart, retry only HTTP 404 and fail closed otherwise | 2026-11-27 |
+| 106 | PR #19 bridge approach | Poll the whole run through the API every 10 seconds, allow at most 20 HTTP 404 responses in total, enforce a 15-minute deadline, and stop using `gh run watch` | 2026-11-27 |
+| 107 | PR #19 authorship | Opus designed the fix; Claude Sonnet 5.5 applied it in the web editor; the resulting blobs were identical; Opus audited as a different agent | 2026-11-27 |
+| 108 | Agent roles | Codex builds only from Opus prompts; Opus audits; Claude applies patches and heavy-lifting changes and merges only after an explicit owner request; the owner reports `AUDIT DONE` after merge | 2026-11-27 |
+| 109 | PR #13 recovery | After PR #19, Claude runs ingest manually; the owner must approve closing PR #13 and deleting `ingest/45833401114`; a fresh bot PR then proves the bridge end to end | 2026-11-27 |
 
 ## 6. [verify] items and results
 
@@ -401,13 +423,26 @@ Ask Claude to audit the Task 11 PR with `docs/prompts/codex/AUDIT-PLAYBOOK.md`. 
 | Task 11 local sample checks | throwaway copy built with the sample fixture plus one 209-character Arabic title | `<b>x</b>` escaped, 600-character prompt intact, hostile title escaped, rtl on `/ar/`, one valid JSON-LD block on all 18 prompt pages, hidden items absent, no verification tag anywhere; local, indicative | 2026-11-26 |
 | Task 11 guard tests | red first (checklist missing), then green; seven mutations each failed one guard and were reverted | 3 site-links and 6 checklist tests | 2026-11-26 |
 | Ingest bridge on a real bot PR | PR #13 and its run | FAIL: publish job failed at its run lookup (HTTP 404 on the dispatched run id); PR #13 stays blocked with auto-merge on | 2026-11-26 |
+| Live ingest run #5 (`45833401114`, `schedule`) | Actions API and publish log | FAIL: publish received HTTP 404 for the just-dispatched CI run; it opened PR #13, which remains blocked | 2026-11-27 |
+| Live ingest run #6 (`45900609656`, `workflow_dispatch`, on `1eaa7de`) | Actions API and publish log | FAIL: PR #18 polling found CI run `45900690771`, then `gh run watch` received HTTP 404 about one second later | 2026-11-27 |
+| Live ingest run #7 (`45908107789`, `schedule`, on `6861268`) | Actions API | PASS: stale-repair path dispatched `ci` run `45908187880`, posted the bridge check, and PR #13 auto-merged as `4284e34` | 2026-11-27 |
+| Scheduled-ingest irregularity | Actions run history | Three scheduled runs appeared in 16 hours (#2, #3 and #5); #3 raised the designed stale alarm and #5 hit the 404 race | 2026-11-27 |
+| PR #19 helper live check | Opus audit against a real Actions run | PASS: the whole-run API polling helper was verified against a real run before merge | 2026-11-27 |
+| Bridge end-to-end after PR #19 | Run #7 and PR #13 | PASS on the stale-repair path (PR #13 auto-merged as `4284e34`); new-PR path PENDING until the next bot PR | 2026-11-27 |
+| PR #13 check state | GitHub API, run `45833525905` | was `action_required`, now `completed` / `failure`; it did not block the merge, and PR #13 merged without approval | 2026-11-27 |
 
 ## 7. Known issues and deviations
 
 - Task 11 (in progress): the checklist is `docs/launch-checklist.md`. Open: Lighthouse, console, keyboard, share preview, avatar, About and description links, Search Console (tag in its own PR, then Verify and sitemap), and every prompt-page row until the first real prompt exists.
-- Task 11 finding, HIGH (open, needs its own fix PR): on real bot PR #13 the `publish` job failed with `failed to get run: HTTP 404` for the dispatched `ci` run, right after creating the PR, so the bridge to the required `ci` check never ran. PR #13 is blocked (auto-merge on). Cause (Opus audit): `.github/workflows/ingest.yml:155`, `gh run watch "$ci_run_id" --exit-status`, looks the run up in the same second it was created. Fix outline: poll `gh api repos/$GITHUB_REPOSITORY/actions/runs/$ci_run_id` before line 155 with a bounded retry (10 tries, 3 s apart, retry only on 404, fail on anything else), in a small `scripts/ci` helper with tests for 404 then 200, always 404 and 500; keep the id and URL validation and `required-check.mjs` unchanged; the same poll in `run_required_ci` fixes the stale-repair path. Recovery of #13 after the fix merges: run ingest by hand; if #13 stays blocked (its head also has a `pull_request` check suite in `action_required` and the ruleset has `require_extra_approval_for_unattributed_changes`), close #13, delete `ingest/45833401114`, and let the next run open a fresh PR. Until fixed, a real prompt will not publish unattended.
+- Task 11 finding, HIGH (implementation fixed by PR #18 `1eaa7de` and PR #19 `6861268`; stale-repair path verified live): PR #18 added bounded polling for a just-dispatched run, but live run #6 proved that `gh run watch` could still receive HTTP 404 after the poll succeeded. PR #19 replaced that split flow with whole-run API polling. Scheduled run #7 (`45908107789`) then bridged PR #13, which auto-merged as `4284e34`. Still open: the new-PR path on the next bot PR, and the owner's OK to delete `ingest/45833401114`.
 - Task 11 finding (open): scheduled ingest runs are irregular (three runs in 16 hours, two failed); `workflow_dispatch` runs work. Check after the bridge fix; GitHub may delay scheduled runs.
 - Task 11 note (open): old docs-only PR #15 is still open, behind `main`, and its Cloudflare check failed from the earlier missing previews block; the owner decides whether to close it.
+- Task 11 ruleset correction (resolved): PR #17 audit row 1 remains preserved below. The live ruleset has `required_approving_review_count: 0` and `require_extra_approval_for_unattributed_changes: true`; that rule applies only to Copilot pull requests and only when required approvals are more than 0, so it was not PR #13's blocker. PR #13 auto-merged 4 seconds after run #7 posted the bridge `ci` check, without approval of its `action_required` run `45833525905`, so the missing bridged check was the only blocker. Recorded history (from the prompt, not re-verified): PR #11 merged after the owner approved its waiting run.
+- Task 11 schedule risk (accepted): GitHub scheduled runs may be delayed, skipped or clustered; the observed irregularity remains an accepted platform risk.
+- PR #19 low L1 (open): `scripts/ci/wait-for-run.mjs` calls `spawnSync` without a timeout; address only in a future separate prompt.
+- PR #19 low L2 (open): `tests/wait-for-run.test.ts` can hang instead of fail if a non-404 response is retried because its fake clock never advances; address only in a future separate prompt.
+- PR #19 low L3 (open): `tests/workflows.test.ts` does not pin the publish job's `GH_TOKEN: ${{ github.token }}` mapping; address only in a future separate prompt.
+- Admin-panel specification: proposed only, not owner-approved and not authorised for implementation.
 - Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
 - Open unchanged for later work: Task 4 lock-file/fsync lows; Task 9 lows; Arabic alt text, OG/share-image choice and the owner-approved JSON-LD `set:html` exception.
 - Node v24.19.0 was initially installed; owner replaced it with required Node v22.23.5 before scaffolding.
@@ -761,3 +796,27 @@ Audited by: Claude (Opus, a different agent from the builder, who was Claude Son
 | 6 | low | the Lighthouse row check does not catch duplicate rows | open, harmless |
 
 Not re-verifiable from the auditor's shell (workers.dev returns 403): live status codes, headers, redirects, robots and sitemap on the production origin, and the YouTube channel page. The builder checked these in Chrome; see section 6.
+
+### Ingest fix: fix: poll for dispatched ci run before watching (PR #18)
+
+PR #18 changed four files and squash-merged as `1eaa7de`. It added a bounded pre-watch API poll: 10 attempts at 3-second intervals, retrying only HTTP 404 and failing closed on any other response. Tests covered both new-PR and stale-repair paths. The reported verification was 36 files/684 tests passed, production build `Complete!`, and audit found 0 vulnerabilities.
+
+Live ingest run #6 still failed: the poll found CI run `45900690771`, then `gh run watch` received HTTP 404 about one second later. PR #19 therefore superseded the watch portion of this approach.
+
+Audit summary not supplied; factual record transcribed from the PR body and this Opus prompt.
+
+Result: merged, then superseded in part by PR #19.
+
+### Ingest fix: fix: poll the whole ci run instead of gh run watch (PR #19)
+
+Built from an Opus design and applied by Claude Sonnet 5.5 in the web editor; the resulting blobs were identical. Opus audited as a different agent, returned a merge verdict, and live-checked the helper against a real Actions run. The helper polls every 10 seconds, permits at most 20 HTTP 404 responses in total, and has a 15-minute deadline.
+
+Verification: 36 files/691 tests passed; 24/24 mutations were caught. PR #19 squash-merged as `6861268`.
+
+| # | Severity | File:line | Finding | Fix | Fix commit | Status |
+|---|---|---|---|---|---|---|
+| L1 | low | `scripts/ci/wait-for-run.mjs:19` | `spawnSync` has no timeout | Future separate prompt | - | open |
+| L2 | low | `tests/wait-for-run.test.ts` | The test can hang rather than fail if a non-404 response is retried because the fake clock never advances | Future separate prompt | - | open |
+| L3 | low | `tests/workflows.test.ts` | No test pins `GH_TOKEN: ${{ github.token }}` in the publish job (`.github/workflows/ingest.yml:127`) | Future separate prompt | - | open |
+
+Result: merged; live-verified on the stale-repair path by run #7 (PR #13 auto-merged as `4284e34`); the new-PR path waits for the next bot PR.
