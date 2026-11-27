@@ -201,6 +201,7 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a
 - [x] Task 13a docs/rules: copied the draft spec byte-for-byte (SHA-256 `B10C74A282F5EE3FB915D91A78762709C8359A16D6D1EF824587236A38FEAF59`) and authorised only Task 13a in `AGENTS.md`.
 - [x] Task 13a verification: full suite passed 42 files/762 tests; production build ended `Complete!`; `npm audit --audit-level=high` found 0 vulnerabilities.
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
+- [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
 - [ ] Task 13b and later remain unauthorised; wait for a new owner prompt.
 
@@ -342,6 +343,14 @@ Owner: ask Claude to audit PR #24. After the audit and merge, tell Codex `AUDIT 
 | 128 | Task 13 Q3: Workers AI drafting | Yes, marked "check it" | 2026-11-28 |
 | 129 | Task 13 Q4: GitHub token | No; stay unauthenticated | 2026-11-28 |
 | 130 | Task 13 Q5: CP UI language | English UI with bilingual content fields | 2026-11-28 |
+| 131 | Task 13a Q1: bidi/control characters | Strip in text fields via cleanText; reject in URLs, tags, SPDX and install commands. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 132 | Task 13a Q2: Result and ErrorCode | Result<T> union with an exported ErrorCode string-literal union; errors never echo input. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 133 | Task 13a Q3: GitHub case | Host matched case-insensitively and returned lowercase; owner/repo keep case; own-release check ignores case. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 134 | Task 13a Q4: validateInstallCommand | Included: one line, printable ASCII, 1-300 characters. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 135 | Task 13a Q5: TEMPLATE_CATEGORIES | Exported from src/lib/cp/validate.ts, no separate file. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 136 | Task 13a Q6: spec copy | docs/specs/task-13-cp.md, byte-for-byte, no edits. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 137 | Task 13a Q7: AGENTS.md | Add the 13a table row and authorise Task 13a only. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 138 | Task 13a Q8: test file | One file, tests/cp-validate.test.ts. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
 
 ## 6. [verify] items and results
 
