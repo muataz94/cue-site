@@ -5,6 +5,8 @@ const allowedActions = new Set([
   'actions/setup-node',
   'actions/upload-artifact',
   'actions/download-artifact',
+  'github/codeql-action/init',
+  'github/codeql-action/analyze',
 ]);
 
 const allowedExpressions = [
@@ -112,6 +114,21 @@ function stopCommandsWrap(body: string): boolean {
   const opener = lines.indexOf('echo "::stop-commands::$token"');
   const closer = lines.lastIndexOf('echo "::$token::"');
   return tokenLine >= 0 && tokenLine < opener && opener < first && closer > last;
+}
+
+// Every curl download must be followed, before any other command, by a
+// sha256sum --check line (blank lines and further curl downloads may sit between).
+function downloadsVerified(body: string): boolean {
+  const lines = body.split('\n').map((line) => line.trim());
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!/\bcurl\b/u.test(lines[index])) continue;
+    let cursor = index + 1;
+    while (cursor < lines.length && (lines[cursor] === '' || /\bcurl\b/u.test(lines[cursor]))) {
+      cursor += 1;
+    }
+    if (cursor >= lines.length || !/\bsha256sum\s+--check\b/u.test(lines[cursor])) return false;
+  }
+  return true;
 }
 
 function hasWorkflowConcurrency(text: string): boolean {
@@ -257,6 +274,27 @@ export function checkWorkflow(fileName: string, source: string): string[] {
       add('stop-commands-missing');
     }
   }
+
+  const securityJob = fileName === 'security.yml'
+    ? jobBlocks(text).find((job) => job.id === 'security')?.text ?? ''
+    : '';
+  const securityEventsPattern = /security-events:\s*write/gu;
+  if (
+    (text.match(securityEventsPattern) ?? []).length !==
+    (securityJob.match(securityEventsPattern) ?? []).length
+  ) {
+    add('security-events-outside-security');
+  }
+
+  if (bodies.some((body) => !downloadsVerified(body))) add('unverified-download');
+
+  const codeqlPins = new Set(
+    usesLines(text)
+      .map((line) => line.slice('uses:'.length).trim())
+      .filter((value) => value.startsWith('github/codeql-action/'))
+      .map((value) => value.slice(value.indexOf('@') + 1).replace(/\s+/gu, ' ')),
+  );
+  if (codeqlPins.size > 1) add('codeql-pin-mismatch');
 
   return [...violations].sort();
 }

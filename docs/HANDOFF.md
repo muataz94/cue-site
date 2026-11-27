@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and the ingest bridge fixes; PR #20 open for audit)
+Last updated: 2026-11-27 (UTC+3) by Claude Opus 5.5 (Task 12 built locally on `task-12-security` while Codex was rate-limited; PR #21 open for audit)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 11 merged; ingest bridge fixes merged; docs-only catch-up |
-| Current task | Reconcile `docs/HANDOFF.md` with merged PRs #17-#19 and the latest live ingest state |
-| Branch | `docs-bridge-fixes` (fresh from `main` at `6861268`) |
-| Step | GitHub state, owner defaults, HANDOFF catch-up and local verification complete; PR opened |
-| Status | PR open; waiting for Claude audit and owner-directed merge |
-| PR | #20: `docs: record bridge fixes and Task 11 handoff` |
-| Feature commit | `3153379` plus the PR-number handoff update |
-| Task prompt | `CODEX-CATCHUP-PROMPT.md` (written by Opus; attachment, not committed) |
+| Phase | Task 12: security hardening and bug gates |
+| Current task | Task 12 (`chore: security headers, input validation and scanning`) |
+| Branch | `task-12-security` (from `main` at `4861cc2`; Task 11 and PR #20 merged) |
+| Step | Steps 0-7 done; files applied on `task-12-security` and PR #21 opened; step 8 (owner account clicks) pending |
+| Status | PR #21 open; `ci`, `security`, CodeQL and Workers Builds passed at `d3346a4`; audit patch applied; waiting for step 8 and the owner-directed merge |
+| PR | #21: `chore: security headers, input validation and scanning` |
+| Feature commit | PR #21 head (web-editor commits; first head `d3346a4`) |
+| Task prompt | `CODEX-TASK-12-PROMPT.md` (written by Opus; attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -147,6 +147,14 @@ Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and 
 - [x] Task 10 production deployment: Worker `cue` was created and connected to `muataz94/cue-site`; the first production build passed with Node 22.23.5 and no compatibility-date error; live `/` returned 301 and `/en` returned 307.
 - [x] Task 10 preview diagnosis: docs-only PR #15 reached Workers Builds but `npx --yes wrangler@4.168.0 preview` failed because `wrangler.jsonc` had no top-level `previews` block; production `deploy` remained unaffected.
 - [x] Task 10 preview fix TDD: the deploy-config test first failed because `previews` was missing, then passed its new exact-object assertions after adding the official empty top-level `"previews": {}` block; `assets`, `compatibility_date`, `workers_dev` and `preview_urls` remain top-level and unchanged.
+- [x] Task 12 Step 0: fresh clone of `main` at `4861cc2`; Node v22.23.5; `npm ci`; `npx vitest run --testTimeout=30000` and `npm test` both 38 files/700 tests; build `Complete!`; audit 0; repo public; ruleset requires only `ci` (15368); no open PR. Owner answered all 13 questions "All defaults" (decisions 110-122). AGENTS.md authorisation line changed only.
+- [x] Task 12 Step 1: live pins: `github/codeql-action` `v4.39.5` (annotated tag, `^{}` commit `915412f`); `gitleaks` `v8.30.1` checksums file read from the official release download URL; checkout/setup-node pins identical to `ci.yml`.
+- [x] Task 12 Step 2: four new policy cases failed first (unknown CodeQL actions, missing codes), then `workflow-policy.ts` gained the two CodeQL actions and `security-events-outside-security`, `unverified-download`, `codeql-pin-mismatch`; full suite 38 files/704 tests.
+- [x] Task 12 Step 3: `real security workflow` suite failed first (file missing), then `.github/workflows/security.yml` (one job `security`: audit, checksum-verified gitleaks, CodeQL) made it pass; 38 files/713 tests.
+- [x] Task 12 Step 4: `tests/security-files.test.ts` failed first (files missing), then `.github/dependabot.yml` and `SECURITY.md` made it pass; 39 files/724 tests.
+- [x] Task 12 Step 5: `tests/feed-validation.test.ts`, the headers `Task 12 plan contract` block and `tests/build-hygiene.test.ts` passed on first run (characterisation); the eight prompt mutations plus six extra guard mutations each failed and were reverted; 41 files/736 tests with both commands.
+- [x] Task 12 Step 6: gitleaks 8.30.1 Linux release (SHA-256 verified) scanned the full history and the working tree: no leaks found.
+- [x] Task 12 Step 7: bug hunt clean (section 6); live header check blocked by the builder's network policy (owner or auditor re-checks).
 
 ## 3. Not done yet
 
@@ -183,11 +191,16 @@ Last updated: 2026-11-27 (UTC+3) by Codex (docs-only catch-up after Task 11 and 
 - [ ] Task 11 owner steps (Lighthouse, YouTube edits, Search Console, avatar, share preview) and the results PR; see `docs/launch-checklist.md` sections 2-9.
 - [ ] `task-11-launch-results` docs PR after the remaining launch checks.
 - [ ] Separate fix for the known Windows default-timeout failure at `tests/deploy-config.test.ts:120`.
-- [ ] Tasks 12-15 remain unauthorised; wait for a new Opus prompt.
+- [x] Task 12 Steps 0-7 built locally on `task-12-security` (Claude Opus 5.5).
+- [ ] Task 12 Step 8: owner clicks the GitHub and Cloudflare settings in `SECURITY.md` section 4 and reads back on/off/not there; tick them in this PR before merge.
+- [x] Task 12 Steps 9-11: files applied on `task-12-security` through the GitHub web editor, PR #21 opened, `ci`, `security` and CodeQL passed. Left: check the preview `x-robots-tag: noindex`.
+- [ ] Task 12 live header re-check against production (blocked for the builder).
+- [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
+- [ ] Tasks 13-15 remain unauthorised; wait for a new Opus prompt.
 
 ## 4. Exact next command
 
-Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed: PR #13 auto-merged as `4284e34` in run #7. The next bot PR proves the new-PR path. The owner decides on deleting `ingest/45833401114` and on PR #15. Codex waits for a new Opus prompt; Tasks 12+ are not authorised.
+Owner: apply the Task 12 files on branch `task-12-security` (GitHub web editor, from the exported bundle and its MANIFEST), open the PR with the exact title, click the step 8 settings, then ask Claude to audit PR #21; say "merge PR #21" after the audit; then type AUDIT DONE. Tasks 13+ are not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -302,6 +315,22 @@ Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed:
 | 107 | PR #19 authorship | Opus designed the fix; Claude Sonnet 5.5 applied it in the web editor; the resulting blobs were identical; Opus audited as a different agent | 2026-11-27 |
 | 108 | Agent roles | Codex builds only from Opus prompts; Opus audits; Claude applies patches and heavy-lifting changes and merges only after an explicit owner request; the owner reports `AUDIT DONE` after merge | 2026-11-27 |
 | 109 | PR #13 recovery | After PR #19, Claude runs ingest manually; the owner must approve closing PR #13 and deleting `ingest/45833401114`; a fresh bot PR then proves the bridge end to end | 2026-11-27 |
+| 110 | AGENTS.md authorisation line | All defaults: line changed to "Tasks 1-12 are authorised. Do not start Task 13 or later without a new prompt from the owner."; nothing else in AGENTS.md | 2026-11-27 |
+| 111 | Thumbnail rule | All defaults: (a) keep current behaviour; feed thumbnail never read; `src/lib/parse-feed.ts` unchanged | 2026-11-27 |
+| 112 | Parts already done | All defaults: `public/_headers`, `astro.config.mjs`, `.gitignore`, `ci.yml`, `ingest.yml` byte-for-byte unchanged; characterisation tests plus mutation proofs | 2026-11-27 |
+| 113 | Secret scan method | All defaults: (a) official gitleaks release binary, SHA-256 pinned and checked before extract and run; plus the GitHub settings in step 8 | 2026-11-27 |
+| 114 | CodeQL | All defaults: (a) advanced setup in `security.yml`, init/analyze on one live SHA, `javascript-typescript`, `build-mode: none`, `security-extended`; default setup stays off | 2026-11-27 |
+| 115 | One job | All defaults: one job `security` (audit, gitleaks, CodeQL), no `npm ci` | 2026-11-27 |
+| 116 | Required check `security` | All defaults: (a) runs on human PRs, push to `main`, weekly and manual dispatch; not added to the ruleset; open owner decision | 2026-11-27 |
+| 117 | Dependabot | All defaults: npm and github-actions, `/`, weekly Monday 06:00 Asia/Baghdad, 5 PRs max, cooldown 7 days, prefixes `deps`/`ci`, never auto-merged | 2026-11-27 |
+| 118 | `SECURITY.md` reporting route | All defaults: (a) GitHub private vulnerability reporting; no email | 2026-11-27 |
+| 119 | Account settings | All defaults: owner clicks, reads back on/off/not there; zone and registrar items `N/A` until a domain exists | 2026-11-27 |
+| 120 | Local secret scan | All defaults: verified official release, full-history scan; any finding stops; no ignore file without the owner's yes | 2026-11-27 |
+| 121 | Plan Step 6 review passes | All defaults: for the Opus audit; the builder ran the step 7 bug hunt | 2026-11-27 |
+| 122 | Test files | All defaults: plan's three tests plus `tests/security-files.test.ts` and the workflow-policy/workflow-test extensions | 2026-11-27 |
+| 123 | Gitleaks version and checksum source | `v8.30.1` (latest tag by `git ls-remote`); `GITLEAKS_SHA256` is the `linux_x64.tar.gz` line of `gitleaks_8.30.1_checksums.txt` from the official release download URL; the downloaded archive matched it | 2026-11-27 |
+| 124 | CodeQL version | `github/codeql-action` `v4.39.5`, annotated tag, pinned to its `^{}` commit `915412f` for both init and analyze | 2026-11-27 |
+| 125 | Task 12 builder | Claude Opus 5.5 built Task 12 locally because Codex was rate-limited; the caller relayed the owner's "All defaults"; files go to GitHub through the web editor; a separate agent audits | 2026-11-27 |
 
 ## 6. [verify] items and results
 
@@ -430,6 +459,19 @@ Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed:
 | PR #19 helper live check | Opus audit against a real Actions run | PASS: the whole-run API polling helper was verified against a real run before merge | 2026-11-27 |
 | Bridge end-to-end after PR #19 | Run #7 and PR #13 | PASS on the stale-repair path (PR #13 auto-merged as `4284e34`); new-PR path PENDING until the next bot PR | 2026-11-27 |
 | PR #13 check state | GitHub API, run `45833525905` | was `action_required`, now `completed` / `failure`; it did not block the merge, and PR #13 merged without approval | 2026-11-27 |
+| Task 12 baseline | fresh clone of `main` `4861cc2`; both test commands; build; audit | 38 files/700 tests (both); `Complete!`; 0 vulnerabilities; no `*.map` in `dist` | 2026-11-27 |
+| Task 12 repo state | `gh api` read-only | `private false` (visibility `public`); ruleset 27892987 active, rules deletion, non_fast_forward, required_status_checks (`ci`, 15368 only), pull_request (0 approvals, squash only), no bypass; no open PR; `security_and_analysis` not visible to the builder token; code-scanning default-setup read refused (HTTP 403): `N/A: gh scope`, owner reads it in step 8 | 2026-11-27 |
+| Task 12 CodeQL pin | `git ls-remote --tags https://github.com/github/codeql-action "refs/tags/v4.39.5*"` | annotated tag; `^{}` commit `915412f` used; `init/action.yml` at that commit documents `build-mode: none` as "Available for all interpreted languages" | 2026-11-27 |
+| Task 12 gitleaks pin | latest tag by `git ls-remote`; checksums file from the release download URL | `v8.30.1`; Linux and Windows checksum lines in the PR body; Linux archive verified with `sha256sum --check`; `gitleaks git --help` lists `--redact`, `--no-banner`, `--exit-code` | 2026-11-27 |
+| Task 12 GitHub releases pages | browser/API | not opened: the builder's network policy refused github.com release pages and the releases API; tags read with `git ls-remote` instead; release publisher not confirmed beyond the `gitleaks/gitleaks` download path | 2026-11-27 |
+| Task 12 Dependabot cooldown | "Dependabot options reference - GitHub Docs" | supported: `default-days` "is supported for all package managers listed"; also `schedule.day`/`time`/`timezone` and `open-pull-requests-limit` (default 5) | 2026-11-27 |
+| Task 12 free features | "GitHub security features - GitHub Docs" | code scanning, secret scanning and push protection "Available for public repositories by default"; Dependabot on all plans; private vulnerability reporting not named on that page; API read 2026-11-27: enabled | 2026-11-27 |
+| Task 12 local gitleaks | official Linux 8.30.1 release, SHA-256 verified, outside the repo | `gitleaks git . --redact --no-banner --exit-code 1`: no leaks found (before and after the Task 12 commits); `gitleaks dir .`: no leaks found. Windows zip not run (Linux builder) | 2026-11-27 |
+| Task 12 security step dry run | the workflow's gitleaks `run:` body executed locally with `RUNNER_TEMP` set | pass; with a wrong checksum it stops at `sha256sum` (exit 1) before `tar`; `npm audit` works without `node_modules` (lockfile only) | 2026-11-27 |
+| Task 12 bug hunt | step 7 commands | unsafe HTML: only the JSON-LD line; console lines print fixed codes and counts only; no tag/branch pins; no `pull_request_target`/`workflow_run`; `github.event` only as `github.event_name` in concurrency; no package diff; audit 0 | 2026-11-27 |
+| Task 12 live headers | `curl -sI` on production | not run: the builder's network policy refused the `workers.dev` host; owner or auditor re-checks | 2026-11-27 |
+| Task 12 account settings | owner clicks (step 8) | pending: owner; ruleset items ticked from the read-only API result above | 2026-11-27 |
+| Task 12 PR checks, CodeQL alerts, preview noindex | PR | PR #21 at `d3346a4`: `ci`, `security`, CodeQL and Workers Builds success; CodeQL "No new alerts in code changed by this pull request"; preview `x-robots-tag` not checked (network blocks `workers.dev`) | 2026-11-27 |
 
 ## 7. Known issues and deviations
 
@@ -443,7 +485,7 @@ Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed:
 - PR #19 low L2 (open): `tests/wait-for-run.test.ts` can hang instead of fail if a non-404 response is retried because its fake clock never advances; address only in a future separate prompt.
 - PR #19 low L3 (open): `tests/workflows.test.ts` does not pin the publish job's `GH_TOKEN: ${{ github.token }}` mapping; address only in a future separate prompt.
 - Admin-panel specification: proposed only, not owner-approved and not authorised for implementation.
-- Task 12: extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
+- Done in Task 12 (kept for history): extend `tests/headers.test.ts`; do not rewrite it. Remaining items are `parseFeed` host/ID validation, build hygiene, `security.yml`, Dependabot for npm/GitHub Actions, `SECURITY.md`, and Cloudflare account settings. Two-factor authentication is already on; Always Use HTTPS, zone HSTS, WAF and Bot Fight Mode apply only to a later custom-domain zone [verify for workers.dev]. Any Web Analytics or domain CSP change must update the test first in a PR.
 - Open unchanged for later work: Task 4 lock-file/fsync lows; Task 9 lows; Arabic alt text, OG/share-image choice and the owner-approved JSON-LD `set:html` exception.
 - Node v24.19.0 was initially installed; owner replaced it with required Node v22.23.5 before scaffolding.
 - The prescribed robocopy command copied Astro's generic `AGENTS.md` over the project-specific file. Codex restored the captured project instructions; future scaffold copies must exclude `AGENTS.md`.
@@ -473,20 +515,20 @@ Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed:
 - Task 9: CI's `npm test` builds the site and checks paths against real data, so the first visible prompt adds two prompt pages (and up to two category pages) without breaking CI. Running the suite against the sample fixture in CI would need a test-only data override, which the workflow guard must cover; owner decision. Watch build time against the 30 s/60 s test timeouts as items grow (sample build: 31 pages in under 1 s).
 - Task 10: a prompt that becomes hidden (video deleted, prompt removed) loses its URL. Add a bilingual `404.astro` and Cloudflare `not_found_handling` [verify]; check that Workers static assets match paths case-sensitively, since slugs keep the ID's case.
 - Task 11: Lighthouse on "one prompt page" needs at least one visible prompt; include the copy check on a phone (iOS Safari) and the paste comparison.
-- Task 12: `script-src 'self'` covers the external copy and facade modules; no inline code was added. `Permissions-Policy` must allow `clipboard-write=(self)` [verify browser support] and the iframe features from Task 6; CSP needs nothing new for the clipboard.
+- Done in Task 12 (kept for history): `script-src 'self'` covers the external copy and facade modules; no inline code was added. `Permissions-Policy` must allow `clipboard-write=(self)` [verify browser support] and the iframe features from Task 6; CSP needs nothing new for the clipboard.
 - Later: Library chips could link to the category pages as their no-JavaScript fallback.
 - Done in Task 8 (kept for history): home title/description remain `home.title`/`home.description`; add canonical, `hreflang` (`en`, `ar`, `x-default`) and Open Graph through Base's named head slot; set Astro `site` when the address is known; retain trailing slashes and keep the OG image same-origin. Do not add FAQ JSON-LD unless the owner asks.
-- Task 12: keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
+- Done in Task 12 (kept for history): keep CSP strict with `style-src 'self'`, `script-src 'self'`, `frame-src https://www.youtube-nocookie.com`, and `img-src 'self' https://i.ytimg.com data:`. Permissions Policy must allow the iframe's autoplay/encrypted-media/fullscreen/picture-in-picture features; retain `Referrer-Policy: strict-origin-when-cross-origin`. Task 6 added no inline styles or scripts.
 - Task 10: Cloudflare must build pushes to `main`, including bot squash merges made with `GITHUB_TOKEN` [verify]; set deployment `SITE_URL`, reject `https://cue.example` in deployment, assess preview-build limits for about 30 monthly data PRs [verify], replace the root meta refresh with a real 301 if supported, and verify an end-to-end YouTube description update.
 - Task 11: include one full ingest cycle with a real `PROMPT:` description and verify the first visible bilingual prompt and category pages.
-- Task 12: add `security.yml`/job `security` deliberately to the workflow-file and action allowlists; owner-approve and live-pin gitleaks/CodeQL actions; preserve `# vX.Y.Z` comments through Dependabot; explicitly dispatch security for bot PRs if it is required; never grant the ingest job write permission.
+- Done in Task 12 (kept for history): add `security.yml`/job `security` deliberately to the workflow-file and action allowlists; owner-approve and live-pin gitleaks/CodeQL actions; preserve `# vX.Y.Z` comments through Dependabot; explicitly dispatch security for bot PRs if it is required; never grant the ingest job write permission.
 - Task 8 deviation (owner to confirm): AGENTS.md section 4 bans `set:html` everywhere; the prompt page uses it once for the JSON-LD block, as the Task 8 brief directs. AGENTS.md section 4 now names that single exception; `tests/no-unsafe-html.test.ts` and `tests/layout-source.test.ts` allow only that exact element, bound once to `videoJsonLd(item, ...)`, in that one file.
 - Task 8: `og:title` replaces `<` and `>` in feed titles with U+2039/U+203A (`metaText`), because Astro does not escape `<` in attributes; `<title>` and JSON-LD keep the exact title.
 - Task 8: to use a prompt's `i.ytimg.com` thumbnail as its share image, change `ogImagePath()` and `OG_IMAGE` in `src/lib/seo.ts` only (the prompt page already passes the item); CSP `img-src` already allows `i.ytimg.com`, but crawlers fetch it, not browsers.
 - Task 9: CI builds with the placeholder unless `SITE_URL` is set; tests read the same variable, so CI may leave it unset. Add a guard that the deploy build (Task 10) never uses `https://cue.example`.
 - Task 10: set the Cloudflare build variable `SITE_URL` to the real https origin (no path) before the first deploy; the placeholder must never be served or indexed. Check that `/robots.txt`, `/sitemap-index.xml` and `/sitemap-0.xml` are served as static assets with the right content types and are not blocked by `_headers` or `not_found_handling`.
 - Task 11: run Lighthouse SEO and the Rich Results Test on one prompt page (needs a visible prompt); check the share preview (OG image, title) in one messenger.
-- Task 12: CSP needs no change for the JSON-LD block (`application/ld+json` is a data block, not executed, so `script-src 'self'` stays); keep `_headers` from blocking `/robots.txt` and `/sitemap-*.xml`.
+- Done in Task 12 (kept for history): CSP needs no change for the JSON-LD block (`application/ld+json` is a data block, not executed, so `script-src 'self'` stays); keep `_headers` from blocking `/robots.txt` and `/sitemap-*.xml`.
 - Astro 7 redirect note: with i18n redirect enabled, deleting `src/pages/index.astro` fails with `MissingIndexForInternationalization`; keeping the required redirect page builds correctly but logs a route-priority warning. The emitted `dist/index.html` is a script-free redirect to `/en/`.
 - Closed in the Task 5 audit: header and footer logo links now have a 44 px minimum height (test in `tests/tokens.test.ts`).
 - Closed in the Task 5 audit: Arabic copy now writes `Cue` and `Cue Clips` in Latin script, matching the wordmark, `brand.name` and the prototype v6 string for `Follow Cue Clips`. A test bans the transliteration. If the owner prefers the transliteration, revert the audit commits for this item (test and copy) together.
@@ -513,6 +555,11 @@ Owner: say "merge PR #20" to Claude after the audit. No manual ingest is needed:
 - Task 9 audit low (open): `check-ingest-artifact.mjs` reads a file fully before the 5 MiB check; an oversized artifact fails closed but can use a lot of memory.
 - Task 9 live finding (fix in `task-09-fix-ci-status`): GitHub does not evaluate checks from `workflow_dispatch` for pull-request required checks, even on the exact head SHA. The fix waits for and validates that run, then uses the GitHub Actions app's `checks: write` permission to create the required `ci` check on the same SHA. It also repairs validated stale `ingest/<run id>` PRs, including PR #11, without accepting fork or malformed branches.
 - Task 10 audit (open): on Windows, `tests/deploy-config.test.ts:120` (four `astro.config` subprocess loads) goes past the 5 s Vitest default, so local `npm test` shows 673/674; `npx vitest run --testTimeout=30000` passes 674. CI on Linux passes. Fix later with an explicit per-test timeout.
+- Task 12: `security` is not a required check (decision 116): bot `ingest/*` PRs cannot trigger it, so requiring it needs an ingest bridge first (later prompt).
+- Task 12: Dependabot PRs will often fail `ci` by design, because `tests/workflows.test.ts` pins exact action SHAs and `tests/lockfile.test.ts` pins two package versions; each is a proposal handled by the owner with a new prompt.
+- Task 12: Cloudflare zone items (Always Use HTTPS, zone HSTS, WAF, Bot Fight Mode) and registrar items stay `N/A` until a custom domain exists.
+- Task 12: Task 13 inputs: Access, D1 and admin paths need their own headers and robots rules in Task 13, not here.
+- Task 12: the `security` job downloads gitleaks from github.com release assets; a new gitleaks version means a new reviewed PR that changes `GITLEAKS_VERSION` and `GITLEAKS_SHA256` together (Dependabot does not update them).
 
 ## 8. Environment notes
 
@@ -820,3 +867,7 @@ Verification: 36 files/691 tests passed; 24/24 mutations were caught. PR #19 squ
 | L3 | low | `tests/workflows.test.ts` | No test pins `GH_TOKEN: ${{ github.token }}` in the publish job (`.github/workflows/ingest.yml:127`) | Future separate prompt | - | open |
 
 Result: merged; live-verified on the stale-repair path by run #7 (PR #13 auto-merged as `4284e34`); the new-PR path waits for the next bot PR.
+
+### Task 12: chore: security headers, input validation and scanning (PR #21)
+
+Built by Claude Opus 5.5 from `CODEX-TASK-12-PROMPT.md` (Opus) while Codex was rate-limited. Audit: pending; a separate Opus agent fills this block. The builder writes no audit row.

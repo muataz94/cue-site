@@ -155,3 +155,45 @@ describe('built pages comply with the CSP', () => {
     }
   });
 });
+
+describe('Task 12 plan contract', () => {
+  const rules = parseHeadersFile(readFileSync(headersPath, 'utf8'));
+  const general = headerMap(rules.find(({ pattern }) => pattern === '/*')?.headers ?? []);
+  const policy = general.get('Content-Security-Policy') ?? '';
+
+  it('keeps the plan CSP directives on every page', () => {
+    for (const directive of [
+      "default-src 'self'",
+      'frame-src https://www.youtube-nocookie.com',
+      "img-src 'self' https://i.ytimg.com data:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+    ]) {
+      expect(policy.split(';').map((part) => part.trim()), directive).toContain(directive);
+    }
+    const scriptSources = cspMap(policy).get('script-src');
+    expect(scriptSources).toBeDefined();
+    expect(scriptSources?.has("'unsafe-inline'")).toBe(false);
+    expect(scriptSources?.has("'unsafe-eval'")).toBe(false);
+  });
+
+  it('keeps the plan security headers on every page', () => {
+    expect(general.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(general.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    expect(general.get('Permissions-Policy')?.length ?? 0).toBeGreaterThan(0);
+    expect(general.get('Strict-Transport-Security')?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it('never sends X-Robots-Tag from production headers and keeps robots and sitemap open', () => {
+    for (const rule of rules) {
+      for (const [name] of rule.headers) {
+        expect(name.toLowerCase(), rule.pattern).not.toBe('x-robots-tag');
+      }
+    }
+    const robots = readFileSync(join(distRoot, 'robots.txt'), 'utf8').replace(/\r\n?/gu, '\n');
+    expect(robots.split('\n')).toContain('Allow: /');
+    expect(robots.split('\n')).not.toContain('Disallow: /');
+    expect(readFileSync(join(distRoot, 'sitemap-index.xml'), 'utf8')).toContain('<sitemapindex');
+  });
+});
