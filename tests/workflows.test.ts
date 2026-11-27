@@ -861,8 +861,8 @@ describe('real security workflow', () => {
   it('downloads only the pinned official gitleaks release and verifies it before use', () => {
     const version = securityText.match(/^      GITLEAKS_VERSION: '([^']*)'$/mu)?.[1];
     const checksum = securityText.match(/^      GITLEAKS_SHA256: '([^']*)'$/mu)?.[1];
-    expect(version).toMatch(/^\d+\.\d+\.\d+$/u);
-    expect(checksum).toMatch(/^[0-9a-f]{64}$/u);
+    expect(version).toBe('8.30.1');
+    expect(checksum).toBe('551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb');
 
     const body = runBodies(securityText).find((text) => text.includes('gitleaks')) ?? '';
     const lines = body.split('\n');
@@ -894,7 +894,7 @@ describe('real security workflow', () => {
     ]);
     const pins = new Set(uses.map((line) => line.slice(line.indexOf('@') + 1)));
     expect(pins.size).toBe(1);
-    expect([...pins][0]).toMatch(/^[0-9a-f]{40} # v4\.\d+\.\d+$/u);
+    expect([...pins][0]).toBe('915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5');
     expect(securityText).toContain(
       '        with:\n          languages: javascript-typescript\n          build-mode: none\n          queries: security-extended\n',
     );
