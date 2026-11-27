@@ -30,7 +30,7 @@ Blocks a merge today (required check):
 
 Informational (visible, not required yet):
 
-- `security`: `npm audit --audit-level=high`, a gitleaks scan of the whole git history (official release binary, checked against its SHA-256 before use, output redacted) and CodeQL code scanning for JavaScript and TypeScript (`security-extended` queries). It runs on human PRs, on push to `main`, weekly and by manual dispatch. It is not required because bot data PRs cannot trigger it; making it required needs an ingest bridge first (open owner decision).
+- `security`: `npm audit --audit-level=high`, a gitleaks scan of the whole git history (official release binary, checked against its SHA-256 before use, output redacted) and CodeQL code scanning for JavaScript and TypeScript (`security-extended` queries). It runs on human and Dependabot PRs, on push to `main`, weekly and by manual dispatch. It is not required because bot data PRs cannot trigger it; making it required needs an ingest bridge first (open owner decision).
 - Cloudflare Workers Builds check on each PR.
 - Dependabot version-update PRs for npm and GitHub Actions (weekly, at most 5 open per ecosystem, 7-day cooldown). They are proposals only: never auto-merged. Many will fail `ci` on purpose, because tests pin exact action SHAs and package versions; a human updates those pins in a reviewed PR.
 
@@ -41,7 +41,7 @@ The owner clicks these settings; agents never change them. Each line is done (wi
 - [ ] GitHub account two-factor authentication or a passkey is on (pending: owner)
 - [x] Repository ruleset on `main` requires a PR and requires `ci` (done 2026-11-27)
 - [x] Repository ruleset on `main` blocks force pushes and deletion (done 2026-11-27)
-- [ ] Private vulnerability reporting is enabled (pending: owner)
+- [x] Private vulnerability reporting is enabled (done 2026-11-27)
 - [ ] Dependency graph is on (pending: owner)
 - [ ] Dependabot alerts are enabled (pending: owner)
 - [ ] Dependabot security updates are enabled (pending: owner)
