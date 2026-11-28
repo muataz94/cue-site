@@ -148,8 +148,8 @@ const SQL = {
   mediaGet: 'SELECT sha256, mime, bytes, width, height, created_at, data FROM media WHERE sha256 = ?',
   mediaInsert: 'INSERT INTO media(sha256, mime, bytes, width, height, data, created_at) VALUES(?, ?, ?, ?, ?, ?, ?)',
   templateMedia: 'SELECT tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 WHERE tm.template_id = ? ORDER BY tm.slot',
-  templateMediaPut: 'INSERT INTO template_media(template_id, slot, sha256) VALUES(?, ?, ?) ON CONFLICT(template_id, slot) DO UPDATE SET sha256 = excluded.sha256',
-  templateMediaDelete: 'DELETE FROM template_media WHERE template_id = ? AND slot = ?',
+  templateMediaPut: 'INSERT INTO template_media(template_id, slot, sha256) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM templates WHERE id = ? AND rev = ? AND deleted_at IS NULL) ON CONFLICT(template_id, slot) DO UPDATE SET sha256 = excluded.sha256',
+  templateMediaDelete: 'DELETE FROM template_media WHERE template_id = ? AND slot = ? AND EXISTS (SELECT 1 FROM templates WHERE id = ? AND rev = ? AND deleted_at IS NULL)',
 } as const;
 
 const ok = <T>(value: T): DbResult<T> => ({ ok: true, value });
@@ -302,8 +302,8 @@ const filtered = <T extends { status: Status; updatedAt: string } & ({ id: strin
   const selected = rows.filter((row) => {
     const id = 'id' in row ? row.id : row.videoId;
     if (options.status !== undefined && row.status !== options.status) return false;
-    if (options.after !== undefined && !(row.updatedAt < options.after.updatedAt ||
-      (row.updatedAt === options.after.updatedAt && id < options.after.id))) return false;
+    if (options.after !== undefined && !(row.updatedAt < (options.after.updatedAt as string) ||
+      (row.updatedAt === options.after.updatedAt && id < (options.after.id as string)))) return false;
     return true;
   });
   return ok(selected.slice(0, limit));
@@ -624,7 +624,8 @@ const normalizedTemplate = (source: Record<string, unknown>): DbResult<Omit<Temp
   return ok({
     id: source.id, needsCheck, slug: source.slug, kind: source.kind, nameEn, nameAr, descEn, descAr,
     category: source.category, tags: templateTags, previewUrl, downloadUrl, downloadBytes: downloadBytes as number | null,
-    licenseSpdx, placeTemplatesPage, placeHome, placeCategory, placeSearch, language: templateLanguage,
+    licenseSpdx, placeTemplatesPage: placeTemplatesPage as boolean, placeHome: placeHome as boolean,
+    placeCategory: placeCategory as boolean, placeSearch: placeSearch as boolean, language: templateLanguage,
     showFrom: showFrom as string | null, hideAfter: hideAfter as string | null, pinned, sortOrder,
   });
 };
@@ -1023,10 +1024,10 @@ export async function setTemplateMedia(
   }
   try {
     const mediaStatement = mediaSha === null
-      ? db.prepare(SQL.templateMediaDelete).bind(id, slot)
-      : db.prepare(SQL.templateMediaPut).bind(id, slot, mediaSha);
-    const results = await db.batch([templateStatement(db, next, rev), mediaStatement]);
-    if (results[0].meta.changes !== 1) {
+      ? db.prepare(SQL.templateMediaDelete).bind(id, slot, id, rev)
+      : db.prepare(SQL.templateMediaPut).bind(id, slot, mediaSha, id, rev);
+    const results = await db.batch([mediaStatement, templateStatement(db, next, rev)]);
+    if (results[1].meta.changes !== 1) {
       const latest = await getTemplate(db, id);
       return latest.ok ? bad('conflict', undefined, latest.value.rev) : bad('not_found');
     }
