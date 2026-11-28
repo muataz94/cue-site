@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13b export contract, built in place of Codex; branch `task-13b-cp-export-contract`)
+Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; branch `task-13c-d1-schema`)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13b: CP export contract (pure) |
-| Current task | Task 13b (`feat: CP export contract (task 13b)`) |
-| Branch | `task-13b-cp-export-contract` (from `main` at `e75959e`) |
-| Step | Task 13b built and verified locally by Claude Opus 5.5 (Codex out of messages); the five files were published to `task-13b-cp-export-contract` through the GitHub web editor; PR #25 opened |
-| Status | PR #25 open; Opus audit: patch then merge; waiting for owner merge; Task 13c+ not authorised |
-| PR | #25: `feat: CP export contract (task 13b)` |
-| Feature commit | `9f90a7e` (PR head before audit fixes; the squash merge replaces it) |
-| Task prompt | `CODEX-TASK-13B-PROMPT.md` (attachment, not committed) |
+| Phase | Task 13c: D1 schema and repository |
+| Current task | Task 13c (`feat: CP D1 schema and repository (task 13c)`) |
+| Branch | `task-13c-d1-schema` (from `main` at `e2354ca`) |
+| Step | Implementation and local verification complete; push and PR next |
+| Status | in progress; Task 13d+ not authorised |
+| PR | None yet |
+| Feature commit | Pending |
+| Task prompt | `CODEX-TASK-13C-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -203,18 +203,28 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13b export contract, b
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Task 13c and later remain unauthorised; wait for a new owner prompt.
+- [ ] Task 13d and later remain unauthorised; wait for a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
 - [x] Task 13b TDD: failure scenarios listed in the ignored local `docs/pr-body.md` (not committed; the PR #25 body does not repeat them); `tests/cp-site-data.test.ts` failed on the missing module (`Cannot find module '../src/lib/cp/site-data'`), then 77 tests passed after `src/lib/cp/site-data.ts` and the empty `data/cp/site.json`.
 - [x] Task 13b mutation check: ten deliberate breaks in `site-data.ts` (tab check, exact-output check, UTF-8 cap, unknown keys, route collision, code-unit sort, canonical check, download-bytes rule, placement rule, date round-trip) each failed the new tests; all reverted.
 - [x] Task 13b verification: 43 files/844 tests passed; build `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities; diff limited to the five allowed files; no non-ASCII in the three new files.
-- [ ] Task 13b: PR #25 open; Opus audit done (patch then merge); apply the audit fixes; owner merge.
+- [x] Task 13b PR #25 squash-merged as `e2354ca` (audit fixes included).
+- [x] Task 13c step 0: clean `main` at `e2354ca`; no open PRs; Node v22.23.5; `npm ci` found 0 vulnerabilities; baseline build `Complete!`; SQLite 3.54.1 returned JSON/GLOB results and `foreign_keys=1`; branch `task-13c-d1-schema` created. Baseline `npm test` counted 43 files/848 tests, with known Windows load timeouts at `tests/deploy-config.test.ts:125` and `tests/workflows.test.ts:664,693` (845 passed); no timeout changed.
+- [x] Task 13c questions 1-12: owner answered `Approved: all 12 Task 13c defaults` (rows 151-162).
+- [x] Task 13c state TDD red: `worker/tests/state.test.ts` failed with `Cannot find module '../src/state'`.
+- [x] Task 13c database TDD red: `worker/tests/db.test.ts` loaded `node:sqlite` (expected ExperimentalWarning), then failed with `Cannot find module '../src/db'`.
+- [x] Task 13c TDD green: fixed migration, pure state machine, node:sqlite D1 adapter and repository implemented; focused suite passed 2 files/188 tests before the final nullable-mapping regression was added.
+- [x] Task 13c guard proofs: scratch migration hash, CHECK count, literal prepared SQL and fourth import violations each failed their named guard and were reverted.
+- [x] Task 13c mutation check: dropped CHECK, non-partial template slug, missing revision predicate, token approval, skipped approved-edit guard and lossy null-to-empty mapping each failed a test and were reverted.
+- [x] Task 13c verification: plain `npm test` passed 45 files/1036 tests with the expected node:sqlite ExperimentalWarning; build ended `Complete!` with 4 pages; audit found 0 vulnerabilities; migration SHA-256 is `324D9EE68F387A44117448DD46FA984C33DCED6F7304113F3B1D975C4945093C`.
+- [x] Task 13c self-review: only the nine allowed committed paths changed; protected 13a/13b source, data and tests have no diff; new worker/helper files are ASCII; LF and whitespace checks pass; no live D1, Wrangler, dependency, workflow or settings change.
+- [ ] Task 13c push, PR and CI.
 
 ## 4. Exact next command
 
-Owner: apply the PR #25 audit fixes (see the audit), wait for ci and CodeQL to pass, then say 'merge PR #25'. Task 13c+ is not authorised.
+Codex: push `task-13c-d1-schema`, open the Task 13c PR, wait for `ci`, then stop. Task 13d+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -370,6 +380,18 @@ Owner: apply the PR #25 audit fixes (see the audit), wait for ci and CodeQL to p
 | 148 | Task 13b Q10: language fields | `en_ar` needs EN and AR texts; `en` needs EN and AR null; `ar` the reverse. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
 | 149 | Task 13b Q11: AGENTS.md | Add the 13b table row after 13a; authorisation line now covers Tasks 1-12, 13a and 13b; nothing else changed. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
 | 150 | Task 13b Q12: test file | One file `tests/cp-site-data.test.ts`; committed `data/cp/site.json` is exactly `serializeCpSite(EMPTY_CP_SITE)`; nothing reads it yet (13h, 13i). Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 151 | Task 13c Q1: migration | Exact fixed SQL and SHA-256 from the prompt. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 152 | Task 13c Q2: skill descriptions | Nullable; null means no text and empty strings are not stored. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 153 | Task 13c Q3: soft-delete uniqueness | Partial live-row indexes for template slug, skill repository, route and repo ID. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 154 | Task 13c Q4: types | SQL pins flags and integer ranges; repository converts booleans; adapter rejects unsupported JS values. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 155 | Task 13c Q5: time | UTC second timestamps, verbatim prompt publication offsets, caller-supplied clocks, epoch setting seeds. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 156 | Task 13c Q6: IDs | Caller-supplied Crockford IDs; no generation or randomness in 13c. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 157 | Task 13c Q7: open and closed lists | Open lists validated in code; closed enums pinned in SQL. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 158 | Task 13c Q8: export alignment | Pure camelCase mappings, boolean conversion, parsed tags and media filenames. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 159 | Task 13c Q9: live guards | Approval and edits of live rows must pass the 13b one-entry export guard plus kind guards. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 160 | Task 13c Q10: rev and status | Every write increments rev except system publish; conflicts, soft deletes and edit-status rules as prompted. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 161 | Task 13c Q11: adapter and D1 types | Minimal D1 interfaces in `worker/src/db.ts`; SQLite adapter is atomic and returns BLOBs as number arrays. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 162 | Task 13c Q12: rules and tests | Exact AGENTS authorization; Vitest includes worker tests; two worker test files. Approved: all 12 Task 13c defaults | 2026-11-28 |
 
 ## 6. [verify] items and results
 
@@ -512,6 +534,9 @@ Owner: apply the PR #25 audit fixes (see the audit), wait for ci and CodeQL to p
 | Task 12 live production headers | Claude in Chrome (not the owner) | CSP, HSTS, nosniff, referrer policy and permissions policy present; no `x-robots-tag`; robots.txt and sitemap 200; `/_headers` 404 | 2026-11-27 |
 | Task 12 account settings | owner confirmed (step 8); `gh api` read-only | ticked: GitHub 2FA, Cloudflare 2FA, workers.dev-only route, Dependabot alerts (204), Dependabot security updates, secret scanning, push protection; owner confirmed dependency graph on and code scanning default setup off (Advanced setup via `security.yml`) | 2026-11-27 |
 | Task 12 PR checks, CodeQL alerts, preview noindex | PR | PR #21 at `d3346a4`: `ci`, `security`, CodeQL and Workers Builds success; CodeQL "No new alerts in code changed by this pull request"; squash-merged as `ff6b1cd`; preview `x-robots-tag: noindex` confirmed on the PR #22 preview (HTTP 200, CSP, nosniff) | 2026-11-27 |
+| Task 13c live D1 migration features | First remote apply in Task 13e | pending: JSON functions, partial and expression indexes, and GLOB | 2026-11-28 |
+| Task 13c live D1 BLOB result form | Live check in Task 13j | pending | 2026-11-28 |
+| Task 13c Workers Builds D1 migration permission | First remote apply in Task 13e | pending | 2026-11-28 |
 
 ## 7. Known issues and deviations
 
@@ -918,4 +943,8 @@ Merged as `e75959e`. Audit by Opus: patch then merge; U+2028/U+2029 line cap and
 
 ### Task 13b: feat: CP export contract (task 13b) (PR #25)
 
-Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was out of messages; the build sandbox cannot push, so the files were published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 139-150). Audit by Opus: patch then merge; release-file detection made case-insensitive and anchored to owner/repo, CodeQL test alert fixed, HANDOFF stale lines fixed, four regression tests added; low notes deferred to 13l.
+Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was out of messages; the build sandbox cannot push, so the files were published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 139-150). Audit by Opus: patch then merge; release-file detection made case-insensitive and anchored to owner/repo, CodeQL test alert fixed, HANDOFF stale lines fixed, four regression tests added; low notes deferred to 13l. Merged as `e2354ca`.
+
+### Task 13c: feat: CP D1 schema and repository (task 13c)
+
+Audit: pending; a separate Opus agent fills this block.
