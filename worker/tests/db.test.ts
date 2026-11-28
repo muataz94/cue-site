@@ -780,3 +780,141 @@ describe('D1 repository', () => {
     ]).toHaveLength(23);
   });
 });
+
+describe('audit additions (PR #26)', () => {
+  it('leaves template media unchanged when a media write loses the rev race', async () => {
+    const test = setup();
+    const row = unwrap(await createTemplate(test.db, fullTemplate(), 'owner', now));
+    const a = await addMedia(test.db, '6', 6);
+    const b = await addMedia(test.db, '7', 7);
+    const results = await Promise.all([
+      setTemplateMedia(test.db, row.id, row.rev, 'desktop', a.sha256, later),
+      setTemplateMedia(test.db, row.id, row.rev, 'desktop', b.sha256, later),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, code: 'conflict', currentRev: row.rev + 1 }]);
+    expect(unwrap(await getTemplateMedia(test.db, row.id)).desktop?.sha256).toBe(results[0].ok ? a.sha256 : b.sha256);
+    expect(unwrap(await getTemplate(test.db, row.id)).rev).toBe(row.rev + 1);
+    test.close();
+  });
+
+  it('adds exactly 1 to rev on every media slot write', async () => {
+    const test = setup();
+    const row = unwrap(await createTemplate(test.db, fullTemplate(), 'owner', now));
+    const media = await addMedia(test.db, '8', 8);
+    const set = unwrap(await setTemplateMedia(test.db, row.id, row.rev, 'desktop', media.sha256, later));
+    expect(set.rev).toBe(row.rev + 1);
+    expect(unwrap(await getTemplate(test.db, row.id)).rev).toBe(row.rev + 1);
+    const cleared = unwrap(await setTemplateMedia(test.db, row.id, set.rev, 'desktop', null, later));
+    expect(cleared.rev).toBe(set.rev + 1);
+    expect(unwrap(await getTemplateMedia(test.db, row.id)).desktop).toBeNull();
+    test.close();
+  });
+
+  it('keeps putMedia idempotent for the same bytes and rejects other bytes under the same hash', async () => {
+    const test = setup();
+    const first = await addMedia(test.db, '9', 9);
+    expect(await putMedia(test.db, { sha256: first.sha256, mime: 'image/png', bytes: 1, width: 100, height: 80, data: [9] }, later))
+      .toEqual({ ok: true, value: first });
+    expect(await putMedia(test.db, { sha256: first.sha256, mime: 'image/png', bytes: 1, width: 100, height: 80, data: new Uint8Array([8]) }, later))
+      .toEqual({ ok: false, code: 'validation_failed', field: 'sha256' });
+    test.close();
+  });
+
+  it('guards approved skill edits, re-guards hidden to approved and moves edited published prompts to approved', async () => {
+    const test = setup();
+    const skill = await approveSkill(test.db);
+    const before = unwrap(await getSkill(test.db, skill.id));
+    expect(await updateSkill(test.db, skill.id, skill.rev, { descriptionAr: null }, later))
+      .toMatchObject({ ok: false, code: 'guard_failed' });
+    expect(unwrap(await getSkill(test.db, skill.id))).toEqual(before);
+    const hidden = unwrap(await transition(test.db, 'skill', skill.id, { to: 'hidden', rev: skill.rev, actor: 'owner' }, later));
+    const broken = unwrap(await updateSkill(test.db, skill.id, hidden.rev, { descriptionAr: null }, later));
+    expect(broken.status).toBe('hidden');
+    expect(await transition(test.db, 'skill', skill.id, { to: 'approved', rev: broken.rev, actor: 'owner' }, later))
+      .toMatchObject({ ok: false, code: 'guard_failed' });
+    let prompt = unwrap(await createPrompt(test.db, {
+      videoId: 'Abcdefghijk', title: 'P', hasPrompt: true, promptSha256: 'a'.repeat(64),
+      category: 'ugc', publishedAt: '2026-11-26T13:00:49+00:00',
+    }, now));
+    for (const [to, actor] of [['pending_review', 'owner'], ['approved', 'owner'], ['published', 'system']] as const) {
+      prompt = unwrap(await transition(test.db, 'prompt', prompt.videoId, { to, rev: prompt.rev, actor }, later)) as typeof prompt;
+    }
+    expect(unwrap(await updatePrompt(test.db, prompt.videoId, prompt.rev, { categoryOverride: null }, later)))
+      .toMatchObject({ status: 'approved', rev: prompt.rev + 1 });
+    test.close();
+  });
+
+  it('guards media changes on approved templates and filters lists by status and deletion', async () => {
+    const test = setup();
+    const row = await approveTemplate(test.db);
+    expect(await setTemplateMedia(test.db, row.id, row.rev, 'desktop', null, later))
+      .toEqual({ ok: false, code: 'guard_failed', field: 'media.desktop' });
+    expect(unwrap(await getTemplateMedia(test.db, row.id)).desktop).not.toBeNull();
+    expect(unwrap(await listTemplates(test.db, { status: 'approved' }))).toHaveLength(1);
+    expect(unwrap(await listTemplates(test.db, { status: 'draft' }))).toEqual([]);
+    unwrap(await deleteTemplate(test.db, row.id, row.rev, later));
+    expect(unwrap(await listTemplates(test.db))).toEqual([]);
+    test.close();
+  });
+
+  it('maps null descriptions and jpeg/webp media without a lossy step', async () => {
+    const test = setup();
+    const skill = unwrap(await createSkill(test.db, { ...fullSkill(), language: 'ar', descriptionEn: null }, 'owner', now));
+    expect(toCpSkill(skill).descriptionEn).toBeNull();
+    const row = unwrap(await createTemplate(test.db, fullTemplate(), 'owner', now));
+    const jpeg = unwrap(await putMedia(test.db, { sha256: 'e'.repeat(64), mime: 'image/jpeg', bytes: 1, width: 2, height: 3, data: new Uint8Array([1]) }, now));
+    const webp = unwrap(await putMedia(test.db, { sha256: 'f'.repeat(64), mime: 'image/webp', bytes: 1, width: 4, height: 5, data: new Uint8Array([2]) }, now));
+    expect(toCpTemplate(row, { desktop: jpeg, phone: webp }).media).toEqual({
+      desktop: { file: `${'e'.repeat(64)}.jpg`, width: 2, height: 3 },
+      phone: { file: `${'f'.repeat(64)}.webp`, width: 4, height: 5 },
+    });
+    test.close();
+  });
+
+  it('enforces the remaining ID, licence-shape, boundary and single foreign-key cases', () => {
+    const test = setup();
+    for (const id of [...['L', 'O', 'U', 'a'].map((c) => `sk_${c}${'A'.repeat(25)}`), `sk_${'A'.repeat(25)}`]) {
+      expect(() => insert(test.db, 'skills', { ...bases.skills, id }), id).toThrow(/CHECK constraint failed/);
+    }
+    expect(() => insert(test.db, 'skills', { ...bases.skills, created_by: `token:tk_${'A'.repeat(25)}` }))
+      .toThrow(/CHECK constraint failed/);
+    const licenses = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'MPL-2.0', 'GPL-3.0',
+      'CC-BY-4.0', 'CC0-1.0', 'Unlicense', 'Proprietary-free-use'];
+    licenses.forEach((license, index) => insert(test.db, 'templates', {
+      ...bases.templates, id: `tp_${String(index).padStart(26, 'B')}`, slug: `licence-${index}`, license_spdx: license,
+    }));
+    insert(test.db, 'templates', bases.templates);
+    expect(() => insert(test.db, 'template_media', bases.template_media)).toThrow(/FOREIGN KEY constraint failed/);
+    insert(test.db, 'media', bases.media);
+    expect(() => insert(test.db, 'template_media', { ...bases.template_media, template_id: ids.template2 }))
+      .toThrow(/FOREIGN KEY constraint failed/);
+    insert(test.db, 'template_media', bases.template_media);
+    insert(test.db, 'skills', { ...bases.skills, tags: JSON.stringify(Array(8).fill('tag')) });
+    insert(test.db, 'prompts', { ...bases.prompts, title: 'x'.repeat(200) });
+    test.close();
+  });
+
+  it('rejects duplicates, bad schedules, impossible dates, hostile keys and over-limit pages', async () => {
+    const test = setup();
+    const hostile = await createSkill(test.db, { ...fullSkill(), ZZHOSTILEZZ: 'ZZHOSTILEZZ' }, 'owner', now);
+    expect(hostile).toEqual({ ok: false, code: 'validation_failed' });
+    expect(await createSkill(test.db, { ...fullSkill(), needsCheck: ['tags', 'tags'] }, 'owner', now))
+      .toEqual({ ok: false, code: 'validation_failed', field: 'needsCheck' });
+    expect(await createTemplate(test.db, { ...fullTemplate(), showFrom: later, hideAfter: now }, 'owner', now))
+      .toEqual({ ok: false, code: 'validation_failed', field: 'hideAfter' });
+    expect(await createSkill(test.db, { ...fullSkill(), pushedAt: '2026-02-30T00:00:00Z' }, 'owner', now))
+      .toEqual({ ok: false, code: 'validation_failed', field: 'pushedAt' });
+    expect(await createPrompt(test.db, {
+      videoId: 'Abcdefghijk', title: 'P', hasPrompt: false, promptSha256: 'a'.repeat(64),
+      category: 'ugc', publishedAt: '2026-11-26T13:00:49+00:00',
+    }, now)).toEqual({ ok: false, code: 'validation_failed', field: 'promptSha256' });
+    expect(await listSkills(test.db, { limit: 51 })).toEqual({ ok: false, code: 'validation_failed', field: 'limit' });
+    unwrap(await createSkill(test.db, fullSkill(), 'owner', now));
+    expect(await createSkill(test.db, fullSkill(), 'owner', now)).toEqual({ ok: false, code: 'duplicate' });
+    const bare = openTestD1();
+    await expect(getSkill(bare.db, ids.skill)).rejects.toThrow(/^internal$/);
+    bare.close();
+    test.close();
+  });
+});
