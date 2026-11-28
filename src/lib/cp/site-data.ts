@@ -423,7 +423,7 @@ const buildTemplate = (value: unknown, path: string): CpTemplate => {
 
   languageRule(language, [[nameEn, nameAr], [descEn, descAr]], path);
   if (!placeTemplatesPage && !placeHome && !placeCategory && !placeSearch) fail('rule_failed', at('placeTemplatesPage'));
-  const isFile = downloadUrl.includes('/releases/download/');
+  const isFile = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//i.test(downloadUrl);
   if (isFile !== (downloadBytes !== null)) fail('rule_failed', at('downloadBytes'));
 
   return {
