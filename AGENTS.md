@@ -114,11 +114,12 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 12 | `task-12-security` | `chore: security headers, input validation and scanning` |
 | 13a | `task-13a-cp-validators` | `feat: CP validators (task 13a)` |
 | 13b | `task-13b-cp-export-contract` | `feat: CP export contract (task 13b)` |
+| 13c | `task-13c-d1-schema` | `feat: CP D1 schema and repository (task 13c)` |
 | 13 | `task-13-admin-api` | `feat: admin API with D1 and Cloudflare Access login` |
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-12, 13a and 13b are authorised. Tasks 13a and 13b follow the draft spec `docs/specs/task-13-cp.md`. Do not start Task 13c or later without a new prompt from the owner.
+Tasks 1-12, 13a, 13b and 13c are authorised. Tasks 13a-13c follow the draft spec `docs/specs/task-13-cp.md`. Do not start Task 13d or later without a new prompt from the owner.
 
 The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
