@@ -11,10 +11,10 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; br
 | Phase | Task 13c: D1 schema and repository |
 | Current task | Task 13c (`feat: CP D1 schema and repository (task 13c)`) |
 | Branch | `task-13c-d1-schema` (from `main` at `e2354ca`) |
-| Step | Implementation and local verification complete; push and PR next |
-| Status | in progress; Task 13d+ not authorised |
-| PR | None yet |
-| Feature commit | Pending |
+| Step | PR open; waiting for audit |
+| Status | PR open, waiting for audit; Task 13d+ not authorised |
+| PR | #26: `feat: CP D1 schema and repository (task 13c)` |
+| Feature commit | `b120240` |
 | Task prompt | `CODEX-TASK-13C-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -220,11 +220,12 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; br
 - [x] Task 13c mutation check: dropped CHECK, non-partial template slug, missing revision predicate, token approval, skipped approved-edit guard and lossy null-to-empty mapping each failed a test and were reverted.
 - [x] Task 13c verification: plain `npm test` passed 45 files/1036 tests with the expected node:sqlite ExperimentalWarning; build ended `Complete!` with 4 pages; audit found 0 vulnerabilities; migration SHA-256 is `324D9EE68F387A44117448DD46FA984C33DCED6F7304113F3B1D975C4945093C`.
 - [x] Task 13c self-review: only the nine allowed committed paths changed; protected 13a/13b source, data and tests have no diff; new worker/helper files are ASCII; LF and whitespace checks pass; no live D1, Wrangler, dependency, workflow or settings change.
-- [ ] Task 13c push, PR and CI.
+- [x] Task 13c branch pushed and PR #26 opened with the exact title and completed evidence body.
+- [ ] Task 13c `ci` and separate Opus audit.
 
 ## 4. Exact next command
 
-Codex: push `task-13c-d1-schema`, open the Task 13c PR, wait for `ci`, then stop. Task 13d+ is not authorised.
+Owner: ask Claude to audit PR #26; say 'merge PR #26' after the audit; then type AUDIT DONE to Codex. Task 13d+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
