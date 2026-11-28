@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a-cp-validators`)
+Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13b export contract, built in place of Codex; branch `task-13b-cp-export-contract`)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13a: pure CP input validators |
-| Current task | Task 13a (`feat: CP validators (task 13a)`) |
-| Branch | `task-13a-cp-validators` (from `main` at `490fd03`) |
-| Step | Task 13a implementation, verification, self-review, push and PR complete |
-| Status | PR open, waiting for audit; Task 13b+ not authorised |
-| PR | #24: `feat: CP validators (task 13a)` |
-| Feature commit | `9a244af` |
-| Task prompt | Task 13a owner prompt (attachment, not committed); draft spec copied byte-for-byte to `docs/specs/task-13-cp.md` |
+| Phase | Task 13b: CP export contract (pure) |
+| Current task | Task 13b (`feat: CP export contract (task 13b)`) |
+| Branch | `task-13b-cp-export-contract` (from `main` at `e75959e`) |
+| Step | Task 13b built and verified locally by Claude Opus 5.5 (Codex out of messages); the five files were published to `task-13b-cp-export-contract` through the GitHub web editor; PR #25 opened |
+| Status | PR #25 open; Opus audit: patch then merge; waiting for owner merge; Task 13c+ not authorised |
+| PR | #25: `feat: CP export contract (task 13b)` |
+| Feature commit | `9f90a7e` (PR head before audit fixes; the squash merge replaces it) |
+| Task prompt | `CODEX-TASK-13B-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -203,11 +203,18 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13a validators; branch `task-13a
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Task 13b and later remain unauthorised; wait for a new owner prompt.
+- [ ] Task 13c and later remain unauthorised; wait for a new owner prompt.
+- [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
+- [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
+- [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
+- [x] Task 13b TDD: failure scenarios listed in the ignored local `docs/pr-body.md` (not committed; the PR #25 body does not repeat them); `tests/cp-site-data.test.ts` failed on the missing module (`Cannot find module '../src/lib/cp/site-data'`), then 77 tests passed after `src/lib/cp/site-data.ts` and the empty `data/cp/site.json`.
+- [x] Task 13b mutation check: ten deliberate breaks in `site-data.ts` (tab check, exact-output check, UTF-8 cap, unknown keys, route collision, code-unit sort, canonical check, download-bytes rule, placement rule, date round-trip) each failed the new tests; all reverted.
+- [x] Task 13b verification: 43 files/844 tests passed; build `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities; diff limited to the five allowed files; no non-ASCII in the three new files.
+- [ ] Task 13b: PR #25 open; Opus audit done (patch then merge); apply the audit fixes; owner merge.
 
 ## 4. Exact next command
 
-Owner: ask Claude to audit PR #24. After the audit and merge, tell Codex `AUDIT DONE`. Do not start Task 13b.
+Owner: apply the PR #25 audit fixes (see the audit), wait for ci and CodeQL to pass, then say 'merge PR #25'. Task 13c+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -351,6 +358,18 @@ Owner: ask Claude to audit PR #24. After the audit and merge, tell Codex `AUDIT 
 | 136 | Task 13a Q6: spec copy | docs/specs/task-13-cp.md, byte-for-byte, no edits. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
 | 137 | Task 13a Q7: AGENTS.md | Add the 13a table row and authorise Task 13a only. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
 | 138 | Task 13a Q8: test file | One file, tests/cp-validate.test.ts. Recommended default applied; owner delegated the decision ("do the heavy lifting") | 2026-11-28 |
+| 139 | Task 13b Q1: schema | Exactly the prompt section 2 schema; camelCase of the D1 column names; flat boolean placements; fixed key order. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 140 | Task 13b Q2: scheduling dates | Not exported; `showFrom`, `hideAfter`, `status`, `needsCheck`, `createdBy`, `deletedAt`, `publishedRev` and any other non-listed key throw `unknown_key`. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 141 | Task 13b Q3: media slot | `{ file, width, height }`; `file` is `<64 lowercase hex>.<webp|png|jpg>`; width/height integers 1-2560; `desktop` required, `phone` null or a slot. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 142 | Task 13b Q4: canonical only | `parseCpSite` throws unless `serializeCpSite(parsed) === text`; validated strings must already equal their 13a validator output; never clean or normalise. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 143 | Task 13b Q5: errors | `CpSiteError` with exported `code` union and `path` from schema key names and indices; fixed message per code; no input value, unknown key name or JSON.parse message/cause. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 144 | Task 13b Q6: size cap | `CP_SITE_MAX_BYTES = 2 * 1024 * 1024`; parse checks `text.length` then UTF-8 bytes via TextEncoder before JSON.parse; serialise checks the output; no Node-only APIs. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 145 | Task 13b Q7: template slug | `^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$` (1-64 chars, no leading or trailing hyphen). Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 146 | Task 13b Q8: skill category | No enum yet; must pass `validateTags([category])`; enum decided in 13l. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 147 | Task 13b Q9: uniqueness | `id` unique per list; template `slug` unique; skills unique on lower-case `repoOwner/repoName` and on lower-case route slug `<repoOwner>-<repoName>`. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 148 | Task 13b Q10: language fields | `en_ar` needs EN and AR texts; `en` needs EN and AR null; `ar` the reverse. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 149 | Task 13b Q11: AGENTS.md | Add the 13b table row after 13a; authorisation line now covers Tasks 1-12, 13a and 13b; nothing else changed. Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
+| 150 | Task 13b Q12: test file | One file `tests/cp-site-data.test.ts`; committed `data/cp/site.json` is exactly `serializeCpSite(EMPTY_CP_SITE)`; nothing reads it yet (13h, 13i). Recommended default applied by owner delegation (Codex unavailable, 'option 2' / do the heavy lifting) | 2026-11-28 |
 
 ## 6. [verify] items and results
 
@@ -892,3 +911,11 @@ Result: merged; live-verified on the stale-repair path by run #7 (PR #13 auto-me
 ### Task 12: chore: security headers, input validation and scanning (PR #21)
 
 Built by Claude Opus 5.5 from `CODEX-TASK-12-PROMPT.md` (Opus) while Codex was rate-limited. Audit: pending; a separate Opus agent fills this block. The builder writes no audit row.
+
+### Task 13a: feat: CP validators (task 13a) (PR #24)
+
+Merged as `e75959e`. Audit by Opus: patch then merge; U+2028/U+2029 line cap and normalised-URL cap fixed, HANDOFF rows 131-138 added, low notes deferred to 13l (section 3 row).
+
+### Task 13b: feat: CP export contract (task 13b) (PR #25)
+
+Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was out of messages; the build sandbox cannot push, so the files were published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 139-150). Audit by Opus: patch then merge; release-file detection made case-insensitive and anchored to owner/repo, CodeQL test alert fixed, HANDOFF stale lines fixed, four regression tests added; low notes deferred to 13l.
