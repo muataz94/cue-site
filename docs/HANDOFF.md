@@ -2,19 +2,19 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; branch `task-13c-d1-schema`)
+Last updated: 2026-11-28 (UTC+3) by Claude (docs: close out Task 13c after the PR #26 merge)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13c: D1 schema and repository |
-| Current task | Task 13c (`feat: CP D1 schema and repository (task 13c)`) |
-| Branch | `task-13c-d1-schema` (from `main` at `e2354ca`) |
-| Step | PR #26 open; Opus audit done (patch then merge); apply the audit fixes |
-| Status | PR #26 open; Opus audit: patch then merge; waiting for fixes and owner merge; Task 13d+ not authorised |
-| PR | #26: `feat: CP D1 schema and repository (task 13c)` |
-| Feature commit | `6b4c1f1` (PR head before audit fixes; the squash merge replaces it) |
+| Phase | Between tasks: Task 13c merged; Task 13d not authorised |
+| Current task | none (Task 13c closed) |
+| Branch | `main` at `34f9a26` |
+| Step | PR #26 squash-merged as `34f9a26`; ci, security and Workers Builds passed on it; AUDIT DONE accepted |
+| Status | Task 13c done; Task 13d+ not authorised (needs the owner's go-ahead and a new Opus prompt) |
+| PR | #26 merged: `feat: CP D1 schema and repository (task 13c)` |
+| Feature commit | `34f9a26` (squash merge of PR #26; the PR head before audit fixes was `6b4c1f1`) |
 | Task prompt | `CODEX-TASK-13C-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -221,12 +221,12 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; br
 - [x] Task 13c verification: plain `npm test` passed 45 files/1036 tests with the expected node:sqlite ExperimentalWarning; build ended `Complete!` with 4 pages; audit found 0 vulnerabilities; migration SHA-256 is `324D9EE68F387A44117448DD46FA984C33DCED6F7304113F3B1D975C4945093C`.
 - [x] Task 13c self-review: only the nine allowed committed paths changed; protected 13a/13b source, data and tests have no diff; new worker/helper files are ASCII; LF and whitespace checks pass; no live D1, Wrangler, dependency, workflow or settings change.
 - [x] Task 13c branch pushed and PR #26 opened with the exact title and completed evidence body.
-- [ ] Task 13c: PR #26 audit fixes (media-slot rev race, strict types, migration file-name filter, test block, AGENTS backticks); owner merge.
+- [x] Task 13c: PR #26 audit fixes applied (head `577deb1`); owner said `merge PR #26`; squash-merged as `34f9a26`; ci, security and Workers Builds passed on it.
 - [ ] Deferred from the PR #26 audit: 13f published_rev lost update (add status to the UPDATE WHERE) and clean prompt titles; 13e SQL-side list paging plus a (updated_at, id) index and Promise-only D1 types; 13j putMedia ON CONFLICT DO NOTHING and a download_bytes override flag; 13l/13e text-type and tag-element checks on read; 13n proposal payload bytes, kind/target prefix, decided_at order and decision note.
 
 ## 4. Exact next command
 
-Owner: ask Claude to audit PR #26; say 'merge PR #26' after the audit; then type AUDIT DONE to Codex. Task 13d+ is not authorised.
+Owner: Task 13c is closed. To start Task 13d, give an explicit go-ahead and ask Claude for a new Opus-written Codex prompt. Task 13d+ is not authorised until then.
 
 ## 5. Owner decisions (exact answers, with date)
 
