@@ -11,10 +11,10 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; br
 | Phase | Task 13c: D1 schema and repository |
 | Current task | Task 13c (`feat: CP D1 schema and repository (task 13c)`) |
 | Branch | `task-13c-d1-schema` (from `main` at `e2354ca`) |
-| Step | PR open; waiting for audit |
-| Status | PR open, waiting for audit; Task 13d+ not authorised |
+| Step | PR #26 open; Opus audit done (patch then merge); apply the audit fixes |
+| Status | PR #26 open; Opus audit: patch then merge; waiting for fixes and owner merge; Task 13d+ not authorised |
 | PR | #26: `feat: CP D1 schema and repository (task 13c)` |
-| Feature commit | `b120240` |
+| Feature commit | `6b4c1f1` (PR head before audit fixes; the squash merge replaces it) |
 | Task prompt | `CODEX-TASK-13C-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -215,13 +215,14 @@ Last updated: 2026-11-28 (UTC+3) by Codex (Task 13c D1 schema and repository; br
 - [x] Task 13c questions 1-12: owner answered `Approved: all 12 Task 13c defaults` (rows 151-162).
 - [x] Task 13c state TDD red: `worker/tests/state.test.ts` failed with `Cannot find module '../src/state'`.
 - [x] Task 13c database TDD red: `worker/tests/db.test.ts` loaded `node:sqlite` (expected ExperimentalWarning), then failed with `Cannot find module '../src/db'`.
-- [x] Task 13c TDD green: fixed migration, pure state machine, node:sqlite D1 adapter and repository implemented; focused suite passed 2 files/188 tests before the final nullable-mapping regression was added.
+- [x] Task 13c TDD green: fixed migration, pure state machine, node:sqlite D1 adapter and repository implemented; focused suite 2 files/188 tests (nullable-row regression included).
 - [x] Task 13c guard proofs: scratch migration hash, CHECK count, literal prepared SQL and fourth import violations each failed their named guard and were reverted.
-- [x] Task 13c mutation check: dropped CHECK, non-partial template slug, missing revision predicate, token approval, skipped approved-edit guard and lossy null-to-empty mapping each failed a test and were reverted.
+- [x] Task 13c mutation check (builder): dropped CHECK, non-partial template slug, missing revision predicate, token approval, skipped approved-template-edit guard and lossy null-to-empty row mapping each failed a test and were reverted. Opus audit found more survivors (see section 9).
 - [x] Task 13c verification: plain `npm test` passed 45 files/1036 tests with the expected node:sqlite ExperimentalWarning; build ended `Complete!` with 4 pages; audit found 0 vulnerabilities; migration SHA-256 is `324D9EE68F387A44117448DD46FA984C33DCED6F7304113F3B1D975C4945093C`.
 - [x] Task 13c self-review: only the nine allowed committed paths changed; protected 13a/13b source, data and tests have no diff; new worker/helper files are ASCII; LF and whitespace checks pass; no live D1, Wrangler, dependency, workflow or settings change.
 - [x] Task 13c branch pushed and PR #26 opened with the exact title and completed evidence body.
-- [ ] Task 13c `ci` and separate Opus audit.
+- [ ] Task 13c: PR #26 audit fixes (media-slot rev race, strict types, migration file-name filter, test block, AGENTS backticks); owner merge.
+- [ ] Deferred from the PR #26 audit: 13f published_rev lost update (add status to the UPDATE WHERE) and clean prompt titles; 13e SQL-side list paging plus a (updated_at, id) index and Promise-only D1 types; 13j putMedia ON CONFLICT DO NOTHING and a download_bytes override flag; 13l/13e text-type and tag-element checks on read; 13n proposal payload bytes, kind/target prefix, decided_at order and decision note.
 
 ## 4. Exact next command
 
@@ -948,4 +949,4 @@ Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was 
 
 ### Task 13c: feat: CP D1 schema and repository (task 13c)
 
-Audit: pending; a separate Opus agent fills this block.
+Built by Codex from CODEX-TASK-13C-PROMPT.md (Opus). Questions 1-12: owner approved all defaults (rows 151-162). Audit by Opus: patch then merge; setTemplateMedia now writes the media slot only when the template rev still matches (stale writes changed media before), strict TypeScript errors fixed, the test migration loader accepts wrangler-style names and rejects any other .sql file, AGENTS backticks restored, audit test block added (licence shape, ID cases, single FKs, putMedia idempotency, media rev, live-edit guards, null export mapping, list filters, error mapping); deferred notes in section 3.
