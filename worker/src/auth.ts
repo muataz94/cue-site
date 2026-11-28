@@ -165,7 +165,7 @@ function decodeBase64Url(text: string) {
 function parseJsonObject(bytes: Uint8Array, maxBytes: number): Json | null {
   if (bytes.length > maxBytes) return null;
   try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
     const parsed: unknown = JSON.parse(text);
     return isRecord(parsed) ? parsed : null;
   } catch {
