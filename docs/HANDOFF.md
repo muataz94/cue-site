@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-28 (UTC+3) by Claude (docs: close out Task 13c after the PR #26 merge)
+Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR not opened yet)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Between tasks: Task 13c merged; Task 13d not authorised |
-| Current task | none (Task 13c closed) |
-| Branch | `main` at `34f9a26` |
-| Step | PR #26 squash-merged as `34f9a26`; ci, security and Workers Builds passed on it; AUDIT DONE accepted |
-| Status | Task 13c done; Task 13d+ not authorised (needs the owner's go-ahead and a new Opus prompt) |
-| PR | #26 merged: `feat: CP D1 schema and repository (task 13c)` |
-| Feature commit | `34f9a26` (squash merge of PR #26; the PR head before audit fixes was `6b4c1f1`) |
-| Task prompt | `CODEX-TASK-13C-PROMPT.md` (attachment, not committed) |
+| Phase | Task 13d (Access auth and CSRF) |
+| Current task | Task 13d: `feat: CP Access auth and CSRF (task 13d)` |
+| Branch | `task-13d-access-auth` (from `main` at `4edd816`) |
+| Step | Steps 0-4 done locally: questions, red/green TDD for `csrf.ts` and `auth.ts`, guard proofs, mutation check, verification; files waiting to be published to the branch and the PR opened |
+| Status | in progress |
+| PR | none yet |
+| Feature commit | none yet |
+| Task prompt | `CODEX-TASK-13D-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -203,7 +203,7 @@ Last updated: 2026-11-28 (UTC+3) by Claude (docs: close out Task 13c after the P
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Task 13d and later remain unauthorised; wait for a new owner prompt.
+- [ ] Task 13e and later remain unauthorised; wait for a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
@@ -223,10 +223,19 @@ Last updated: 2026-11-28 (UTC+3) by Claude (docs: close out Task 13c after the P
 - [x] Task 13c branch pushed and PR #26 opened with the exact title and completed evidence body.
 - [x] Task 13c: PR #26 audit fixes applied (head `577deb1`); owner said `merge PR #26`; squash-merged as `34f9a26`; ci, security and Workers Builds passed on it.
 - [ ] Deferred from the PR #26 audit: 13f published_rev lost update (add status to the UPDATE WHERE) and clean prompt titles; 13e SQL-side list paging plus a (updated_at, id) index and Promise-only D1 types; 13j putMedia ON CONFLICT DO NOTHING and a download_bytes override flag; 13l/13e text-type and tag-element checks on read; 13n proposal payload bytes, kind/target prefix, decided_at order and decision note.
+- [x] Task 13d step 0 (Claude Opus 5.5, Linux build sandbox, because Codex is not building 13d): fresh clone, `main` at `4edd816` (`git log` top three `4edd816`, `34f9a26`, `e2354ca`), no tracked changes, Node v22.23.5, `npm ci` 0 vulnerabilities, baseline `npm test` 45 files/1044 tests with no timeout failure (Linux), build `Complete!`; `worker` and `tests/helpers` held only the 13c files; branch `task-13d-access-auth` created. The sandbox cannot push, so no `git push`, `gh pr create` or `docs/pr-body.md`; the PR body is prepared outside the repo.
+- [x] Task 13d questions 1-12: owner delegation, "Approved: all 12 Task 13d defaults, applied by owner delegation" (rows 163-174).
+- [x] Task 13d CSRF TDD red: `npx vitest run worker/tests/csrf.test.ts` failed with `Error: Cannot find module '../src/csrf' imported from .../worker/tests/csrf.test.ts` (commit `wip(task-13d): red csrf tests`); green with `worker/src/csrf.ts`, 200 tests. The `post`/`get` method cases were moved to a raw-method helper after the red commit, because Node's `Request` upper-cases them (see section 9 deviations).
+- [x] Task 13d auth TDD red: `npx vitest run worker/tests/auth.test.ts` failed with `Error: Cannot find module '../src/auth' imported from .../worker/tests/auth.test.ts` (commit `wip(task-13d): red auth tests`); a scratch test (deleted) loaded `tests/helpers/access-jwt.ts` and generated an RSA key inside Vitest, so the red line is not a `node:crypto` failure. Green with `worker/src/auth.ts`: focused 2 files/427 tests (csrf 200, auth 227).
+- [x] Task 13d guard proofs: the `source guards` tests carry permanent scratch-violation checks (26 module lines plus header-name and constant-time removals, 6 file checks); a manual scratch `console.log(1);` in `csrf.ts` failed `auth.ts and csrf.ts pass every module rule`, and a non-ASCII CRLF line in the helper failed `every new Task 13d file is ASCII, LF, and free of keys, tokens and real emails`; both reverted.
+- [x] Task 13d mutation check: all 22 prompt mutations plus the `===` call-site check each failed a named test and were reverted (table in section 9).
+- [x] Task 13d verification: plain `npm test` 47 files/1471 tests (Linux, no timeout flake); `npm run build` `Complete!` (4 pages, `dist/index.html` present); `npm audit --audit-level=high` 0 vulnerabilities; protected-path diff empty; no non-ASCII, PEM marker or JWT literal in the five new files. TypeScript is not installed in the repo: a supplementary strict check (`noUncheckedIndexedAccess`) with a preinstalled TypeScript outside the repo passed on the five new files; the auditor still runs the strict check.
+- [ ] Task 13d: publish the branch files, open the PR with the prepared body, then audit.
+- [ ] Deferred to 13e from Task 13d: fetch Access certs (fixed URL from ACCESS_TEAM_DOMAIN, 5 s timeout, 64 KB cap, redirect manual), 1 h cache, refetch on unknown_kid at most once per 5 min, spec test "certs fetched once for 2 requests"; call guardAdminRequest on every /api/admin/* route; client body from code only (never reason); Cache-Control no-store on 401/403; docs/cp-setup.md notes the CF_Authorization SameSite setting and the same-site sibling Workers.
 
 ## 4. Exact next command
 
-Owner: Task 13c is closed. To start Task 13d, give an explicit go-ahead and ask Claude for a new Opus-written Codex prompt. Task 13d+ is not authorised until then.
+Orchestrator: publish the Task 13d files to branch `task-13d-access-auth` and open the PR `feat: CP Access auth and CSRF (task 13d)` with the prepared body. Then owner: ask Claude to audit the PR; say 'merge PR #<n>' after the audit. Task 13e+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -394,6 +403,18 @@ Owner: Task 13c is closed. To start Task 13d, give an explicit go-ahead and ask 
 | 160 | Task 13c Q10: rev and status | Every write increments rev except system publish; conflicts, soft deletes and edit-status rules as prompted. Approved: all 12 Task 13c defaults | 2026-11-28 |
 | 161 | Task 13c Q11: adapter and D1 types | Minimal D1 interfaces in `worker/src/db.ts`; SQLite adapter is atomic and returns BLOBs as number arrays. Approved: all 12 Task 13c defaults | 2026-11-28 |
 | 162 | Task 13c Q12: rules and tests | Exact AGENTS authorization; Vitest includes worker tests; two worker test files. Approved: all 12 Task 13c defaults | 2026-11-28 |
+| 163 | Task 13d Q1: keys | Injected, no network: `importAccessJwks(json)` imports a caller-supplied JWKS; `verifyAccessJwt(req, env, deps)` with `deps = { keys, now }`; certs fetch, 1 h cache, unknown_kid refetch and the "certs fetched once" test move to 13e. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 164 | Task 13d Q2: config | `ACCESS_TEAM_DOMAIN` bare `<team>.cloudflareaccess.com` host, `ACCESS_AUD` 64 lower-case hex, `OWNER_EMAIL` 1-5 comma-separated addresses (trimmed, ASCII lower-cased, pattern, no `..`); any bad value gives 500 `config_invalid`; `iss` = `https://` + team. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 165 | Task 13d Q3: algorithm and header | `alg` exactly `RS256` (checked first, else `alg_not_allowed`); header members only `alg`, `kid`, `typ`; `typ` `JWT` when present; `kid` `^[A-Za-z0-9_-]{1,128}$` and in the set, no fallback key. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 166 | Task 13d Q4: key set | 1-8 RSA keys, unique kid, `e` `AQAB`, canonical `n` of 2048-4096 bits, `alg` absent or RS256, `use` absent or sig, no private members; any bad entry gives `keys_invalid`; opaque frozen set only this module creates; input never mutated. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 167 | Task 13d Q5: signature, claims, clock | Signature over the received `<h>.<p>` bytes, length equal to the modulus; payload parsed only after it verifies; integer `exp`/`iat` (`nbf` optional), `iat < exp`, `aud` string or 1-8 strings, `type` `app` when present; 60 s skew; caller-supplied integer `now`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 168 | Task 13d Q6: transport and size | Token only from `Cf-Access-Jwt-Assertion`; at most 8192 characters; three strict canonical base64url segments; header at most 1024 bytes, payload at most 8192 bytes, strict UTF-8 JSON objects. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 169 | Task 13d Q7: owner check | `email` string of at most 254 printable ASCII characters, ASCII lower-cased, compared with every allow-list entry by `constantTimeEqual`; no trim, suffix or domain match; otherwise 403 `not_owner`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 170 | Task 13d Q8: results | No function throws; failures are `{ ok: false, status, code, reason }` with a fixed table (401 `unauthorized`, 403 `forbidden`, 500 `internal`); `reason` is internal only (13e builds the client body from `code`); no input text and no `console`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 171 | Task 13d Q9: CSRF | `checkCsrf(req, body)`: GET/HEAD safe; only POST, PUT, PATCH, DELETE; exact `Origin` equal to the https request origin; `Sec-Fetch-Site` `same-origin` when present; `X-Cue-CSRF: 1`; JSON or exact image Content-Type; stateless, body never read. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 172 | Task 13d Q10: composition | `guardAdminRequest(req, env, deps, body)`: `checkCsrf` first for writes (no crypto on a forged request), then `requireOwner`; 13e calls it on every `/api/admin/*` route. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 173 | Task 13d Q11: code rules | Strict TypeScript with `noUncheckedIndexedAccess`, no `any`, `@ts-` comments, `!` or casts except `as const`; Workers APIs only; no TypeScript install and no `npx tsc`; test keys made at runtime; emails only `@example.com`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 174 | Task 13d Q12: AGENTS.md | 13d table row added; authorisation line covers 13a-13d with the backticked spec path; 13e+ unauthorised; `vitest.config.ts` unchanged. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
 
 ## 6. [verify] items and results
 
@@ -539,6 +560,12 @@ Owner: Task 13c is closed. To start Task 13d, give an explicit go-ahead and ask 
 | Task 13c live D1 migration features | First remote apply in Task 13e | pending: JSON functions, partial and expression indexes, and GLOB | 2026-11-28 |
 | Task 13c live D1 BLOB result form | Live check in Task 13j | pending | 2026-11-28 |
 | Task 13c Workers Builds D1 migration permission | First remote apply in Task 13e | pending | 2026-11-28 |
+| Task 13d: the live Access JWT header has only `alg`, `kid` and `typ` | Live check in Task 13e | pending | 2026-11-28 |
+| Task 13d: the live payload has integer `exp`, `iat` and `nbf`, `aud` as an array, `iss` = `https://<team>.cloudflareaccess.com`, `type` = `app`, and `email` | Live check in Task 13e | pending | 2026-11-28 |
+| Task 13d: the AUD tag is 64 lower-case hex | Live check in Task 13e | pending | 2026-11-28 |
+| Task 13d: the certs JSON top level is `keys` plus `public_cert` and `public_certs`, with RSA 2048 keys and `e` `AQAB` | Live check in Task 13e | pending | 2026-11-28 |
+| Task 13d: `workers.dev` is on the Public Suffix List (same-site siblings) | Live check in Task 13e | pending | 2026-11-28 |
+| Task 13d: the `CF_Authorization` cookie SameSite default | Live check in Task 13e | pending | 2026-11-28 |
 
 ## 7. Known issues and deviations
 
@@ -949,4 +976,46 @@ Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was 
 
 ### Task 13c: feat: CP D1 schema and repository (task 13c)
 
-Built by Codex from CODEX-TASK-13C-PROMPT.md (Opus). Questions 1-12: owner approved all defaults (rows 151-162). Audit by Opus: patch then merge; setTemplateMedia now writes the media slot only when the template rev still matches (stale writes changed media before), strict TypeScript errors fixed, the test migration loader accepts wrangler-style names and rejects any other .sql file, AGENTS backticks restored, audit test block added (licence shape, ID cases, single FKs, putMedia idempotency, media rev, live-edit guards, null export mapping, list filters, error mapping); deferred notes in section 3.
+Built by Codex from CODEX-TASK-13C-PROMPT.md (Opus). Questions 1-12: owner approved all defaults (rows 151-162). Audit by Opus: patch then merge; setTemplateMedia now writes the media slot only when the template rev still matches (stale writes changed media before), strict TypeScript errors fixed, the test migration loader accepts wrangler-style names and rejects any other .sql file, AGENTS backticks restored, audit test block added (licence shape, ID cases, single FKs, putMedia idempotency, media rev, live-edit guards, null export mapping, list filters, error mapping); deferred notes in section 3. Merged as `34f9a26`.
+
+### Task 13d: feat: CP Access auth and CSRF (task 13d)
+
+Built by Claude Opus 5.5 from `CODEX-TASK-13D-PROMPT.md` (Opus) because Codex is not building Task 13d; the build sandbox cannot push, so the files are published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 163-174).
+
+Builder deviations from the prompt (each covered by a named test):
+- An empty signature segment is well-formed at the segment step, so `alg: none` with an empty signature reaches the alg check (`alg none with an empty signature gives alg_not_allowed`); the "empty segment" malformed cases use an empty header or payload segment; with RS256 an empty signature fails the length check (`a signature of the wrong length gives bad_signature before WebCrypto runs`).
+- A payload over 8192 bytes cannot reach the payload cap: the 8192-character token cap stops it first, so the test expects `token_too_large` (`refuses a payload over 8192 bytes: the 8192-character token cap stops it first`). The 8192-byte payload cap stays as a second limit.
+- `X-Cue-CSRF: 1 ` (trailing space) cannot be sent through `Headers`, which strips outer whitespace (test `records that Headers strips outer whitespace`); `11`, `1 1`, empty and two headers are refused instead.
+- Node's `Request` refuses TRACE and upper-cases `post` and `get`, so those raw methods are tested through an own `method` property (`raw method ... gives method`); this changed `csrf.test.ts` after its red commit.
+- The key-set brand is a module-private `WeakMap` (brand plus private key storage) instead of a `WeakSet`; the check is the same (`refuses a key set it did not create`).
+- An unreadable request gives `method` in `checkCsrf` and `missing_token` in `auth.ts` (fail closed, `never throws on an unreadable request`, `never throws on hostile input`).
+
+Builder mutation table (each change made alone, the focused suites run, then reverted):
+
+| # | Mutation | Killed by |
+|---|---|---|
+| 1 | `alg` compared case-insensitively | `alg rs256 gives alg_not_allowed even when RSA-signed` |
+| 2 | `HS256` allowed | `HS256 signed with the public key as the HMAC secret gives alg_not_allowed` |
+| 3 | `aud` check skipped | `aud wrong string gives wrong_audience` (11 tests) |
+| 4 | `iss` check skipped | `iss other team gives wrong_issuer` (10 tests) |
+| 5 | skew 61 | `uses the 60 s skew on exp`, `... on nbf`, `... on iat` |
+| 6 | `now < exp + skew` changed to `<=` | `uses the 60 s skew on exp` |
+| 7 | `nbf` skipped | `uses the 60 s skew on nbf` (5 tests) |
+| 8 | first key used when `kid` is unknown | `kid key-z not in the set gives unknown_kid and no fallback key` (8 tests) |
+| 9 | modulus bit-length check dropped | `1024-bit key gives keys_invalid`, `2047-bit fake modulus ...`, `4104-bit fake modulus ...` |
+| 10 | signature-length check dropped | `a signature of the wrong length gives bad_signature before WebCrypto runs` (verify spy) |
+| 11 | payload parsed before the signature check | `a bad signature over a garbage payload gives bad_signature, not claims_invalid` |
+| 12 | `jku` allowed in the header | `header member jku gives header_invalid` |
+| 13 | `CF_Authorization` cookie fallback | `never reads the token from the cookie or the Authorization header` (and the source guard) |
+| 14 | email compared with `endsWith` | `prefix trick gives not_owner` |
+| 15 | email claim trimmed | `trailing space gives not_owner` |
+| 16 | unbranded key set accepted | `refuses a key set it did not create` |
+| 17 | `Sec-Fetch-Site: same-site` allowed | `checkCsrf: POST same-site gives its exact reason` (all 4 methods) |
+| 18 | missing `Origin` accepted | `checkCsrf: POST no Origin gives its exact reason` (all 4 methods, order test) |
+| 19 | `text/plain` accepted | `checkCsrf: POST text/plain gives its exact reason` (all 4 methods) |
+| 20 | `X-Cue-CSRF` skipped | `checkCsrf: POST missing X-Cue-CSRF gives its exact reason` (27 tests) |
+| 21 | `OPTIONS` treated as safe | `OPTIONS gives method even with valid CSRF headers` |
+| 22 | `requireOwner` before `checkCsrf` | `a valid owner token with a foreign Origin on PATCH gives 403 and costs no crypto` (verify spy, 0 calls) |
+| 23 | `constantTimeEqual` call sites replaced by `===` | behaviourally equivalent; only the source guard `auth.ts and csrf.ts pass every module rule` kills it (constant-time call count) |
+
+Audit: pending; a separate Opus agent fills this block.
