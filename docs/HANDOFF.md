@@ -11,9 +11,9 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR 
 | Phase | Task 13d (Access auth and CSRF) |
 | Current task | Task 13d: `feat: CP Access auth and CSRF (task 13d)` |
 | Branch | `task-13d-access-auth` (from `main` at `4edd816`) |
-| Step | Steps 0-4 done locally: questions, red/green TDD for `csrf.ts` and `auth.ts`, guard proofs, mutation check, verification; files waiting to be published to the branch and the PR opened |
-| Status | in progress |
-| PR | none yet |
+| Step | Steps 0-4 done; files published to `task-13d-access-auth`; PR #28 open; Opus audit patch applied |
+| Status | PR open, audited, waiting for owner's merge command |
+| PR | #28 `feat: CP Access auth and CSRF (task 13d)` (open) |
 | Feature commit | none yet |
 | Task prompt | `CODEX-TASK-13D-PROMPT.md` (attachment, not committed) |
 
@@ -229,13 +229,13 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR 
 - [x] Task 13d auth TDD red: `npx vitest run worker/tests/auth.test.ts` failed with `Error: Cannot find module '../src/auth' imported from .../worker/tests/auth.test.ts` (commit `wip(task-13d): red auth tests`); a scratch test (deleted) loaded `tests/helpers/access-jwt.ts` and generated an RSA key inside Vitest, so the red line is not a `node:crypto` failure. Green with `worker/src/auth.ts`: focused 2 files/427 tests (csrf 200, auth 227).
 - [x] Task 13d guard proofs: the `source guards` tests carry permanent scratch-violation checks (26 module lines plus header-name and constant-time removals, 6 file checks); a manual scratch `console.log(1);` in `csrf.ts` failed `auth.ts and csrf.ts pass every module rule`, and a non-ASCII CRLF line in the helper failed `every new Task 13d file is ASCII, LF, and free of keys, tokens and real emails`; both reverted.
 - [x] Task 13d mutation check: all 22 prompt mutations plus the `===` call-site check each failed a named test and were reverted (table in section 9).
-- [x] Task 13d verification: plain `npm test` 47 files/1471 tests (Linux, no timeout flake); `npm run build` `Complete!` (4 pages, `dist/index.html` present); `npm audit --audit-level=high` 0 vulnerabilities; protected-path diff empty; no non-ASCII, PEM marker or JWT literal in the five new files. TypeScript is not installed in the repo: a supplementary strict check (`noUncheckedIndexedAccess`) with a preinstalled TypeScript outside the repo passed on the five new files; the auditor still runs the strict check.
-- [ ] Task 13d: publish the branch files, open the PR with the prepared body, then audit.
+- [x] Task 13d verification: plain `npm test` 47 files/1471 tests (Linux, no timeout flake); `npm run build` `Complete!` (4 pages, `dist/index.html` present); `npm audit --audit-level=high` 0 vulnerabilities; protected-path diff empty; no non-ASCII, PEM marker or JWT literal in the five new files. TypeScript is not installed in the repo: a supplementary strict check (`noUncheckedIndexedAccess`) with a preinstalled TypeScript outside the repo passed on the five new files against the DOM lib; against `@cloudflare/workers-types` it failed on `auth.ts` (`TextDecoder` options need `ignoreBOM`), fixed in the audit.
+- [x] Task 13d: branch files published and PR #28 opened with the prepared body; audited (verdict approve with patch, applied).
 - [ ] Deferred to 13e from Task 13d: fetch Access certs (fixed URL from ACCESS_TEAM_DOMAIN, 5 s timeout, 64 KB cap, redirect manual), 1 h cache, refetch on unknown_kid at most once per 5 min, spec test "certs fetched once for 2 requests"; call guardAdminRequest on every /api/admin/* route; client body from code only (never reason); Cache-Control no-store on 401/403; docs/cp-setup.md notes the CF_Authorization SameSite setting and the same-site sibling Workers.
 
 ## 4. Exact next command
 
-Orchestrator: publish the Task 13d files to branch `task-13d-access-auth` and open the PR `feat: CP Access auth and CSRF (task 13d)` with the prepared body. Then owner: ask Claude to audit the PR; say 'merge PR #<n>' after the audit. Task 13e+ is not authorised.
+Owner: say 'merge PR #28' when ready, then tell Codex `AUDIT DONE`. Task 13e+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -1018,4 +1018,4 @@ Builder mutation table (each change made alone, the focused suites run, then rev
 | 22 | `requireOwner` before `checkCsrf` | `a valid owner token with a foreign Origin on PATCH gives 403 and costs no crypto` (verify spy, 0 calls) |
 | 23 | `constantTimeEqual` call sites replaced by `===` | behaviourally equivalent; only the source guard `auth.ts and csrf.ts pass every module rule` kills it (constant-time call count) |
 
-Audit: pending; a separate Opus agent fills this block.
+Audit (separate Opus agent, PR #28): verdict approve with patch. No security defect found (alg pinning, signature before claims, iss/aud, clock skew, owner allow-list, CSRF-first, fail-closed all correct). One Medium: `worker/src/auth.ts` `new TextDecoder('utf-8', { fatal: true })` fails strict tsc against `@cloudflare/workers-types` (TS2345, `ignoreBOM` required); fixed with `ignoreBOM: false` (same runtime behaviour). Two Low HANDOFF status fixes applied. The six recorded deviations are acceptable. Strict tsc 5.9.3: 0 errors after the patch (DOM lib and workers-types); focused 427 tests, full 47 files/1471 tests passed; 24 of 25 extra mutations killed, the `constantTimeEqual` to `===` mutation survives as documented.
