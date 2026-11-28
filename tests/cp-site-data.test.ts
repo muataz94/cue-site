@@ -343,7 +343,7 @@ describe('encoding and canonical form', () => {
   it('rejects BOM, CR, missing or double final LF', () => {
     expectParse(`\uFEFF${text}`, 'bad_encoding');
     expectParse(text.replace(/\n/g, '\r\n'), 'bad_encoding');
-    expectParse(text.replace('\n', '\r'), 'bad_encoding');
+    expectParse(`{\r${text.slice(2)}`, 'bad_encoding');
     expectParse(text.slice(0, -1), 'bad_encoding');
     expectParse(`${text}\n`, 'bad_encoding');
   });
@@ -756,5 +756,42 @@ describe('source guards', () => {
     walk(parseCpSite(raw(fixture())));
     expect(keys.size).toBeGreaterThan(40);
     for (const key of keys) expect(key).not.toMatch(/views|copies|uses|count/i);
+  });
+});
+
+describe('audit additions (PR #25)', () => {
+  it('detects release files case-insensitively and only after owner/repo', () => {
+    const upper = 'https://github.com/muataz94/cue-templates/RELEASES/DOWNLOAD/v1/a.zip';
+    expectParse(mutate((site) => { site.templates[0].downloadUrl = upper; site.templates[0].downloadBytes = null; }), 'rule_failed');
+    expectOk(mutate((site) => { site.templates[0].downloadUrl = upper; }));
+    expectOk(mutate((site) => { site.templates[1].downloadUrl = 'https://github.com/releases/download/'; }));
+    expectParse(mutate((site) => { site.templates[1].downloadUrl = 'https://github.com/releases/download/'; site.templates[1].downloadBytes = 7; }), 'rule_failed');
+  });
+  it('anchors the media file name at both ends', () => {
+    for (const file of [`${HEX_A}.png.svg`, `${HEX_A}.pngx`, `${HEX_A}.png\n`]) {
+      expectParse(mutate((site) => { site.templates[0].media.desktop.file = file; }), 'invalid_field');
+    }
+  });
+  it('caps serialise output in UTF-8 bytes and checks every integer bound', () => {
+    const crockford = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    const skillId = (n: number) => `sk_${[...Array(26)].map((_, i) => crockford[Math.floor(n / 32 ** (25 - i)) % 32]).join('')}`;
+    const base = fixture().skills[1];
+    const skills = [...Array(2000)].map((_, n) => ({
+      ...base, id: skillId(n), repoName: `r${n}`, language: 'ar' as const, descriptionEn: null, descriptionAr: '\u0645'.repeat(280),
+    }));
+    const site = { ...EMPTY_CP_SITE, skills };
+    expect(JSON.stringify(site, null, 2).length).toBeLessThan(CP_SITE_MAX_BYTES);
+    expectCode(() => serializeCpSite(site), 'too_large');
+    expectParse(mutate((s) => { s.templates[0].media.desktop.width = 2561; }), 'invalid_field');
+    expectParse(mutate((s) => { s.skills[0].stars = 2 ** 53; }), 'invalid_field');
+    expectOk(mutate((s) => { s.skills[0].stars = Number.MAX_SAFE_INTEGER; }));
+  });
+  it('rejects array subclasses and accepts null-prototype objects in serialise', () => {
+    class List extends Array {}
+    const sub = fixture() as unknown as Loose;
+    sub.prompts = List.from(sub.prompts);
+    expectCode(() => serializeCpSite(sub), 'bad_type');
+    const bare = Object.assign(Object.create(null), fixture());
+    expect(serializeCpSite(bare)).toBe(raw(fixture()));
   });
 });
