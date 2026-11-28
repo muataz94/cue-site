@@ -11,10 +11,10 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13b export contract, b
 | Phase | Task 13b: CP export contract (pure) |
 | Current task | Task 13b (`feat: CP export contract (task 13b)`) |
 | Branch | `task-13b-cp-export-contract` (from `main` at `e75959e`) |
-| Step | Task 13b built and verified locally by Claude Opus 5.5 (Codex out of messages); files handed to the owner for the GitHub web editor, because the build sandbox cannot push |
-| Status | Built locally, PR not opened yet; owner publishes the files and opens the PR; then waiting for audit; Task 13c+ not authorised |
-| PR | not opened yet (title `feat: CP export contract (task 13b)`) |
-| Feature commit | set when the files are published (local build SHAs do not carry over through the web editor) |
+| Step | Task 13b built and verified locally by Claude Opus 5.5 (Codex out of messages); the five files were published to `task-13b-cp-export-contract` through the GitHub web editor; PR #25 opened |
+| Status | PR #25 open; Opus audit: patch then merge; waiting for owner merge; Task 13c+ not authorised |
+| PR | #25: `feat: CP export contract (task 13b)` |
+| Feature commit | `9f90a7e` (PR head before audit fixes; the squash merge replaces it) |
 | Task prompt | `CODEX-TASK-13B-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
@@ -207,14 +207,14 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13b export contract, b
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
-- [x] Task 13b TDD: failure scenarios listed in `docs/pr-body.md`; `tests/cp-site-data.test.ts` failed on the missing module (`Cannot find module '../src/lib/cp/site-data'`), then 77 tests passed after `src/lib/cp/site-data.ts` and the empty `data/cp/site.json`.
+- [x] Task 13b TDD: failure scenarios listed in the ignored local `docs/pr-body.md` (not committed; the PR #25 body does not repeat them); `tests/cp-site-data.test.ts` failed on the missing module (`Cannot find module '../src/lib/cp/site-data'`), then 77 tests passed after `src/lib/cp/site-data.ts` and the empty `data/cp/site.json`.
 - [x] Task 13b mutation check: ten deliberate breaks in `site-data.ts` (tab check, exact-output check, UTF-8 cap, unknown keys, route collision, code-unit sort, canonical check, download-bytes rule, placement rule, date round-trip) each failed the new tests; all reverted.
 - [x] Task 13b verification: 43 files/844 tests passed; build `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities; diff limited to the five allowed files; no non-ASCII in the three new files.
-- [ ] Task 13b: owner publishes the five files on `task-13b-cp-export-contract` and opens the PR; Opus audit; owner merge.
+- [ ] Task 13b: PR #25 open; Opus audit done (patch then merge); apply the audit fixes; owner merge.
 
 ## 4. Exact next command
 
-Owner: publish the five Task 13b files on branch `task-13b-cp-export-contract` (GitHub web editor) and open the PR with title `feat: CP export contract (task 13b)` and the supplied body. Then ask Claude to audit PR #<n>; say 'merge PR #<n>' after the audit. Task 13c+ is not authorised.
+Owner: apply the PR #25 audit fixes (see the audit), wait for ci and CodeQL to pass, then say 'merge PR #25'. Task 13c+ is not authorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -916,6 +916,6 @@ Built by Claude Opus 5.5 from `CODEX-TASK-12-PROMPT.md` (Opus) while Codex was r
 
 Merged as `e75959e`. Audit by Opus: patch then merge; U+2028/U+2029 line cap and normalised-URL cap fixed, HANDOFF rows 131-138 added, low notes deferred to 13l (section 3 row).
 
-### Task 13b: feat: CP export contract (task 13b) (PR not opened yet)
+### Task 13b: feat: CP export contract (task 13b) (PR #25)
 
-Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was out of messages; the build sandbox cannot push, so the owner publishes the files through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 139-150). Audit: pending; a separate Opus agent fills this block.
+Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was out of messages; the build sandbox cannot push, so the files were published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 139-150). Audit by Opus: patch then merge; release-file detection made case-insensitive and anchored to owner/repo, CodeQL test alert fixed, HANDOFF stale lines fixed, four regression tests added; low notes deferred to 13l.
