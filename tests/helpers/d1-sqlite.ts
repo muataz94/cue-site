@@ -86,8 +86,9 @@ export function openTestD1(): { db: D1Database; close(): void } {
 }
 
 export function applyMigrations(db: D1Database): void {
-  const files = readdirSync(migrationsDir).filter((name) => /^\d{4}_[a-z0-9-]+\.sql$/.test(name)).sort();
+  const files = readdirSync(migrationsDir).filter((name) => name.endsWith('.sql')).sort();
   for (const file of files) {
+    if (!/^\d{4}_[a-z0-9_-]+\.sql$/.test(file)) throw new Error('Bad migration file name');
     const sql = readFileSync(fileURLToPath(new URL(file, new URL('../../worker/migrations/', import.meta.url))), 'utf8');
     if (sql.includes('\r')) throw new Error('Migration must be LF-only');
     db.exec(sql);
