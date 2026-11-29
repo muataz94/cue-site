@@ -72,12 +72,11 @@ const webp = (bytes: Uint8Array): ImageResult => {
     if (bytes.length < 25 || bytes[20] !== 47) return { ok: false, reason: 'truncated' };
     const width = 1 + (bytes[21] ?? 0) + (((bytes[22] ?? 0) & 63) << 8);
     const height = 1 + (((bytes[22] ?? 0) & 192) >> 6) + ((bytes[23] ?? 0) << 2) + (((bytes[24] ?? 0) & 15) << 10);
-    if (((bytes[24] ?? 0) & 16) !== 0) return { ok: false, reason: 'animated' };
     return dimensions('image/webp', width, height);
   }
   if (ascii(bytes, 12, 'VP8 ')) {
     if (bytes.length < 30 || bytes[23] !== 157 || bytes[24] !== 1 || bytes[25] !== 42) return { ok: false, reason: 'truncated' };
-    return dimensions('image/webp', u16be(bytes, 26) & 16383, u16be(bytes, 28) & 16383);
+    return dimensions('image/webp', ((bytes[26] ?? 0) | ((bytes[27] ?? 0) << 8)) & 16383, ((bytes[28] ?? 0) | ((bytes[29] ?? 0) << 8)) & 16383);
   }
   return { ok: false, reason: 'unknown_type' };
 };
