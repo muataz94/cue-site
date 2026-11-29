@@ -46,10 +46,26 @@ export async function openCpApp() {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   };
+  const ownerRawRequest = (method: string, path: string, body: Uint8Array, contentType: string): Request => {
+    const token = signJwt({
+      header: { alg: 'RS256', kid: key.kid, typ: 'JWT' },
+      payload: { iss: `https://${TEAM}`, aud: AUD, exp: NOW + 600, iat: NOW, email: OWNER, type: 'app' },
+      key,
+    });
+    return new Request(`https://cue-cp.example.workers.dev${path}`, {
+      method,
+      headers: {
+        'Cf-Access-Jwt-Assertion': token, 'Content-Type': contentType, Origin: 'https://cue-cp.example.workers.dev',
+        'Sec-Fetch-Site': 'same-origin', 'X-Cue-CSRF': '1',
+      },
+      body,
+    });
+  };
   return {
     ...opened,
     app,
     ownerRequest,
+    ownerRawRequest,
     certFetches: () => certFetches,
     setNow: (value: number) => { nowMs = value; },
   };
