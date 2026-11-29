@@ -14,3 +14,56 @@ it('guards admin routes and exposes settings to the owner', async () => {
   expect(await allowed.json()).toHaveProperty('settings.youtubeAutoPublish', false);
   opened.close();
 });
+
+const skill = {
+  repoOwner: 'owner', repoName: 'repo', displayName: 'NAME_SENTINEL_123', descriptionEn: null,
+  descriptionAr: null, category: 'other', tags: [], licenseSpdx: null, homepageUrl: null,
+  installCommand: null, placeSkillsPage: true, placeHome: false, language: 'en_ar', pinned: false, sortOrder: 1000,
+};
+
+it('creates, gets, lists, patches and soft-deletes a skill with one audit each', async () => {
+  const opened = await openCpApp();
+  const createdResponse = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill));
+  expect(createdResponse.status).toBe(201);
+  const created = await createdResponse.json();
+  const id = created.item.id;
+  expect(id).toMatch(/^sk_/);
+
+  expect((await opened.app.fetch(opened.ownerRequest('GET', `/api/admin/skills/${id}`))).status).toBe(200);
+  const listed = await (await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/skills?status=draft'))).json();
+  expect(listed.items).toHaveLength(1);
+
+  const patched = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, {
+    rev: 1, fields: { displayName: 'Updated' },
+  }));
+  expect(patched.status).toBe(200);
+  expect((await patched.json()).item.rev).toBe(2);
+
+  const stale = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, {
+    rev: 1, fields: { displayName: 'Stale' },
+  }));
+  expect(stale.status).toBe(409);
+  expect((await stale.json()).error.current_rev).toBe(2);
+
+  const deleted = await opened.app.fetch(opened.ownerRequest('DELETE', `/api/admin/skills/${id}`, { rev: 2 }));
+  expect(deleted.status).toBe(200);
+  expect((await opened.app.fetch(opened.ownerRequest('GET', `/api/admin/skills/${id}`))).status).toBe(404);
+
+  const audits = (await opened.db.prepare('SELECT action, detail FROM audit_log ORDER BY id').all<{ action: string; detail: string }>()).results;
+  expect(audits.map((row) => row.action)).toEqual(['create', 'update', 'delete']);
+  expect(JSON.stringify(audits)).not.toContain('SENTINEL');
+  opened.close();
+});
+
+it('rejects a forged write before rate-limit or audit writes', async () => {
+  const opened = await openCpApp();
+  const response = await opened.app.fetch(new Request('https://cue-cp.example.workers.dev/api/admin/skills', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', 'X-Cue-CSRF': '1' }, body: '{}',
+  }));
+  expect(response.status).toBe(403);
+  const rate = await opened.db.prepare('SELECT COUNT(*) AS count FROM rate_limits').first<{ count: number }>();
+  const audit = await opened.db.prepare('SELECT COUNT(*) AS count FROM audit_log').first<{ count: number }>();
+  expect(rate?.count).toBe(0);
+  expect(audit?.count).toBe(0);
+  opened.close();
+});

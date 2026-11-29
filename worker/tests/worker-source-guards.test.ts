@@ -12,5 +12,8 @@ it('keeps Worker production files ASCII, LF and credential free', () => {
     expect(source).not.toMatch(/[^\x00-\x7f]/);
     expect(source).not.toMatch(/console\.|GITHUB_TOKEN|github_pat_|ghp_|Bearer /);
     expect(source).not.toMatch(/most (?:used|copied)/i);
+    if (!['cp.ts', 'ai.ts', 'db.ts'].includes(String(name).replaceAll('\\', '/'))) {
+      expect(source).not.toMatch(/Date\.now|new Date\(|crypto\.getRandomValues/);
+    }
   }
 });

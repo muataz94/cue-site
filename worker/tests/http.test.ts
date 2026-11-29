@@ -16,6 +16,20 @@ describe('HTTP primitives', () => {
       .resolves.toEqual({ ok: false, code: 'validation_failed' });
   });
 
+  it('enforces the streamed cap and accepts exactly 65536 bytes', async () => {
+    const exact = `{\"x\":\"${'a'.repeat(65528)}\"}`;
+    expect(new TextEncoder().encode(exact)).toHaveLength(65536);
+    expect((await readJsonBody(new Request('https://example.com', { method: 'POST', body: exact }))).ok).toBe(true);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(65537));
+        controller.close();
+      },
+    });
+    await expect(readJsonBody(new Request('https://example.com', { method: 'POST', body: stream, duplex: 'half' })))
+      .resolves.toEqual({ ok: false, code: 'too_large' });
+  });
+
   it('uses fixed errors and no-store', async () => {
     const response = errorResponse('unauthorized');
     expect(response.status).toBe(401);

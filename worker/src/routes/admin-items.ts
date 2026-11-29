@@ -1,0 +1,128 @@
+import {
+  createSkill, createTemplate, deleteSkill, deleteTemplate, getPrompt, getSkill, getTemplate,
+  getTemplateMedia, listPrompts, listSkills, listTemplates, transition, updatePrompt, updateSkill, updateTemplate,
+  type D1Database, type DbResult,
+} from '../db';
+import { writeAudit } from '../audit';
+import { dbErrorResponse, errorResponse, jsonResponse } from '../http';
+import { newId } from '../ids';
+
+type Kind = 'prompt' | 'skill' | 'template';
+type Deps = {
+  db: D1Database;
+  now: string;
+  nowMs: number;
+  random: (n: number) => Uint8Array;
+  actor: string;
+  ray: string | null;
+};
+
+const own = (value: object, key: string): boolean => Object.hasOwn(value, key);
+const keysOnly = (value: Record<string, unknown>, allowed: readonly string[]): boolean =>
+  Object.keys(value).every((key) => allowed.some((entry) => entry === key));
+
+const skillCreate = [
+  'repoOwner', 'repoName', 'displayName', 'descriptionEn', 'descriptionAr', 'category', 'tags', 'licenseSpdx',
+  'homepageUrl', 'installCommand', 'placeSkillsPage', 'placeHome', 'language', 'pinned', 'sortOrder',
+] as const;
+const templateCreate = [
+  'slug', 'kind', 'nameEn', 'nameAr', 'descEn', 'descAr', 'category', 'tags', 'previewUrl', 'downloadUrl',
+  'downloadBytes', 'licenseSpdx', 'placeTemplatesPage', 'placeHome', 'placeCategory', 'placeSearch', 'language',
+  'showFrom', 'hideAfter', 'pinned', 'sortOrder',
+] as const;
+const updateKeys = {
+  prompt: ['categoryOverride'],
+  skill: ['displayName', 'descriptionEn', 'descriptionAr', 'category', 'tags', 'licenseSpdx', 'homepageUrl', 'installCommand', 'placeSkillsPage', 'placeHome', 'language', 'pinned', 'sortOrder', 'needsCheck'],
+  template: ['slug', 'kind', 'nameEn', 'nameAr', 'descEn', 'descAr', 'category', 'tags', 'previewUrl', 'downloadUrl', 'downloadBytes', 'licenseSpdx', 'placeTemplatesPage', 'placeHome', 'placeCategory', 'placeSearch', 'language', 'showFrom', 'hideAfter', 'pinned', 'sortOrder', 'needsCheck'],
+} as const;
+
+const invalidUnknown = (): Response => errorResponse('validation_failed', { fields: { body: 'unknown_key' } });
+const resultResponse = <T>(result: DbResult<T>, status = 200): Response =>
+  result.ok ? jsonResponse(status, { item: result.value }) : dbErrorResponse(result);
+
+async function audit(deps: Deps, action: 'create' | 'update' | 'delete' | 'transition', kind: Kind, id: string, detail: Record<string, unknown>): Promise<void> {
+  await writeAudit(deps.db, { at: deps.now, actor: deps.actor, action, kind, targetId: id, detail, ray: deps.ray });
+}
+
+export async function listItems(kind: Kind, url: URL, deps: Deps): Promise<Response> {
+  const status = url.searchParams.get('status') ?? undefined;
+  const cursor = url.searchParams.get('cursor');
+  let after: { updatedAt: string; id: string } | undefined;
+  if (cursor !== null) {
+    const parts = cursor.split(',');
+    const updatedAt = parts[0];
+    const id = parts[1];
+    if (parts.length !== 2 || updatedAt === undefined || id === undefined || updatedAt === '' || id === '') {
+      return errorResponse('validation_failed', { fields: { cursor: 'invalid' } });
+    }
+    after = { updatedAt, id };
+  }
+  const options = { ...(status === undefined ? {} : { status }), ...(after === undefined ? {} : { after }), limit: 50 };
+  const result = kind === 'prompt' ? await listPrompts(deps.db, options)
+    : kind === 'skill' ? await listSkills(deps.db, options) : await listTemplates(deps.db, options);
+  if (!result.ok) return dbErrorResponse(result);
+  const last = result.value.length === 50 ? result.value[49] : undefined;
+  const id = last === undefined ? null : 'videoId' in last ? last.videoId : last.id;
+  const nextCursor = last === undefined || id === null ? null : `${last.updatedAt},${id}`;
+  return jsonResponse(200, { items: result.value, nextCursor });
+}
+
+export async function getItem(kind: Kind, id: string, deps: Deps): Promise<Response> {
+  const result = kind === 'prompt' ? await getPrompt(deps.db, id)
+    : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
+  if (!result.ok) return dbErrorResponse(result);
+  if (kind === 'template') {
+    const media = await getTemplateMedia(deps.db, id);
+    if (!media.ok) return dbErrorResponse(media);
+    return jsonResponse(200, { item: result.value, media: media.value, live: { missing: [] } });
+  }
+  if (kind === 'prompt' && 'approvedSha256' in result.value) {
+    const changedSinceApproval = result.value.hasPrompt && result.value.approvedSha256 !== null && result.value.promptSha256 !== result.value.approvedSha256;
+    return jsonResponse(200, { item: result.value, changedSinceApproval });
+  }
+  return jsonResponse(200, { item: result.value });
+}
+
+export async function createItem(kind: 'skill' | 'template', body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  const allowed = kind === 'skill' ? skillCreate : templateCreate;
+  if (!keysOnly(body, allowed)) return invalidUnknown();
+  const id = newId(kind === 'skill' ? 'sk' : 'tp', deps.nowMs, deps.random);
+  const source = kind === 'skill'
+    ? { ...body, id, factsStatus: 'pending', repoId: null, stars: null, forks: null, pushedAt: null, archived: false, isFork: false, factsFetchedAt: null, needsCheck: [] }
+    : { ...body, id, needsCheck: [] };
+  const result = kind === 'skill'
+    ? await createSkill(deps.db, source, 'owner', deps.now)
+    : await createTemplate(deps.db, source, 'owner', deps.now);
+  if (!result.ok) return dbErrorResponse(result);
+  await audit(deps, 'create', kind, id, { fields: Object.keys(body) });
+  return jsonResponse(201, { item: result.value });
+}
+
+export async function patchItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  if (!keysOnly(body, ['rev', 'fields']) || !own(body, 'rev') || !own(body, 'fields')) return invalidUnknown();
+  const fields = body.fields;
+  if (fields === null || typeof fields !== 'object' || Array.isArray(fields) || !keysOnly(fields, updateKeys[kind])) return invalidUnknown();
+  const result = kind === 'prompt' ? await updatePrompt(deps.db, id, body.rev, fields, deps.now)
+    : kind === 'skill' ? await updateSkill(deps.db, id, body.rev, fields, deps.now)
+      : await updateTemplate(deps.db, id, body.rev, fields, deps.now);
+  if (!result.ok) return dbErrorResponse(result);
+  await audit(deps, 'update', kind, id, { fields: Object.keys(fields), rev: result.value.rev });
+  return resultResponse(result);
+}
+
+export async function deleteItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  if (kind === 'prompt') return errorResponse('not_found');
+  if (!keysOnly(body, ['rev']) || !own(body, 'rev')) return invalidUnknown();
+  const result = kind === 'skill' ? await deleteSkill(deps.db, id, body.rev, deps.now) : await deleteTemplate(deps.db, id, body.rev, deps.now);
+  if (!result.ok) return dbErrorResponse(result);
+  await audit(deps, 'delete', kind, id, { rev: result.value.rev });
+  return jsonResponse(200, result.value);
+}
+
+export async function transitionItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  if (!keysOnly(body, ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  const result = await transition(deps.db, kind, id, { to: body.to, rev: body.rev, actor: 'owner' }, deps.now);
+  if (!result.ok) return dbErrorResponse(result);
+  await audit(deps, 'transition', kind, id, { from: null, to: result.value.status, rev: result.value.rev });
+  return jsonResponse(200, { item: result.value });
+}

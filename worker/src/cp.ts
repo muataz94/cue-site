@@ -1,0 +1,124 @@
+import { guardAdminRequest } from './auth';
+import { createAccessKeyCache, getAccessKeys, type AccessKeyCache } from './access-certs';
+import type { CpEnv, ExecutionContextLike, ScheduledControllerLike } from './env';
+import { errorResponse, readJsonBody } from './http';
+import { hitRateLimit } from './ratelimit';
+import { readAudit } from './routes/admin-audit';
+import { createItem, deleteItem, getItem, listItems, patchItem, transitionItem } from './routes/admin-items';
+import { readMediaPreview } from './routes/admin-media-preview';
+import { readOverview } from './routes/admin-overview';
+import { patchSettings, readSettings } from './routes/admin-settings';
+
+type AppDeps = {
+  env: CpEnv;
+  fetchFn: typeof fetch;
+  clock: () => number;
+  random: (n: number) => Uint8Array;
+  keyCache: AccessKeyCache;
+};
+
+const kindOf = (segment: string): 'prompt' | 'skill' | 'template' | null =>
+  segment === 'prompts' ? 'prompt' : segment === 'skills' ? 'skill' : segment === 'templates' ? 'template' : null;
+const validId = (kind: 'prompt' | 'skill' | 'template', id: string): boolean =>
+  kind === 'prompt' ? /^[A-Za-z0-9_-]{11}$/.test(id)
+    : kind === 'skill' ? /^sk_[0-9A-HJKMNP-TV-Z]{26}$/.test(id) : /^tp_[0-9A-HJKMNP-TV-Z]{26}$/.test(id);
+
+export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Response>; scheduled(): Promise<void> } {
+  const fetchRequest = async (req: Request): Promise<Response> => {
+    try {
+      const url = new URL(req.url);
+      const protectedPath = url.pathname === '/media' || url.pathname.startsWith('/media/') ||
+        url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/');
+      if (!protectedPath) return errorResponse('not_found');
+
+      const nowMs = deps.clock();
+      let loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: false });
+      if (!loaded.ok) return errorResponse('upstream_unavailable');
+      const bodyType = req.method === 'PUT' && /^\/api\/admin\/templates\/[^/]+\/media\/(?:desktop|phone)$/.test(url.pathname) ? 'image' : 'json';
+      let guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
+      if (!guarded.ok && 'reason' in guarded && guarded.reason === 'unknown_kid') {
+        loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: true });
+        if (!loaded.ok) return errorResponse('upstream_unavailable');
+        guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
+      }
+      if (!guarded.ok) return errorResponse(guarded.status === 401 ? 'unauthorized' : guarded.status === 403 ? 'forbidden' : 'internal');
+
+      const limited = await hitRateLimit(deps.env.DB, 'owner', 600, 600, nowMs / 1000);
+      if (!limited.ok) return errorResponse('rate_limited', { retryAfter: limited.retryAfter });
+
+      const segments = url.pathname.split('/').filter((segment) => segment !== '');
+      const now = new Date(nowMs).toISOString().replace('.000Z', 'Z');
+      const ray = req.headers.get('Cf-Ray');
+      const context = { db: deps.env.DB, now, nowMs, random: deps.random, actor: 'owner', ray };
+
+      if ((req.method === 'GET' || req.method === 'HEAD') && segments[0] === 'media' && segments.length === 2) {
+        const sha = segments[1];
+        return sha === undefined ? errorResponse('not_found') : readMediaPreview(deps.env.DB, sha, req.method === 'HEAD');
+      }
+      if (segments[0] !== 'api' || segments[1] !== 'admin') return errorResponse('not_found');
+      if (req.method === 'GET' && segments.length === 3 && segments[2] === 'overview') return readOverview(deps.env.DB);
+      if (req.method === 'GET' && segments.length === 3 && segments[2] === 'settings') return readSettings(deps.env.DB);
+      if (req.method === 'GET' && segments.length === 3 && segments[2] === 'audit') return readAudit(deps.env.DB, url);
+      if (req.method === 'PATCH' && segments.length === 3 && segments[2] === 'settings') {
+        const read = await readJsonBody(req);
+        return read.ok ? patchSettings(deps.env.DB, read.value, { now, actor: 'owner', ray }) : errorResponse(read.code);
+      }
+
+      const group = segments[2];
+      if (group === undefined) return errorResponse('not_found');
+      const kind = kindOf(group);
+      if (kind === null) return errorResponse('not_found');
+      if (req.method === 'GET' && segments.length === 3) return listItems(kind, url, context);
+      const id = segments[3];
+      if (id === undefined || !validId(kind, id)) {
+        if (req.method === 'POST' && segments.length === 3 && kind !== 'prompt') {
+          const read = await readJsonBody(req);
+          if (!read.ok) return errorResponse(read.code);
+          return createItem(kind, read.value, context);
+        }
+        return errorResponse('not_found');
+      }
+      if (req.method === 'GET' && segments.length === 4) return getItem(kind, id, context);
+      if (req.method === 'PATCH' && segments.length === 4) {
+        const read = await readJsonBody(req);
+        return read.ok ? patchItem(kind, id, read.value, context) : errorResponse(read.code);
+      }
+      if (req.method === 'DELETE' && segments.length === 4) {
+        const read = await readJsonBody(req);
+        return read.ok ? deleteItem(kind, id, read.value, context) : errorResponse(read.code);
+      }
+      if (req.method === 'POST' && segments.length === 5 && segments[4] === 'transition') {
+        const read = await readJsonBody(req);
+        return read.ok ? transitionItem(kind, id, read.value, context) : errorResponse(read.code);
+      }
+      return errorResponse('not_found');
+    } catch {
+      return errorResponse('internal');
+    }
+  };
+  return { fetch: fetchRequest, scheduled: async () => undefined };
+}
+
+const keyCache = createAccessKeyCache();
+const worker = {
+  fetch(req: Request, env: CpEnv): Promise<Response> {
+    return createCpApp({
+      env,
+      fetchFn: fetch,
+      clock: Date.now,
+      random: (length) => crypto.getRandomValues(new Uint8Array(length)),
+      keyCache,
+    }).fetch(req);
+  },
+  scheduled(_controller: ScheduledControllerLike, env: CpEnv, ctx: ExecutionContextLike): void {
+    ctx.waitUntil(createCpApp({
+      env,
+      fetchFn: fetch,
+      clock: Date.now,
+      random: (length) => crypto.getRandomValues(new Uint8Array(length)),
+      keyCache,
+    }).scheduled());
+  },
+};
+
+export default worker;

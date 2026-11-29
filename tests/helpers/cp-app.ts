@@ -14,6 +14,7 @@ export async function openCpApp() {
   const key = makeRsaKey('key-a');
   let nowMs = NOW * 1000;
   let certFetches = 0;
+  let randomByte = 1;
   const fetchFn: typeof fetch = async (input) => {
     const url = String(input);
     if (url !== `https://${TEAM}/cdn-cgi/access/certs`) return new Response('', { status: 404 });
@@ -24,7 +25,7 @@ export async function openCpApp() {
     env: { DB: opened.db, ...ENV },
     fetchFn,
     clock: () => nowMs,
-    random: (length) => new Uint8Array(length).fill(1),
+    random: (length) => new Uint8Array(length).fill(randomByte++),
     keyCache: createAccessKeyCache(),
   });
   const ownerRequest = (method: string, path: string, body?: unknown): Request => {
