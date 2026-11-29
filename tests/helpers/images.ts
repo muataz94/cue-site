@@ -17,3 +17,14 @@ export function webp(width = 1, height = 1, animated = false): Uint8Array {
   const body = [86, 80, 56, 88, 10, 0, 0, 0, animated ? 2 : 0, 0, 0, 0, ...u32le(width - 1).slice(0, 3), ...u32le(height - 1).slice(0, 3)];
   return new Uint8Array([82, 73, 70, 70, ...u32le(4 + body.length), 87, 69, 66, 80, ...body]);
 }
+
+export function webpVp8(width = 1, height = 1): Uint8Array {
+  const body = [86, 80, 56, 32, 10, 0, 0, 0, 0, 0, 0, 157, 1, 42, width & 255, (width >> 8) & 63, height & 255, (height >> 8) & 63];
+  return new Uint8Array([82, 73, 70, 70, ...u32le(4 + body.length), 87, 69, 66, 80, ...body]);
+}
+
+export function webpVp8l(width = 1, height = 1, alpha = false): Uint8Array {
+  const value = (width - 1) | ((height - 1) << 14) | (alpha ? 1 << 28 : 0);
+  const body = [86, 80, 56, 76, 5, 0, 0, 0, 47, value & 255, (value >> 8) & 255, (value >> 16) & 255, (value >> 24) & 255];
+  return new Uint8Array([82, 73, 70, 70, ...u32le(4 + body.length), 87, 69, 66, 80, ...body]);
+}
