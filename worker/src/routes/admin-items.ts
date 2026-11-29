@@ -6,6 +6,7 @@ import {
 import { writeAudit } from '../audit';
 import { dbErrorResponse, errorResponse, jsonResponse } from '../http';
 import { newId } from '../ids';
+import { templateLiveMissing } from '../template-live';
 
 type Kind = 'prompt' | 'skill' | 'template';
 type Deps = {
@@ -18,6 +19,7 @@ type Deps = {
 };
 
 const own = (value: object, key: string): boolean => Object.hasOwn(value, key);
+const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const keysOnly = (value: Record<string, unknown>, allowed: readonly string[]): boolean =>
   Object.keys(value).every((key) => allowed.some((entry) => entry === key));
 
@@ -74,7 +76,7 @@ export async function getItem(kind: Kind, id: string, deps: Deps): Promise<Respo
   if (kind === 'template') {
     const media = await getTemplateMedia(deps.db, id);
     if (!media.ok) return dbErrorResponse(media);
-    return jsonResponse(200, { item: result.value, media: media.value, live: { missing: [] } });
+    return jsonResponse(200, { item: result.value, media: media.value, live: { missing: templateLiveMissing(result.value, media.value) } });
   }
   if (kind === 'prompt' && 'approvedSha256' in result.value) {
     const changedSinceApproval = result.value.hasPrompt && result.value.approvedSha256 !== null && result.value.promptSha256 !== result.value.approvedSha256;
@@ -101,7 +103,7 @@ export async function createItem(kind: 'skill' | 'template', body: Record<string
 export async function patchItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
   if (!keysOnly(body, ['rev', 'fields']) || !own(body, 'rev') || !own(body, 'fields')) return invalidUnknown();
   const fields = body.fields;
-  if (fields === null || typeof fields !== 'object' || Array.isArray(fields) || !keysOnly(fields, updateKeys[kind])) return invalidUnknown();
+  if (!plain(fields) || !keysOnly(fields, updateKeys[kind])) return invalidUnknown();
   const result = kind === 'prompt' ? await updatePrompt(deps.db, id, body.rev, fields, deps.now)
     : kind === 'skill' ? await updateSkill(deps.db, id, body.rev, fields, deps.now)
       : await updateTemplate(deps.db, id, body.rev, fields, deps.now);
@@ -121,6 +123,14 @@ export async function deleteItem(kind: Kind, id: string, body: Record<string, un
 
 export async function transitionItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
   if (!keysOnly(body, ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  if (kind === 'template' && body.to === 'approved') {
+    const template = await getTemplate(deps.db, id);
+    if (!template.ok) return dbErrorResponse(template);
+    const media = await getTemplateMedia(deps.db, id);
+    if (!media.ok) return dbErrorResponse(media);
+    const missing = templateLiveMissing(template.value, media.value);
+    if (missing.length > 0) return errorResponse('validation_failed', { fields: Object.fromEntries(missing.map((field) => [field, 'required'])) });
+  }
   const result = await transition(deps.db, kind, id, { to: body.to, rev: body.rev, actor: 'owner' }, deps.now);
   if (!result.ok) return dbErrorResponse(result);
   await audit(deps, 'transition', kind, id, { from: null, to: result.value.status, rev: result.value.rev });

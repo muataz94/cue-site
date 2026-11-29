@@ -8,6 +8,7 @@ export type AccessKeyCache = {
 };
 
 export const createAccessKeyCache = (): AccessKeyCache => ({ keys: null, expiresAt: 0, forcedAt: -300000 });
+const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export async function getAccessKeys(
   cache: AccessKeyCache,
@@ -18,7 +19,7 @@ export async function getAccessKeys(
 ): Promise<{ ok: true; keys: AccessKeySet } | { ok: false; code: 'upstream_unavailable' }> {
   if (cache.keys !== null && !options.force && nowMs < cache.expiresAt) return { ok: true, keys: cache.keys };
   if (cache.keys !== null && options.force && nowMs - cache.forcedAt < 300000) return { ok: true, keys: cache.keys };
-  if (env === null || typeof env !== 'object' || !Object.hasOwn(env, 'ACCESS_TEAM_DOMAIN')) {
+  if (!plain(env) || !Object.hasOwn(env, 'ACCESS_TEAM_DOMAIN')) {
     return { ok: false, code: 'upstream_unavailable' };
   }
   const domain = env.ACCESS_TEAM_DOMAIN;

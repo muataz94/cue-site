@@ -11,6 +11,7 @@ import { readOverview } from './routes/admin-overview';
 import { readReview } from './routes/admin-review';
 import { patchSettings, readSettings } from './routes/admin-settings';
 import { makeFetchText, readSyncRuns, runSync } from './routes/admin-sync';
+import { deleteTemplateMedia, putTemplateMedia, refreshTemplateDownload } from './routes/admin-templates-media';
 
 type AppDeps = {
   env: CpEnv;
@@ -30,8 +31,8 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
   const fetchRequest = async (req: Request): Promise<Response> => {
     try {
       const url = new URL(req.url);
-      const protectedPath = url.pathname === '/media' || url.pathname.startsWith('/media/') ||
-        url.pathname === '/api/admin' || url.pathname.startsWith('/api/admin/');
+      const protectedPath = url.pathname === '/media' || /^\/media\//.test(url.pathname) ||
+        url.pathname === '/api/admin' || /^\/api\/admin\//.test(url.pathname);
       if (!protectedPath) return errorResponse('not_found');
 
       const nowMs = deps.clock();
@@ -88,6 +89,16 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
           return createItem(kind, read.value, context);
         }
         return errorResponse('not_found');
+      }
+      if (kind === 'template' && segments.length === 6 && segments[4] === 'media') {
+        const slot = segments[5];
+        if (slot === undefined) return errorResponse('not_found');
+        const routeContext = { db: deps.env.DB, now, actor: 'owner', ray, fetchFn: deps.fetchFn };
+        if (req.method === 'PUT') return putTemplateMedia(req, id, slot, url.searchParams.get('rev') === null ? undefined : Number(url.searchParams.get('rev')), routeContext);
+        if (req.method === 'DELETE') return deleteTemplateMedia(req, id, slot, routeContext);
+      }
+      if (kind === 'template' && segments.length === 6 && segments[4] === 'download' && segments[5] === 'refresh' && req.method === 'POST') {
+        return refreshTemplateDownload(req, id, { db: deps.env.DB, now, actor: 'owner', ray, fetchFn: deps.fetchFn });
       }
       if (req.method === 'GET' && segments.length === 4) return getItem(kind, id, context);
       if (req.method === 'PATCH' && segments.length === 4) {

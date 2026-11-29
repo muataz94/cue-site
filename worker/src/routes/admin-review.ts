@@ -8,6 +8,7 @@ const SQL = {
   changed: 'SELECT video_id AS id, rev FROM prompts WHERE has_prompt = 1 AND approved_sha256 IS NOT NULL AND prompt_sha256 <> approved_sha256 ORDER BY updated_at DESC, video_id DESC',
   proposals: 'SELECT id, kind, action, target_id, base_rev, payload, created_at FROM proposals WHERE status = \'pending\' ORDER BY created_at, id',
 } as const;
+const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const entities = (rows: Record<string, unknown>[], kind: string): Record<string, unknown>[] =>
   rows.map((row) => ({
@@ -22,7 +23,7 @@ export async function readReview(db: D1Database): Promise<Response> {
   const proposals = (await db.prepare(SQL.proposals).all<Record<string, unknown>>()).results.map((row) => {
     let payload: unknown = {};
     try { payload = JSON.parse(String(row.payload)); } catch { payload = {}; }
-    const diff = payload !== null && typeof payload === 'object' && !Array.isArray(payload)
+    const diff = plain(payload)
       ? Object.keys(payload).map((field) => ({ field, current: null, proposed: Object.hasOwn(payload, field) ? payload[field] : null })) : [];
     return {
       id: String(row.id), kind: String(row.kind), action: String(row.action),

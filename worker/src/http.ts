@@ -48,13 +48,9 @@ const plain = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 
-async function readBody(req: Request, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
-  const declared = req.headers.get('Content-Length');
-  if (declared !== null && (/^\d+$/.test(declared) === false || Number(declared) > maxBytes)) {
-    return { ok: false, code: 'too_large' };
-  }
-  if (req.body === null) return { ok: true, bytes: new Uint8Array() };
-  const reader = req.body.getReader();
+async function readStream(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
+  if (body === null) return { ok: true, bytes: new Uint8Array() };
+  const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
   while (true) {
@@ -74,6 +70,12 @@ async function readBody(req: Request, maxBytes: number): Promise<{ ok: true; byt
     offset += chunk.length;
   }
   return { ok: true, bytes };
+}
+
+async function readBody(req: Request, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
+  const declared = req.headers.get('Content-Length');
+  if (declared !== null && (/^\d+$/.test(declared) === false || Number(declared) > maxBytes)) return { ok: false, code: 'too_large' };
+  return readStream(req.body, maxBytes);
 }
 
 export async function readJsonBody(
@@ -103,7 +105,7 @@ export function matchRoute<T>(method: string, pathname: string, table: readonly 
   const segments = pathname.split('/').filter((part) => part !== '');
   for (const route of table) {
     if (route.method !== method || route.segments.length !== segments.length) continue;
-    if (route.segments.every((part, index) => part.startsWith(':') || part === segments[index])) return route.value;
+    if (route.segments.every((part, index) => part.charAt(0) === ':' || part === segments[index])) return route.value;
   }
   return null;
 }
@@ -120,8 +122,9 @@ export async function boundedFetch(
     const response = await fetchFn(url, {
       redirect: 'manual', signal: controller.signal, headers: options.headers,
     });
-    const fake = new Request(url, { method: 'POST', body: response.body, headers: response.headers, duplex: 'half' });
-    const read = await readBytesBody(fake, options.maxBytes);
+    const declared = response.headers.get('Content-Length');
+    if (declared !== null && (/^\d+$/.test(declared) === false || Number(declared) > options.maxBytes)) return { ok: false, code: 'too_large' };
+    const read = await readStream(response.body, options.maxBytes);
     if (!read.ok) return read;
     try {
       return { ok: true, status: response.status, text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(read.bytes) };
