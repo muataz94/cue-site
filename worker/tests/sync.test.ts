@@ -57,3 +57,14 @@ it('publishes only the exact approved revision listed on main', async () => {
   expect(row).toMatchObject({ status: 'published', published_rev: 2 });
   opened.close();
 });
+
+it('copies the prompt digest when auto-publishing an existing draft', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  opened.db.exec("UPDATE settings SET value = '1' WHERE key = 'youtube.auto_publish'; INSERT INTO prompts(video_id,title,has_prompt,prompt_sha256,approved_sha256,category,category_override,published_at,status,rev,published_rev,first_seen_at,updated_at) VALUES('abcdefghijk','Title',0,NULL,NULL,'other',NULL,'2026-11-29T08:00:00Z','draft',1,NULL,'2026-11-29T08:00:00Z','2026-11-29T08:00:00Z')");
+  await syncFromMain(async (url) => ({ ok: true, text: url === ITEMS_URL ? text([item({ prompt: 'PROMPT_SENTINEL' })]) : emptySite }), opened.db, '2026-11-29T08:01:00Z');
+  const row = await opened.db.prepare('SELECT status, prompt_sha256, approved_sha256 FROM prompts WHERE video_id = ?').bind('abcdefghijk').first<Record<string, unknown>>();
+  expect(row).toMatchObject({ status: 'approved' });
+  expect(row?.approved_sha256).toBe(row?.prompt_sha256);
+  opened.close();
+});
