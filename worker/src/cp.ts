@@ -12,6 +12,7 @@ import { readReview } from './routes/admin-review';
 import { patchSettings, readSettings } from './routes/admin-settings';
 import { makeFetchText, readSyncRuns, runSync } from './routes/admin-sync';
 import { deleteTemplateMedia, putTemplateMedia, refreshTemplateDownload } from './routes/admin-templates-media';
+import { isoNow } from './clock';
 
 type AppDeps = {
   env: CpEnv;
@@ -51,7 +52,7 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
       if (!limited.ok) return errorResponse('rate_limited', { retryAfter: limited.retryAfter });
 
       const segments = url.pathname.split('/').filter((segment) => segment !== '');
-      const now = new Date(nowMs).toISOString().replace('.000Z', 'Z');
+      const now = isoNow(nowMs);
       const ray = req.headers.get('Cf-Ray');
       const context = { db: deps.env.DB, now, nowMs, random: deps.random, actor: 'owner', ray };
 
@@ -120,7 +121,7 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
   };
   const scheduled = async (): Promise<void> => {
     const nowMs = deps.clock();
-    const now = new Date(nowMs).toISOString().replace('.000Z', 'Z');
+    const now = isoNow(nowMs);
     await syncFromMain(makeFetchText(deps.fetchFn), deps.env.DB, now);
     await pruneRateLimits(deps.env.DB, Math.floor(nowMs / 1000) - 86400);
   };

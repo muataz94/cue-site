@@ -74,7 +74,7 @@ it('uses whole-second timestamps for writes', async () => {
   const created = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill));
   expect(created.status).toBe(201);
   const id = (await created.json()).item.id;
-  expect((await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/settings', { key: 'youtube.auto_publish', value: true }))).status).toBe(200);
+  expect((await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/settings', { key: 'youtube.auto_publish', value: '1' }))).status).toBe(200);
   expect((await opened.app.fetch(opened.ownerRequest('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'pending_review' }))).status).toBe(200);
   opened.close();
 });

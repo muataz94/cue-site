@@ -1,6 +1,7 @@
 import type { AiEnv } from './env';
 import { buildExport, createExportMemo, type ExportResult } from './export';
 import { getMediaBytes } from './media-store';
+import { isoNow } from './clock';
 
 type AiDeps = { env: AiEnv; clock: () => number };
 
@@ -14,7 +15,7 @@ export function createAiApp(deps: AiDeps): { fetch(req: Request): Promise<Respon
   const live = async (): Promise<ExportResult> => {
     const epochMs = deps.clock();
     if (memo.current !== null && epochMs - memo.current.at < 60000) return memo.current.value;
-    const value = await buildExport(deps.env.DB, new Date(epochMs).toISOString().replace('.000Z', 'Z'));
+    const value = await buildExport(deps.env.DB, isoNow(epochMs));
     memo.current = { at: epochMs, value };
     return value;
   };
