@@ -11,9 +11,9 @@ Last updated: 2026-11-29 (UTC+3) by Codex (Task 13 bundle A ready for PR)
 | Phase | Task 13 bundle A |
 | Current task | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
 | Branch | `task-13-bundle-a-cp-worker` (from `main` at `73b8dbe`) |
-| Step | 13e, 13f, 13g and 13j complete; final verification and PR handoff next |
-| Status | in progress |
-| PR | none yet |
+| Step | 13e, 13f, 13g and 13j complete; PR open for audit |
+| Status | PR open, waiting for audit |
+| PR | #29 `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
 | Feature commits | `ddf49cc`, `34e2e48`, `5bc0851`, `53e8fe3` |
 | Task prompt | `CODEX-TASK-13-BUNDLE-A-PROMPT.md` (attachment, not committed) |
 
@@ -242,7 +242,7 @@ Last updated: 2026-11-29 (UTC+3) by Codex (Task 13 bundle A ready for PR)
 
 ## 4. Exact next command
 
-Owner: ask Claude to audit the Bundle A PR; say `merge PR #<n>` after audit; then type `AUDIT DONE` to Codex. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
+Owner: ask Claude to audit PR #29; say `merge PR #29` after the audit; then type `AUDIT DONE` to Codex. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
 
 ## 5. Owner decisions (exact answers, with date)
 
