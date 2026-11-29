@@ -16,7 +16,7 @@ type FetchText = (url: string) => Promise<{ ok: true; text: string } | { ok: fal
 
 const SQL = {
   promptInsert: 'INSERT INTO prompts(video_id, title, has_prompt, prompt_sha256, approved_sha256, category, category_override, published_at, status, rev, published_rev, first_seen_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, NULL, ?, ?, 1, NULL, ?, ?)',
-  promptUpdate: 'UPDATE prompts SET title = ?, has_prompt = ?, prompt_sha256 = ?, category = ?, published_at = ?, status = ?, rev = rev + 1, updated_at = ? WHERE video_id = ? AND rev = ?',
+  promptUpdate: 'UPDATE prompts SET title = ?, has_prompt = ?, prompt_sha256 = ?, approved_sha256 = COALESCE(?, approved_sha256), category = ?, published_at = ?, status = ?, rev = rev + 1, updated_at = ? WHERE video_id = ? AND rev = ?',
   runInsert: 'INSERT INTO sync_runs(source, started_at, finished_at, status, found, added, updated, error_code) VALUES(?, ?, ?, ?, ?, ?, ?, ?)',
 } as const;
 
@@ -117,7 +117,8 @@ async function syncYoutube(fetchText: FetchText, db: D1Database, now: string): P
     else if (status === 'pending_review' && sha === null) status = 'draft';
     else if (status === 'published') status = 'approved';
     const result = await db.prepare(SQL.promptUpdate).bind(
-      item.title, Number(sha !== null), sha, item.category, item.publishedAt, status, now, item.id, row.rev,
+      item.title, Number(sha !== null), sha, row.status === 'draft' && status === 'approved' ? sha : null,
+      item.category, item.publishedAt, status, now, item.id, row.rev,
     ).run();
     if (result.meta.changes === 1) updated += 1;
   }
