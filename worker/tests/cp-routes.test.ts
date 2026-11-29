@@ -67,3 +67,14 @@ it('rejects a forged write before rate-limit or audit writes', async () => {
   expect(audit?.count).toBe(0);
   opened.close();
 });
+
+it('uses whole-second timestamps for writes', async () => {
+  const opened = await openCpApp();
+  opened.setNow(1_800_000_000_123);
+  const created = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill));
+  expect(created.status).toBe(201);
+  const id = (await created.json()).item.id;
+  expect((await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/settings', { key: 'youtube.auto_publish', value: true }))).status).toBe(200);
+  expect((await opened.app.fetch(opened.ownerRequest('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'pending_review' }))).status).toBe(200);
+  opened.close();
+});
