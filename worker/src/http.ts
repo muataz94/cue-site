@@ -141,7 +141,7 @@ export async function boundedFetch(
 export function dbErrorResponse(result: { code: DbErrorCode; field?: string; currentRev?: number }): Response {
   if (result.code === 'not_found') return errorResponse('not_found');
   if (result.code === 'conflict') return errorResponse('conflict', { current_rev: result.currentRev });
-  if (result.code === 'duplicate') return errorResponse('validation_failed', { fields: { body: 'taken' } });
+  if (result.code === 'duplicate') return errorResponse('validation_failed', { fields: { [result.field ?? 'body']: 'taken' } });
   if (result.code === 'transition_not_allowed') return errorResponse('validation_failed', { fields: { to: 'not_allowed' } });
   const field = result.field === undefined ? 'body' : result.field;
   return errorResponse('validation_failed', { fields: { [field]: result.code === 'guard_failed' ? 'required' : 'invalid' } });

@@ -5,7 +5,7 @@ const SQL = {
   counts: 'SELECT status, COUNT(*) AS count FROM prompts GROUP BY status',
   skillCounts: 'SELECT status, COUNT(*) AS count FROM skills WHERE deleted_at IS NULL GROUP BY status',
   templateCounts: 'SELECT status, COUNT(*) AS count FROM templates WHERE deleted_at IS NULL GROUP BY status',
-  runs: 'SELECT * FROM sync_runs ORDER BY id DESC',
+  runs: 'SELECT * FROM sync_runs ORDER BY id DESC LIMIT 2',
   proposals: 'SELECT COUNT(*) AS count FROM proposals WHERE status = \'pending\'',
   changed: 'SELECT COUNT(*) AS count FROM prompts WHERE has_prompt = 1 AND approved_sha256 IS NOT NULL AND prompt_sha256 <> approved_sha256',
 } as const;

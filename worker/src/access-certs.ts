@@ -9,6 +9,8 @@ export type AccessKeyCache = {
 
 export const createAccessKeyCache = (): AccessKeyCache => ({ keys: null, expiresAt: 0, forcedAt: -300000 });
 const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+// keep in sync with TEAM_PATTERN in auth.ts
+const TEAM_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$/;
 
 export async function getAccessKeys(
   cache: AccessKeyCache,
@@ -23,7 +25,7 @@ export async function getAccessKeys(
     return { ok: false, code: 'upstream_unavailable' };
   }
   const domain = env.ACCESS_TEAM_DOMAIN;
-  if (typeof domain !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,62}\.)*cloudflareaccess\.com$/.test(domain)) {
+  if (typeof domain !== 'string' || !TEAM_PATTERN.test(domain)) {
     return { ok: false, code: 'upstream_unavailable' };
   }
   const fetched = await boundedFetch(fetchFn, `https://${domain}/cdn-cgi/access/certs`, {

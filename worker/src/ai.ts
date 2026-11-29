@@ -48,9 +48,12 @@ export function createAiApp(deps: AiDeps): { fetch(req: Request): Promise<Respon
   return { fetch: fetchRequest };
 }
 
+let app: ReturnType<typeof createAiApp> | null = null;
+
 const worker = {
   fetch(req: Request, env: AiEnv): Promise<Response> {
-    return createAiApp({ env, clock: Date.now }).fetch(req);
+    app = app ?? createAiApp({ env, clock: Date.now });
+    return app.fetch(req);
   },
 };
 

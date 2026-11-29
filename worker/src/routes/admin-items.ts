@@ -123,6 +123,9 @@ export async function deleteItem(kind: Kind, id: string, body: Record<string, un
 
 export async function transitionItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
   if (!keysOnly(body, ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  const current = kind === 'prompt' ? await getPrompt(deps.db, id)
+    : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
+  if (!current.ok) return dbErrorResponse(current);
   if (kind === 'template' && body.to === 'approved') {
     const template = await getTemplate(deps.db, id);
     if (!template.ok) return dbErrorResponse(template);
@@ -133,6 +136,6 @@ export async function transitionItem(kind: Kind, id: string, body: Record<string
   }
   const result = await transition(deps.db, kind, id, { to: body.to, rev: body.rev, actor: 'owner' }, deps.now);
   if (!result.ok) return dbErrorResponse(result);
-  await audit(deps, 'transition', kind, id, { from: null, to: result.value.status, rev: result.value.rev });
+  await audit(deps, 'transition', kind, id, { from: current.value.status, to: result.value.status, rev: result.value.rev });
   return jsonResponse(200, { item: result.value });
 }
