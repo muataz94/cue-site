@@ -22,3 +22,17 @@ it('lists every missing Live field in fixed order', () => {
 it('does not require Arabic for English or bytes for a curated repository URL', () => {
   expect(templateLiveMissing({ ...row, kind: 'curated', language: 'en', nameEn: 'Name', descEn: 'Desc', previewUrl: 'https://example.com', downloadUrl: 'https://github.com/owner/repo', licenseSpdx: 'MIT', placeHome: true }, { desktop: { sha256: 'a'.repeat(64), mime: 'image/png', bytes: 1, width: 1, height: 1, createdAt: row.createdAt }, phone: null })).toEqual([]);
 });
+
+const mediaOk = { desktop: { sha256: 'a'.repeat(64), mime: 'image/png', bytes: 1, width: 1, height: 1, createdAt: row.createdAt }, phone: null };
+const curated = { ...row, kind: 'curated' as const, language: 'en' as const, nameEn: 'Name', descEn: 'Desc', previewUrl: 'https://example.com', licenseSpdx: 'MIT', placeHome: true };
+
+it('does not treat releases/download in a query string as a release asset (audit L6)', () => {
+  const url = 'https://github.com/owner/repo?x=/releases/download/v1/a.zip';
+  expect(templateLiveMissing({ ...curated, downloadUrl: url }, mediaOk)).toEqual([]);
+});
+
+it('still requires bytes for a real release asset URL (audit L6)', () => {
+  const url = 'https://github.com/owner/repo/releases/download/v1/a.zip';
+  expect(templateLiveMissing({ ...curated, downloadUrl: url }, mediaOk)).toEqual(['downloadBytes']);
+  expect(templateLiveMissing({ ...curated, downloadUrl: url, downloadBytes: 10 }, mediaOk)).toEqual([]);
+});
