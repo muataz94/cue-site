@@ -10,8 +10,7 @@ const SQL = {
   changed: 'SELECT COUNT(*) AS count FROM prompts WHERE has_prompt = 1 AND approved_sha256 IS NOT NULL AND prompt_sha256 <> approved_sha256',
 } as const;
 
-const counts = async (db: D1Database, sql: string): Promise<Record<string, number>> => {
-  const rows = (await db.prepare(sql).all<{ status: string; count: number }>()).results;
+const counts = (rows: { status: string; count: number }[]): Record<string, number> => {
   return Object.fromEntries(rows.map((row) => [row.status, Number(row.count)]));
 };
 
@@ -20,9 +19,12 @@ export async function readOverview(db: D1Database): Promise<Response> {
   const last = (source: string): Record<string, unknown> | null => runs.find((row) => row.source === source) ?? null;
   const proposals = await db.prepare(SQL.proposals).first<{ count: number }>();
   const changed = await db.prepare(SQL.changed).first<{ count: number }>();
+  const prompts = (await db.prepare(SQL.counts).all<{ status: string; count: number }>()).results;
+  const skills = (await db.prepare(SQL.skillCounts).all<{ status: string; count: number }>()).results;
+  const templates = (await db.prepare(SQL.templateCounts).all<{ status: string; count: number }>()).results;
   return jsonResponse(200, {
     counts: {
-      prompts: await counts(db, SQL.counts), skills: await counts(db, SQL.skillCounts), templates: await counts(db, SQL.templateCounts),
+      prompts: counts(prompts), skills: counts(skills), templates: counts(templates),
     },
     lastRuns: { youtube: last('youtube'), publish_check: last('publish_check') },
     pendingProposals: proposals === null ? 0 : Number(proposals.count),

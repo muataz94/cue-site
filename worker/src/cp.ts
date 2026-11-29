@@ -2,12 +2,15 @@ import { guardAdminRequest } from './auth';
 import { createAccessKeyCache, getAccessKeys, type AccessKeyCache } from './access-certs';
 import type { CpEnv, ExecutionContextLike, ScheduledControllerLike } from './env';
 import { errorResponse, readJsonBody } from './http';
-import { hitRateLimit } from './ratelimit';
+import { hitRateLimit, pruneRateLimits } from './ratelimit';
+import { syncFromMain } from './sync';
 import { readAudit } from './routes/admin-audit';
 import { createItem, deleteItem, getItem, listItems, patchItem, transitionItem } from './routes/admin-items';
 import { readMediaPreview } from './routes/admin-media-preview';
 import { readOverview } from './routes/admin-overview';
+import { readReview } from './routes/admin-review';
 import { patchSettings, readSettings } from './routes/admin-settings';
+import { makeFetchText, readSyncRuns, runSync } from './routes/admin-sync';
 
 type AppDeps = {
   env: CpEnv;
@@ -59,6 +62,14 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'overview') return readOverview(deps.env.DB);
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'settings') return readSettings(deps.env.DB);
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'audit') return readAudit(deps.env.DB, url);
+      if (req.method === 'GET' && segments.length === 3 && segments[2] === 'review') return readReview(deps.env.DB);
+      if (req.method === 'GET' && segments.length === 4 && segments[2] === 'sync' && segments[3] === 'runs') return readSyncRuns(deps.env.DB);
+      if (req.method === 'POST' && segments.length === 4 && segments[2] === 'sync' && segments[3] === 'youtube') {
+        const read = await readJsonBody(req);
+        if (!read.ok) return errorResponse(read.code);
+        if (Object.keys(read.value).length !== 0) return errorResponse('validation_failed', { fields: { body: 'unknown_key' } });
+        return runSync(deps.env.DB, deps.fetchFn, now, Math.floor(nowMs / 1000));
+      }
       if (req.method === 'PATCH' && segments.length === 3 && segments[2] === 'settings') {
         const read = await readJsonBody(req);
         return read.ok ? patchSettings(deps.env.DB, read.value, { now, actor: 'owner', ray }) : errorResponse(read.code);
@@ -96,7 +107,13 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
       return errorResponse('internal');
     }
   };
-  return { fetch: fetchRequest, scheduled: async () => undefined };
+  const scheduled = async (): Promise<void> => {
+    const nowMs = deps.clock();
+    const now = new Date(nowMs).toISOString().replace('.000Z', 'Z');
+    await syncFromMain(makeFetchText(deps.fetchFn), deps.env.DB, now);
+    await pruneRateLimits(deps.env.DB, Math.floor(nowMs / 1000) - 86400);
+  };
+  return { fetch: fetchRequest, scheduled };
 }
 
 const keyCache = createAccessKeyCache();
