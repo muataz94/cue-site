@@ -15,7 +15,7 @@ const counts = (rows: { status: string; count: number }[]): Record<string, numbe
 };
 
 export async function readOverview(db: D1Database): Promise<Response> {
-  const last = (source: string): Promise<Record<string, unknown> | null> => db.prepare(SQL.lastRun).bind(source).first<Record<string, unknown>>();
+  const last = async (source: string): Promise<Record<string, unknown> | null> => await db.prepare(SQL.lastRun).bind(source).first<Record<string, unknown>>();
   const proposals = await db.prepare(SQL.proposals).first<{ count: number }>();
   const changed = await db.prepare(SQL.changed).first<{ count: number }>();
   const prompts = (await db.prepare(SQL.counts).all<{ status: string; count: number }>()).results;
