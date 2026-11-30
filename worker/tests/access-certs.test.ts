@@ -28,3 +28,18 @@ it('accepts only the configured Access team domain and pins the copied pattern',
   const certs = readFileSync(new URL('../src/access-certs.ts', import.meta.url), 'utf8').match(/const TEAM_PATTERN = (\/.*?\/);/);
   expect(certs?.[1]).toBe(auth?.[1]);
 });
+
+it('throttles forced refreshes, refreshes after an hour, and keeps a valid cache on bad responses', async () => {
+  const key = makeRsaKey('key-a');
+  const cache = createAccessKeyCache();
+  const fetchFn = vi.fn<typeof fetch>(async () => Response.json(jwksOf(key)));
+  await expect(getAccessKeys(cache, ENV, fetchFn, 0, { force: true })).resolves.toMatchObject({ ok: true });
+  await expect(getAccessKeys(cache, ENV, fetchFn, 0, { force: true })).resolves.toMatchObject({ ok: true });
+  expect(fetchFn).toHaveBeenCalledTimes(1);
+  await expect(getAccessKeys(cache, ENV, fetchFn, 3_600_000, { force: false })).resolves.toMatchObject({ ok: true });
+  expect(fetchFn).toHaveBeenCalledTimes(2);
+  for (const response of [new Response('', { status: 302 }), new Response('x'.repeat(65537)), new Response('{')]) {
+    fetchFn.mockResolvedValueOnce(response);
+    await expect(getAccessKeys(cache, ENV, fetchFn, 7_200_000, { force: false })).resolves.toMatchObject({ ok: true });
+  }
+});
