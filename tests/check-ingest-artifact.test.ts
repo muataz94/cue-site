@@ -373,6 +373,17 @@ describe('checkArtifactDir with the cp/ part (13h)', () => {
     });
   }
 
+  it('rejects bytes that are a valid PNG of the declared size but do not hash to their name', () => {
+    const prepared = cpArtifactFiles();
+    const directory = temporaryArtifactDirectory();
+    writeCpArtifact(directory, richText(prepared.media), prepared.files);
+    const tampered = png();
+    tampered[24] = 16;
+    expect(sha256Hex(tampered)).not.toBe(prepared.media.desktop.slice(0, 64));
+    writeFileSync(join(directory, 'cp', 'media', prepared.media.desktop), tampered);
+    expect(checkArtifactDir(directory).ok).toBe(false);
+  });
+
   it('rejects media whose size differs from the width and height the site declares', () => {
     const image = png(2, 2);
     const media = { desktop: `${sha256Hex(image)}.png`, phone: null };

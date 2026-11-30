@@ -214,6 +214,20 @@ describe('poisoned export is rejected and nothing is written', () => {
     expect(snapshot(root)).toEqual(before);
   });
 
+  it('rejects bytes that are a valid PNG of the right size and type but do not hash to the referenced name', async () => {
+    const root = makeRoot();
+    const before = snapshot(root);
+    // Same dimensions, same mime, same extension: only the sha256 differs (the bit depth byte of IHDR is changed).
+    const tampered = png();
+    tampered[24] = 16;
+    expect(sha256(tampered)).not.toBe(good.desktopSha);
+    const media = { ...good.files, [good.desktopSha]: { bytes: tampered, type: 'image/png' } };
+    const { result, lines } = await run(root, { site: goodText, media });
+    expect(result).toMatchObject({ status: 'rejected', code: 'bad_media' });
+    expect(lines).toEqual(['WARN cp-pull: export rejected bad_media']);
+    expect(snapshot(root)).toEqual(before);
+  });
+
   it('never writes site.json before every media file has passed, even when the bad file is the last one', async () => {
     const root = makeRoot();
     const before = snapshot(root);
