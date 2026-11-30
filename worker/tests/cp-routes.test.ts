@@ -100,3 +100,12 @@ it('answers a duplicate skill repo with a generic taken body field (audit L3: db
   expect(await again.json()).toMatchObject({ error: { code: 'validation_failed', fields: { body: 'taken' } } });
   opened.close();
 });
+
+it('records the real previous status in the transition audit row (audit L4)', async () => {
+  const opened = await openCpApp();
+  const id = (await (await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill))).json()).item.id;
+  expect((await opened.app.fetch(opened.ownerRequest('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'pending_review' }))).status).toBe(200);
+  const row = await opened.db.prepare("SELECT detail FROM audit_log WHERE action = 'transition'").first<{ detail: string }>();
+  expect(JSON.parse(row?.detail ?? '{}')).toEqual({ from: 'draft', to: 'pending_review', rev: 2 });
+  opened.close();
+});
