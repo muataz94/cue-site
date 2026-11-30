@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR not opened yet)
+Last updated: 2026-11-30 (UTC+3) by Claude (PR #29 audit patch finished after Codex ran out of messages)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13d (Access auth and CSRF) |
-| Current task | Task 13d: `feat: CP Access auth and CSRF (task 13d)` |
-| Branch | `task-13d-access-auth` (from `main` at `4edd816`) |
-| Step | Steps 0-4 done; files published to `task-13d-access-auth`; PR #28 open; Opus audit patch applied |
-| Status | PR open, audited, waiting for owner's merge command |
-| PR | #28 `feat: CP Access auth and CSRF (task 13d)` (open) |
-| Feature commit | none yet |
-| Task prompt | `CODEX-TASK-13D-PROMPT.md` (attachment, not committed) |
+| Phase | Task 13 bundle A |
+| Current task | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
+| Branch | `task-13-bundle-a-cp-worker` (from `main` at `73b8dbe`) |
+| Step | 13e, 13f, 13g and 13j complete; audit patch (H1, M1-M5, L1-L12) applied |
+| Status | PR #29 audit patch pushed, waiting for owner's merge |
+| PR | #29 `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
+| Feature commits | `ddf49cc`, `34e2e48`, `5bc0851`, `53e8fe3` |
+| Task prompt | `CODEX-TASK-13-BUNDLE-A-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -203,7 +203,7 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR 
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Task 13e and later remain unauthorised; wait for a new owner prompt.
+- [ ] Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised; wait for a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
@@ -231,11 +231,52 @@ Last updated: 2026-11-28 (UTC+3) by Claude Opus 5.5 (Task 13d built locally; PR 
 - [x] Task 13d mutation check: all 22 prompt mutations plus the `===` call-site check each failed a named test and were reverted (table in section 9).
 - [x] Task 13d verification: plain `npm test` 47 files/1471 tests (Linux, no timeout flake); `npm run build` `Complete!` (4 pages, `dist/index.html` present); `npm audit --audit-level=high` 0 vulnerabilities; protected-path diff empty; no non-ASCII, PEM marker or JWT literal in the five new files. TypeScript is not installed in the repo: a supplementary strict check (`noUncheckedIndexedAccess`) with a preinstalled TypeScript outside the repo passed on the five new files against the DOM lib; against `@cloudflare/workers-types` it failed on `auth.ts` (`TextDecoder` options need `ignoreBOM`), fixed in the audit.
 - [x] Task 13d: branch files published and PR #28 opened with the prepared body; audited (verdict approve with patch, applied).
-- [ ] Deferred to 13e from Task 13d: fetch Access certs (fixed URL from ACCESS_TEAM_DOMAIN, 5 s timeout, 64 KB cap, redirect manual), 1 h cache, refetch on unknown_kid at most once per 5 min, spec test "certs fetched once for 2 requests"; call guardAdminRequest on every /api/admin/* route; client body from code only (never reason); Cache-Control no-store on 401/403; docs/cp-setup.md notes the CF_Authorization SameSite setting and the same-site sibling Workers.
+- [x] Deferred to 13e from Task 13d: access-certs, cp-routes and http tests cover the fixed cert URL, cap/cache/refetch, admin guards, code-only errors and no-store responses; `docs/cp-setup.md` records SameSite and sibling-Worker notes.
+- [x] Task 13 bundle A step 0: `main` `73b8dbe`; Node v22.23.5; `npm ci` 0 vulnerabilities; plain Windows `npm test` exited twice without a usable report; extended run passed 47 files/1471 tests; build `Complete!`; no open PRs.
+- [x] Task 13 bundle A questions 1-12: owner answered `All defaults` (rows 175-186).
+- [x] Task 13e red `d76402d`, green `ddf49cc`: CP HTTP/auth/cache/rate/audit/routes/config/setup tests first failed on missing modules, then passed.
+- [x] Task 13f red `d495714`, green `34e2e48`: sync/review tests first failed on missing modules, then passed.
+- [x] Task 13g red `c36e871`, green `5bc0851`: export/AI-route tests first failed on missing modules, then passed.
+- [x] Task 13j red `a6bd1e5`, green `53e8fe3`: image/release/live/media tests first failed on missing modules/routes, then passed.
+- [ ] Deferred: 13n proposals approve/reject, token field allowlists and per-token/IP rate buckets; 13h ingest pull/export paths; 13o re-approve button and waiting label; owner follow-up placeholder D1 ID PR.
+- [x] Audit patch (2026-11-30, Claude, continuing Codex): baseline was the pushed head `e323aa0` (Codex had already pushed all its commits), not `52617c5`.
+- [x] Step 0 counts at `e323aa0`: worker suite 22 files / 667 tests; `npm test` 65 files / 1515 tests with one Windows 5 s timeout flake (`tests/ingest.test.ts` "exits 1 and preserves items.json with unparseable publishedAt", 7.9 s; not in the known list); `npx vitest run --testTimeout=30000` 65 files / 1515 tests pass; build `Complete!`.
+- [x] Final counts at the audit-patch head: worker suite 26 files / 713 tests pass; `npm test` 69 files / 1561 tests with one known Windows flake (`tests/deploy-config.test.ts` "wires the guard into the Astro config", 31.5 s under load); `npx vitest run --testTimeout=30000` 69 files / 1561 tests pass; `npm run build` `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities. Strict `tsc` was NOT run (TypeScript is not installed; the auditor runs it).
+- [x] Red lines (red commit, then fix): H1 `8af1bac` -> `c4263cd`; M2 `14a1d67` -> `54d3057`; M3/L2 `ea79a9e` -> `19a3a11`; L6 `6631f05` -> `a91c304`; L1 `39acf26` -> `bd0d739`; L5 overview per-source `720d896` -> `5e5ecd4`.
+- [x] Red proven by temporary revert (fix was already in `e4ba3dd`, test commit follows the fix): L3 `96f3bbc` (http.ts hunk), L4 `ec7110b` (admin-items.ts hunk), L5 audit paging `c066169` (audit.ts LIMIT hunks), L7 `02c41c7` (old regex from `52617c5` fails the fixture test; changing `{0,61}` to `{0,60}` in the copy fails the parity test), M1 memo `32b6eff` (real D1 row change, injected clock, no sleep; not tautological).
+- [x] Defect found in `e4ba3dd` and fixed red/green: the overview used `LIMIT 2` over all sources, so two newer youtube runs hid the latest publish_check run. Now one `LIMIT 1` query per source.
+- [x] L1: `diff.current` now reads the target row through `getPrompt`, `getSkill` and `getTemplate`; no `db.ts` change was needed, so nothing is deferred to 13n.
+- [x] M5 matrix: `56395d5`, `097b2ac`, `21a975c` (13e), `ba0ee3a` (13f), `538baac` (13g), `1c3947e` (13j); guards `9d74908`. Existing 13e tests from Codex: `98480fc` (rate limit 600/601), `7494796`, `e323aa0` (certs). `bc38fea`, `bbe203d` (H1), `3cdc15f` (13f).
+- [x] Guard proofs (scratch violation, failing run, `git restore`): `ghp_` literal in http.ts fails the credential guard; `https://evil.example/x` in http.ts fails the URL allowlist; `Authorization` in http.ts fails the ban list; a template literal in the audit.ts SQL block fails the SQL-literal guard; a dynamic `db.prepare(s)` in http.ts fails the prepare-argument guard; a `vars` block in wrangler.cp.jsonc fails the config scan; changing the cron in wrangler.cp.jsonc fails the wrangler guard.
+- [x] Mutation table (each applied alone to the working tree, full worker suite run, reverted with `git restore`, tree clean before the next; none committed). Killing tests are in `worker/tests`:
+
+| # | Mutation | Killed by | Killed |
+|---|---|---|---|
+| 1 | Skip the CSRF and auth guard on PATCH /templates/:id | m5-13e.test.ts "guards PATCH, DELETE, upload and media routes ..." (survived first; test added in `21a975c`) | yes |
+| 2 | Allow `status` in fields | m5-13e.test.ts "rejects forbidden keys in fields ..." (survived first because `db.ts` also rejects it; exact `unknown_key` assertion added in `21a975c`) | yes |
+| 3 | Drop the `rev` check on PATCH | cp-routes.test.ts "creates, gets, lists, patches and soft-deletes a skill ..." | yes |
+| 4 | Cap JSON body at 65537 | http.test.ts "enforces the streamed cap and accepts exactly 65536 bytes" | yes |
+| 5 | Skip the audit write on DELETE | cp-routes.test.ts "creates, gets, lists, patches and soft-deletes a skill ..." | yes |
+| 6 | Hide at `>` instead of `>=` for hide_after | export.test.ts "uses inclusive showFrom and exclusive hideAfter boundaries" | yes |
+| 7 | Show at `>=` instead of `>` for show_from | export.test.ts "uses inclusive showFrom and exclusive hideAfter boundaries" | yes |
+| 8 | Export a template with no desktop screenshot | export.test.ts "excludes a template without a desktop image ..." | yes |
+| 9 | Serve unreferenced media from cue-ai | m5-13g.test.ts "serves referenced media with nosniff and refuses unreferenced media" | yes |
+| 10 | Sync approves without auto_publish | sync.test.ts "creates draft and pending-review rows ..." | yes |
+| 11 | Sync changes an approved status when the prompt changes | m5-13f.test.ts "keeps an approved prompt approved when its text changes ..." | yes |
+| 12 | Accept trailing data after IEND | image-meta.test.ts "rejects MIME mismatches, animation, invalid dimensions and trailing data" | yes |
+| 13 | Follow a redirect in the release fetch | http.test.ts "does not follow redirects" | yes |
+| 14 | Send an Authorization header in release.ts | release.test.ts "fetches the exact unauthenticated GitHub release API asset" | yes |
+| 15 | Accept 2561 px | image-meta.test.ts "rejects MIME mismatches, animation, invalid dimensions and trailing data" | yes |
+| 16 | Run the rate limit before auth | cp-routes.test.ts "rejects a forged write before rate-limit or audit writes" | yes |
+| 17 | Refetch certs on every unknown kid | access-certs.test.ts "throttles forced refreshes ..." and m5-13e.test.ts "does not refetch certs for a second unknown kid ..." | yes |
+| 18 | Echo the unknown key name in a 400 | mass-assign.test.ts "rejects unknown create fields without echoing their names" | yes |
+
+- [x] Verification rows: worker suite 26 files / 713 tests; full suite 69 files / 1561 tests at 30 s; build `Complete!`; `npm audit` 0; no diff in `.github`, `scripts`, `src`, `data`, `public`, `wrangler.jsonc`, `worker/migrations`, `worker/src/{auth,csrf,db,state}.ts`, their tests, `tests/helpers/{d1-sqlite,access-jwt}.ts`, `AGENTS.md`, `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`.
+- [x] Flaky under load (not weakened, no timeout edited): `worker/tests/cp-routes.test.ts` "allows 600 owner requests and limits request 601" sends 600 signed requests and can pass 5 s when the whole suite runs in parallel; my 13e new-window test seeds the counter instead of sending 601 requests.
 
 ## 4. Exact next command
 
-Owner: say 'merge PR #28' when ready, then tell Codex `AUDIT DONE`. Task 13e+ is not authorised.
+Owner: ask Claude to re-check PR #29; say 'merge PR #29' after that; then tell Codex AUDIT DONE. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -415,6 +456,18 @@ Owner: say 'merge PR #28' when ready, then tell Codex `AUDIT DONE`. Task 13e+ is
 | 172 | Task 13d Q10: composition | `guardAdminRequest(req, env, deps, body)`: `checkCsrf` first for writes (no crypto on a forged request), then `requireOwner`; 13e calls it on every `/api/admin/*` route. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
 | 173 | Task 13d Q11: code rules | Strict TypeScript with `noUncheckedIndexedAccess`, no `any`, `@ts-` comments, `!` or casts except `as const`; Workers APIs only; no TypeScript install and no `npx tsc`; test keys made at runtime; emails only `@example.com`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
 | 174 | Task 13d Q12: AGENTS.md | 13d table row added; authorisation line covers 13a-13d with the backticked spec path; 13e+ unauthorised; `vitest.config.ts` unchanged. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 175 | Bundle A Q1: repository/sync status | Frozen repository/state/migrations; sync fixed-status SQL; owner mutations through db; system publish transition. Recommended default applied ("All defaults") | 2026-11-29 |
+| 176 | Bundle A Q2: changed since approval | Derived flag/export gate; pending removed prompt returns to draft; re-approve hidden -> approved. Recommended default applied ("All defaults") | 2026-11-29 |
+| 177 | Bundle A Q3: proposals | Read-only review only; approve/reject deferred to 13n. Recommended default applied ("All defaults") | 2026-11-29 |
+| 178 | Bundle A Q4: API fields | Exact owner allowlists; unknown keys rejected without echo. Recommended default applied ("All defaults") | 2026-11-29 |
+| 179 | Bundle A Q5: errors | Frozen fixed-message HTTP table; never return input, stacks or internal auth reason. Recommended default applied ("All defaults") | 2026-11-29 |
+| 180 | Bundle A Q6: Access certs | Validated fixed URL, manual redirects, 5 s, 64 KB, 1 h cache and bounded forced refetch. Recommended default applied ("All defaults") | 2026-11-29 |
+| 181 | Bundle A Q7: rate limits | Owner 600/10 min after guard; sync 60 s; cron pruning. Recommended default applied ("All defaults") | 2026-11-29 |
+| 182 | Bundle A Q8: sync source | Fixed raw sources, 1 MB validation, hidden skip and no prompt-text storage. Recommended default applied ("All defaults") | 2026-11-29 |
+| 183 | Bundle A Q9: export | Eligible live rows only, canonical 60 s memo, referenced media only and 405 methods. Recommended default applied ("All defaults") | 2026-11-29 |
+| 184 | Bundle A Q10: images/Live guard | Magic-byte validation, upload/delete, metadata retained and complete Live-field list. Recommended default applied ("All defaults") | 2026-11-29 |
+| 185 | Bundle A Q11: release refresh | Dedicated unauthenticated bounded GitHub lookup and fixed errors. Recommended default applied ("All defaults") | 2026-11-29 |
+| 186 | Bundle A Q12: configs/rules | Two workers.dev configs, previews off, placeholder D1 ID, CP cron/migrations and setup commands. Recommended default applied ("All defaults") | 2026-11-29 |
 
 ## 6. [verify] items and results
 
@@ -566,8 +619,52 @@ Owner: say 'merge PR #28' when ready, then tell Codex `AUDIT DONE`. Task 13e+ is
 | Task 13d: the certs JSON top level is `keys` plus `public_cert` and `public_certs`, with RSA 2048 keys and `e` `AQAB` | Live check in Task 13e | pending | 2026-11-28 |
 | Task 13d: `workers.dev` is on the Public Suffix List (same-site siblings) | Live check in Task 13e | pending | 2026-11-28 |
 | Task 13d: the `CF_Authorization` cookie SameSite default | Live check in Task 13e | pending | 2026-11-28 |
+| Bundle A D1 migration features | Owner live check after deploy | pending: JSON functions, partial/expression indexes and GLOB | 2026-11-29 |
+| Bundle A Access token and certs shape | Owner live check after deploy | pending: header/payload, AUD and certs response | 2026-11-29 |
+| Bundle A Workers Builds D1 migration permission | First remote deploy | pending | 2026-11-29 |
+| Bundle A D1 BLOB result form | First live media read | pending | 2026-11-29 |
+| Bundle A workers.dev same-site and CF_Authorization SameSite | Owner Access check | pending | 2026-11-29 |
+| Bundle A M4: D1 queries per Worker invocation on the free plan; the sync loop runs 1-2 queries per item and export one per template; cron may fail around 45 items; check live | Owner live check after deploy | pending | 2026-11-30 |
+| Bundle A free-tier numbers (Workers requests, CPU time, D1 rows read and written, D1 storage) | Owner reads the Cloudflare dashboard after deploy | pending | 2026-11-30 |
+| Bundle A sync CPU near the 1 MB items.json limit | Owner live check after deploy | pending | 2026-11-30 |
+| Bundle A D1 Time Travel availability and retention on the free plan | Owner live check | pending | 2026-11-30 |
+| Bundle A Workers Builds root directory and non-production branch build flags | Owner checks the two Workers Builds projects | pending | 2026-11-30 |
 
 ## 7. Known issues and deviations
+
+### Task 13 bundle A conflicts resolved
+
+| # | Conflict | Resolution |
+|---|---|---|
+| C1 | Spec secret `ACCESS_TEAM`; 13d code uses `ACCESS_TEAM_DOMAIN` | Use `ACCESS_TEAM_DOMAIN` (question 6) |
+| C2 | Sync is `system`, but `state.ts` allows no `system` move for `draft->pending_review` or `pending_review->approved` | Sync sets its status by fixed rules in its own SQL; `state.ts` unchanged (question 1) |
+| C3 | Spec D12 flag and `reapprove_on_edit` have no column or transition | Derived flag plus export gate; re-approve via `hidden->approved` (question 2) |
+| C4 | Spec migration command has no `-c` | Add `-c worker/wrangler.cp.jsonc` [verify] (question 12) |
+| C5 | Sync cap 1 MB vs ingest checker 5 MB | Sync stays at 1 MB, error run `too_large` above it (question 8) |
+| C6 | `ratelimit.ts` is listed under 13n, but the owner limit is a 13e route rule | Minimal `ratelimit.ts` now; 13n extends it (question 7) |
+| C7 | Proposal approve/reject is in the route table, but proposals exist only after 13n | Read-only proposals in the review queue; approve/reject in 13n (question 3) |
+| C8 | 13j "Live guard lists missing fields" vs `db.ts` guard that reports one field | `template-live.ts`, run before `transition()` and before `db.ts`'s own guard (question 10) |
+| C9 | `DELETE /api/admin/{kind}/:id` for prompts: prompts have no `deleted_at` | No prompt delete route (404); owner hides prompts via transition |
+| C10 | D8 says a hand-written `worker/src/env.d.ts` | A normal module `worker/src/env.ts` (exported types; no ambient globals) |
+| C11 | `skills.auto_publish` and `templates.auto_publish` are seeded, but the spec gives them no rule | Stored and editable; no effect in this bundle; said so in `docs/cp-setup.md` |
+| C12 | `db.ts` throws `Error('internal')` on unknown SQL errors | `http.ts` catches every throw and returns 500 `internal` |
+| C13 | "One commit per sub-task" vs AGENTS.md TDD rule (red commit first) | Exactly two commits per sub-task: `test(13x): red ...`, then `feat(13x): ...`; no commit mixes sub-tasks; docs/handoff commits separate |
+| C14 | Spec says the CP serves a UI at `cue-cp` | No UI until 13o: `GET /` and all unknown paths give the 404 error body |
+
+- Task 13 bundle A limitation: audit write after the repository write is not atomic.
+- Task 13 bundle A limitation: orphan media rows can remain when `setTemplateMedia` fails after `putMedia`; no GC exists yet.
+- L3 outcome: `dbErrorResponse` names the field when `db.ts` supplies one, but `db.ts` returns no field for duplicates, so the route still answers `{fields:{body:'taken'}}` for a duplicate slug or repo. Naming the field needs a `db.ts` change (frozen in this bundle).
+- L7: access-certs.ts copies TEAM_PATTERN with a parity test; exporting it from auth.ts is deferred to a bundle that may touch auth.ts.
+- L8: orphan media is a known limitation (see above); kept.
+- L9: the pushed commits have a blank line between the two trailer lines; left as is (no history rewrite).
+- L10: some earlier commits mix scopes; left as is (no history rewrite).
+- L11: `git grep 'Bearer '` shows hits in `worker/tests/worker-source-guards.test.ts`; they are the guard's own pattern, a false positive.
+- L12: recorded only. The text of L12 was not in the resume prompt; the auditor should confirm it.
+- The CSP header ends with a trailing `;`; harmless, kept.
+- `db.ts` is exempt from the Date guard (it validates timestamps and builds none for writes).
+- `routes/admin-sync.ts` uses `Date.parse` on stored timestamps for the Sync-now check; allowed because it parses, not reads the clock.
+- The Sync-now rate check reads the last run and then writes a new one; it is not atomic, so two simultaneous clicks can both run. Accepted for a single owner.
+- Test commits for e4ba3dd items follow the fix (red proven by temporary revert).
 
 - Task 11 (in progress): the checklist is `docs/launch-checklist.md`. Open: Lighthouse, console, keyboard, share preview, avatar, About and description links, Search Console (tag in its own PR, then Verify and sitemap), and every prompt-page row until the first real prompt exists.
 - Task 11 finding, HIGH (implementation fixed by PR #18 `1eaa7de` and PR #19 `6861268`; stale-repair path verified live): PR #18 added bounded polling for a just-dispatched run, but live run #6 proved that `gh run watch` could still receive HTTP 404 after the poll succeeded. PR #19 replaced that split flow with whole-run API polling. Scheduled run #7 (`45908107789`) then bridged PR #13, which auto-merged as `4284e34`. Still open: the new-PR path on the next bot PR, and the owner's OK to delete `ingest/45833401114`.
@@ -1019,3 +1116,7 @@ Builder mutation table (each change made alone, the focused suites run, then rev
 | 23 | `constantTimeEqual` call sites replaced by `===` | behaviourally equivalent; only the source guard `auth.ts and csrf.ts pass every module rule` kills it (constant-time call count) |
 
 Audit (separate Opus agent, PR #28): verdict approve with patch. No security defect found (alg pinning, signature before claims, iss/aud, clock skew, owner allow-list, CSRF-first, fail-closed all correct). One Medium: `worker/src/auth.ts` `new TextDecoder('utf-8', { fatal: true })` fails strict tsc against `@cloudflare/workers-types` (TS2345, `ignoreBOM` required); fixed with `ignoreBOM: false` (same runtime behaviour). Two Low HANDOFF status fixes applied. The six recorded deviations are acceptable. Strict tsc 5.9.3: 0 errors after the patch (DOM lib and workers-types); focused 427 tests, full 47 files/1471 tests passed; 24 of 25 extra mutations killed, the `constantTimeEqual` to `===` mutation survives as documented.
+
+### Task 13 bundle A: feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)
+
+Audit: pending; a separate Opus agent fills this block. Audit may split by sub-task commit.

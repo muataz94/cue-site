@@ -58,6 +58,7 @@ describe('untrusted text rendering guard', () => {
     const files = [
       ...listSourceFiles(join(repositoryRoot, 'src')),
       ...listSourceFiles(join(repositoryRoot, 'scripts')),
+      ...listSourceFiles(join(repositoryRoot, 'worker', 'src')),
     ].map((file) => ({ path: relative(repositoryRoot, file).replaceAll('\\', '/'), source: readFileSync(file, 'utf8') }));
     expect(files.length).toBeGreaterThan(10);
 

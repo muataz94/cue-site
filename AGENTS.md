@@ -116,11 +116,12 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 13b | `task-13b-cp-export-contract` | `feat: CP export contract (task 13b)` |
 | 13c | `task-13c-d1-schema` | `feat: CP D1 schema and repository (task 13c)` |
 | 13d | `task-13d-access-auth` | `feat: CP Access auth and CSRF (task 13d)` |
+| 13e-13g, 13j | `task-13-bundle-a-cp-worker` | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
 | 13 | `task-13-admin-api` | `feat: admin API with D1 and Cloudflare Access login` |
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-12, 13a, 13b, 13c and 13d are authorised. Tasks 13a-13d follow the draft spec `docs/specs/task-13-cp.md`. Do not start Task 13e or later without a new prompt from the owner.
+Tasks 1-12, 13a, 13b, 13c, 13d, 13e, 13f, 13g and 13j are authorised. Tasks 13a-13g and 13j follow the draft spec `docs/specs/task-13-cp.md`. Tasks 13h, 13i, 13k, 13l and 13m-13p are not authorised; do not start them without a new prompt from the owner.
 
 The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
