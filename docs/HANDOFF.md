@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B, N group done, next 13h)
+Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k, 13l and docs done)
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B, N group done,
 | Phase | Task 13 bundle B |
 | Current task | `feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)` |
 | Branch | `task-13-bundle-b-publish-and-pages` (from `main` at `4d00c9a`) |
-| Step | N group (re-audit N1-N5) done; next 13h, then 13i, 13k, 13l |
-| Status | in progress, nothing opened as a PR yet |
+| Step | N group, 13h, 13i, 13k and 13l done; mutation check 21 of 21; docs written |
+| Status | branch pushed, waiting for the owner to open the PR |
 | PR | none yet (the owner opens it) |
 | Agent | Claude Code |
 | Task prompt | `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md` (attachment, not committed) |
@@ -287,12 +287,44 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B, N group done,
 - [x] N4 (13e) `a920dc9`: bare `fetch(` banned outside `cp.ts` and `ai.ts`. Red proof: a scratch `fetch(` line in `ids.ts` fails it. The 13l modules must use an injected `fetchFn`.
 - [x] N5 (strict tsc, typescript 5.9.3 through `npx --package typescript@5`, no `package.json` or lockfile diff): 56 errors before. Fixed the 7 in `worker/src` (type-only, behaviour unchanged): `a06b936` (`admin-items.ts`, `admin-overview.ts`), `79b39e0` (`http.ts`, `media-store.ts`, `admin-templates-media.ts`), `cb39bcc` (`template-live.ts`). 49 remain, all outside the allowed files, listed in section 7.
 - [x] N6 handled at the squash merge of PR #29. N7: `ai.ts` memoises a failed export for 60 s; accepted (section 7).
-- [ ] 13h, 13i, 13k, 13l, the mutation table and the docs commit are not done yet.
+- [x] 13h (security-critical, audited separately): red `ad6d5f1`, feat `dac6afd` (scripts/cp-pull.ts, scripts/ci/check-ingest-artifact.mjs, .github/workflows/ingest.yml, AGENTS.md section 6). Extra commits: `f73a194` (strict tsc types of my tests) and `00a6a63` (isolates the sha256 check, mutation 2). `tests/helpers/workflow-policy.ts` has no diff; `uses:`, `permissions:` and `${{ }}` are byte-identical to main (fixture `tests/fixtures/cp/ingest-main.yml`); the one exact-text expectation changed in `tests/workflows.test.ts` is the `git add` line, now the pathspec-file form.
+- [x] 13i: red `6439728`, feat `e499bf0` (`visibleItems(items, cp?)`, `src/lib/cp/load.ts`, the three pages pass `loadCpSite()`). Extra commit `76643c4` (strict tsc types). `tests/hidden-items.test.ts` has no diff. Rollout: visible today 0; under the spec rule 0; gate off until the first real pull (seed guard); a pull that would empty the site is rejected (counts guard); a parity test ties the two.
+- [x] 13k: red `8bea056`, feat `fb89644` (pure `src/lib/cp/template-routes.ts`, `TemplateCard`, index, detail and category pages, the home row in `Library.astro`, 18 i18n keys, `templates.css`). References copied: category and index pages copy `CategoryView.astro` (via `[category].astro`), the detail page copies `PromptView.astro` (via `p/[slug].astro`), cards copy `Card.astro`, the home row copies `Library.astro` sections. Checked in a throwaway project copy with three fixture templates: 12 pages built, every sitemap URL and alternate exists, single-language pages emit only their own alternate plus x-default.
+- [x] 13l: red `b3811ba`, feat `876e96d` (github.ts, readme.ts, ai-draft.ts, skill-import.ts, routes/admin-skills-import.ts, cp.ts, env.ts, admin-items.ts, wrangler.cp.jsonc).
+- [x] Guard proofs: N3 and N4 and N1 are in the N rows above (red by temporary revert or scratch violation). Config guard: only `wrangler.cp.jsonc` may carry `"ai"`, and `wrangler-config.test.ts` pins `{ binding: "AI" }` (B21).
+- [x] Strict tsc (typescript 5.9.3 through npx, no package diff): 56 errors on main plus N group; 49 after the `worker/src` fixes; 54 now. Production code added 0. The 5 new errors are `.astro` module typings in `tests/templates-render.test.ts`, the same already-deferred class as `home-render`, `prompt-render` and `seo-head`.
+- [x] Mutation check, 21 of 21 killed (mutation 2 survived once, then two isolating tests were added red-first and kill it in the pull and in the checker). Table:
+
+| # | Mutation | Killing test | Killed |
+|---|---|---|---|
+| 1 | cp-pull writes site.json before the media are verified | rejects SVG bytes served as image/png without writing site.json or any media | yes |
+| 2 | skip the sha256 check on a media file | cp-pull.test.ts > rejects bytes that are a valid PNG of the right size and type but do not hash to the referenced name (added after this mutation surv | yes |
+| 3 | allow public/media/cp/<sha>.svg in --paths | check-ingest-artifact.test.ts > checkChangedPaths with the CP paths (13h) > rejects look-alike, traversal, nested, uppercase, backsl | yes |
+| 4 | prune outside public/media/cp | cp-pull.test.ts > apply, prune and idempotence > deletes unreferenced pattern files, keeps non-media sentinels outside | yes |
+| 5 | exit 1 when the export is unreachable | cp-pull.test.ts > worker down (13h threat 10) > exits 0 and prints exactly one fixed warning line from the command | yes |
+| 6 | follow redirects in cp-pull | cp-pull.test.ts > requests > fetches only the two constant URL forms, with redirect error, a signal and only an Accept | yes |
+| 7 | add a github.run_id expression to a run line | checks every workflow file through the shared policy | yes |
+| 8 | visibleItems ignores hidden for approved ids | visible-items-cp.test.ts > visibleItems(items, cp) gate rules (13i) > lets hidden always win, even for an approved id and under | yes |
+| 9 | visibleItems ignores autoPublish | shows every non-hidden item when autoPublish is on | yes |
+| 10 | render a template in a language it does not have | emits only en and x-default for an en-only page, both pointing to the en URL | yes |
+| 11 | drop nofollow from the preview rel | templates-render.test.ts > the template detail page in en > renders one ember download link, a safe preview link, no frames and | yes |
+| 12 | add a second btn-ember on a detail page | renders one ember download link, a safe preview link, no frames and text only | yes |
+| 13 | accept a github.com.evil URL | github-url.test.ts > rejects every hostile URL before any fetch: the fake fetch records zero calls | yes |
+| 14 | follow a redirect to any host | github.test.ts > does not follow a redirect to another host and reports unavailable | yes |
+| 15 | pass tools: [] to the AI call | ai-draft.test.ts > returns the four validated fields and makes exactly one call with exactly messages and max_tokens | yes |
+| 16 | accept a URL in an AI description | ai-draft.test.ts > leaves every field empty for an http URL in the English description | yes |
+| 17 | let AI output carry a status key | ai-draft.test.ts > leaves every field empty for an extra status key next to valid fields | yes |
+| 18 | send an auth header to GitHub | requests exactly the built URL with exactly three headers, manual redirects and no auth header | yes |
+| 19 | isUnpulledSeed always false | visible-items-cp.test.ts > the seed guard (P1) > recognises exactly the 13b seed | yes |
+| 20 | remove the would_empty_site counts guard | rejects an export that would empty a site with 5 visible items, and writes nothing | yes |
+| 21 | allow a bare fetch( in worker/src/github.ts | worker-source-guards.test.ts > bans a bare fetch( call outside cp.ts and ai.ts (re-audit N4) | yes |
+
+- [x] Verification: see the PR body (`docs/pr-body.md`, not committed). Worker suite 32 files / 832 tests; full suite 79 files / 1925 tests; `npm run build` ends `Complete!`; `npm audit --audit-level=high` 0.
 - [ ] Deferred: 13m stale-facts refresh and Skills pages; 13n `import_skill` MCP with tool drafts; the prototype download follow-gate (task to be named by the owner); the site-search effect of `place_search` (spec D11); a CI typecheck step (needs a dev dependency and an owner decision).
 
 ## 4. Exact next command
 
-Claude Code: continue on `task-13-bundle-b-publish-and-pages` with 13h (`test(13h): red ...` then `feat(13h): ...`), then 13i, 13k, 13l, the mutation table, `docs/cp-setup.md`, the verify run and the PR body. Tasks 13m-13p remain unauthorised. After a crash use the RESUME block of `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md`.
+Owner: open the PR from `task-13-bundle-b-publish-and-pages` with the body in `docs/pr-body.md` (`gh pr create --base main --head task-13-bundle-b-publish-and-pages --title "feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)" --body-file docs/pr-body.md`); ask Claude to audit it, with 13h as a separate security audit; after the audit say "merge PR #<n>" and squash-merge with the message from `cue-squash-b.txt`; then follow `docs/cp-setup.md` section "Bundle B"; then tell Claude Code AUDIT DONE. Tasks 13m-13p remain unauthorised.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -658,6 +690,18 @@ Claude Code: continue on `task-13-bundle-b-publish-and-pages` with 13h (`test(13
 | Bundle A D1 Time Travel availability and retention on the free plan | Owner live check | pending | 2026-11-30 |
 | Bundle A Workers Builds root directory and non-production branch build flags | Owner checks the two Workers Builds projects | pending | 2026-11-30 |
 
+### Task 13 bundle B [verify] items and owner facts
+
+All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
+
+- Owner facts not needed to build, to be confirmed by the owner: whether `cue-ai` is deployed and `https://cue-ai.muatazthaaer.workers.dev/export/v1/site.json` answers 200; whether `cue-cp` is deployed with Access on, D1 created and the placeholder D1 ID PR merged; the current `youtube.auto_publish` value. The agent never called the export.
+- [verify] The export URL answers 200 from GitHub runners. Result: pending.
+- [verify] Sync CPU at about 1 MB of `items.json` (carried over from bundle A, B18). Result: pending.
+- [verify] GitHub unauthenticated limit for `cue-cp` and 304 accounting. Result: pending.
+- [verify] The shape of the GitHub rename redirect. Result: pending (the code accepts only `https://api.github.com/repositories/<id>` and its `/readme` form, one hop).
+- [verify] `@astrojs/sitemap` alternates for single-language Templates pages. Result: pending live; in a throwaway build with three fixture templates the sitemap listed no URL and no alternate that was not built.
+- [verify] Workers AI model name `@cf/meta/llama-3.1-8b-instruct-fast`, its free-tier neuron cost and its Arabic output quality. Result: pending.
+
 ## 7. Known issues and deviations
 
 ### Task 13 bundle A conflicts resolved
@@ -804,7 +848,14 @@ Claude Code: continue on `task-13-bundle-b-publish-and-pages` with 13h (`test(13
 | B18 | Bundle A deferred "[verify] sync CPU at about 1 MB" to 13h | Owner live check in `docs/cp-setup.md`, not an agent step |
 | B19 | Hard blocker 7: `parseGithubRepoUrl` in `src/lib/cp/validate.ts` uses a lazy `{1,100}?` repo group and the `i` flag, while spec threat 5 shows a greedy `{1,100}` | Treated as equivalent by owner decision (2026-11-30): both accept the same URLs and differ only in the captured name for `.git` URLs (`r.git` gives `r` in the code, which is the safer behaviour). `validate.ts` is not edited; a test pins `.../r.git` giving `r` |
 | B20 | The prompt expects shared 30 s and 120 s timeout settings, but `vitest.config.ts` has none | Leave `vitest.config.ts` and the existing constants alone; apply the rerun rule (`--testTimeout=30000`, once, per file); new process-spawning tests get an explicit 30_000 timeout in their own file |
-| B21 | `worker-source-guards.test.ts` bans a `"ai"` config key for both Worker configs, which 13l's required `AI` binding violates | Decided in 13l: the ban stays for `wrangler.ai.jsonc` and for every other key; `wrangler.cp.jsonc` may carry exactly the `ai` binding, and `wrangler-config.test.ts` pins its exact shape |
+| B21 | `worker-source-guards.test.ts` bans a `"ai"` config key for both Worker configs, which 13l's required `AI` binding violates | Done in 13l: the ban stays for `wrangler.ai.jsonc` and for every other key; `wrangler.cp.jsonc` may carry exactly the `ai` binding, and `wrangler-config.test.ts` pins its exact shape |
+| B22 | P8 needs the language switch of a single-language page to leave the same-path default, but the file list names only `Base.astro` | Optional `switchHref` prop on `Base.astro`, `Header.astro` and `LangLink.astro` (default unchanged, so every existing page is byte-identical; three baseline heads and headers are compared in `layout-dist.test.ts`). `Header.astro` and `LangLink.astro` are not on the no-diff list |
+| B23 | `tests/i18n.test.ts` pins the exact key list, so 18 new keys fail it | `expectedKeys` lists the 18 new keys; every other check in that file is unchanged and passes |
+| B24 | A `templates.css` import in `TemplateCard` adds a stylesheet link to the home head, and P8 says the heads of existing pages are unchanged | The home row uses a text-only `compact` card and `TemplateCard` imports no CSS; the three template pages import `templates.css`. Owner can ask for thumbnails on the home row later (that would add one stylesheet link to the home page) |
+| B25 | P11 puts the warning codes `archived`, `fork` and `no_license` and camelCase names in `needs_check`, but `db.ts` (frozen) accepts only `description_en`, `description_ar`, `category`, `tags`, `install_command` and re-validates the stored list on every PATCH, so a stored warning code would break every later edit | `needs_check` holds the five snake_case names; the three warnings are derived from the row (`archived`, `is_fork`, a null licence) and returned as `warnings` next to the skill |
+| B26 | P11 ties `approveAnyway` to `no_license` in `needs_check` (see B25) | Approving a skill whose licence is null needs `approveAnyway: true`; `guardSkill` already requires `facts_status` ok, so only skills that went through a facts fetch can be approved at all. The key is allowed on skill transitions only; elsewhere it is still the generic unknown_key 400 |
+| B27 | The prompt lists `{ skill }` for the 202 response and `{ item }` is the shape of every other create | The import answers `{ skill, warnings }` for both 201 and 202 |
+| B28 | The prompt says a workflow `git add` runs "after the --paths check on that same list" | `--apply` checks its own list with the same anchored patterns, the existing `git ls-files ... --paths` check still runs on the whole tree, and the `git add` reads the NUL list that `--apply` wrote |
 
 N5 strict tsc (typescript 5.9.3), 49 errors left after the `worker/src` fixes, none fixed on purpose:
 - frozen files: `scripts/ingest.ts` (2), `vitest.config.ts` (1);
