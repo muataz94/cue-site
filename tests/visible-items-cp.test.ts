@@ -180,7 +180,7 @@ describe('count parity with the cp-pull counts guard (P1)', () => {
       const fetchFn: typeof fetch = async (input) =>
         String(input).endsWith('site.json')
           ? new Response(text)
-          : new Response(png(), { headers: { 'Content-Type': 'image/png' } });
+          : new Response(new Uint8Array(png()), { headers: { 'Content-Type': 'image/png' } });
       const visibleToday = items.filter((entry) => !entry.hidden).length;
       const lines: string[] = [];
       const result = await pullCpExport({ fetchFn, root, log: (line) => lines.push(line) });
