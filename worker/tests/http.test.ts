@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { boundedFetch, errorResponse, readJsonBody } from '../src/http';
+import { boundedFetch, dbErrorResponse, errorResponse, readJsonBody } from '../src/http';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -45,4 +45,11 @@ describe('HTTP primitives', () => {
     await expect(boundedFetch(fetchFn, 'https://example.com', { maxBytes: 10, timeoutMs: 1000, headers: {} }))
       .resolves.toEqual({ ok: true, status: 302, text: '' });
   });
+});
+
+it('names the duplicate field when db supplies one and falls back to body (audit L3)', async () => {
+  const named = dbErrorResponse({ code: 'duplicate', field: 'slug' });
+  expect(await named.json()).toMatchObject({ error: { fields: { slug: 'taken' } } });
+  const plain = dbErrorResponse({ code: 'duplicate' });
+  expect(await plain.json()).toMatchObject({ error: { fields: { body: 'taken' } } });
 });

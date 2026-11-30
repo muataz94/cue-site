@@ -91,3 +91,12 @@ it('allows 600 owner requests and limits request 601', async () => {
   expect(limited.headers.get('Retry-After')).not.toBeNull();
   opened.close();
 });
+
+it('answers a duplicate skill repo with a generic taken body field (audit L3: db.ts supplies no field)', async () => {
+  const opened = await openCpApp();
+  expect((await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill))).status).toBe(201);
+  const again = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill));
+  expect(again.status).toBe(400);
+  expect(await again.json()).toMatchObject({ error: { code: 'validation_failed', fields: { body: 'taken' } } });
+  opened.close();
+});
