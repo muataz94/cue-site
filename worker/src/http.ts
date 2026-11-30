@@ -48,7 +48,7 @@ const plain = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value) &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 
-async function readStream(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
+async function readStream(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; code: 'too_large' }> {
   if (body === null) return { ok: true, bytes: new Uint8Array() };
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
@@ -72,7 +72,7 @@ async function readStream(body: ReadableStream<Uint8Array> | null, maxBytes: num
   return { ok: true, bytes };
 }
 
-async function readBody(req: Request, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
+async function readBody(req: Request, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; code: 'too_large' }> {
   const declared = req.headers.get('Content-Length');
   if (declared !== null && (/^\d+$/.test(declared) === false || Number(declared) > maxBytes)) return { ok: false, code: 'too_large' };
   return readStream(req.body, maxBytes);
@@ -96,7 +96,7 @@ export async function readJsonBody(
 export async function readBytesBody(
   req: Request,
   maxBytes = 409600,
-): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; code: 'too_large' }> {
+): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false; code: 'too_large' }> {
   return readBody(req, maxBytes);
 }
 
