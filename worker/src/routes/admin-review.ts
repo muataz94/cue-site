@@ -1,4 +1,4 @@
-import type { D1Database } from '../db';
+import { getPrompt, getSkill, getTemplate, type D1Database } from '../db';
 import { jsonResponse } from '../http';
 
 const SQL = {
@@ -20,17 +20,25 @@ export async function readReview(db: D1Database): Promise<Response> {
   const skills = (await db.prepare(SQL.skills).all<Record<string, unknown>>()).results;
   const templates = (await db.prepare(SQL.templates).all<Record<string, unknown>>()).results;
   const changed = (await db.prepare(SQL.changed).all<Record<string, unknown>>()).results.map((row) => ({ id: String(row.id), rev: Number(row.rev) }));
-  const proposals = (await db.prepare(SQL.proposals).all<Record<string, unknown>>()).results.map((row) => {
+  const proposals = [] as Record<string, unknown>[];
+  for (const row of (await db.prepare(SQL.proposals).all<Record<string, unknown>>()).results) {
     let payload: unknown = {};
     try { payload = JSON.parse(String(row.payload)); } catch { payload = {}; }
-    const diff = plain(payload)
-      ? Object.keys(payload).map((field) => ({ field, current: null, proposed: Object.hasOwn(payload, field) ? payload[field] : null })) : [];
-    return {
+    const kind = String(row.kind);
+    const targetId = row.target_id === null ? null : String(row.target_id);
+    const target = targetId === null ? null : kind === 'prompt' ? await getPrompt(db, targetId)
+      : kind === 'skill' ? await getSkill(db, targetId) : kind === 'template' ? await getTemplate(db, targetId) : null;
+    const diff = plain(payload) ? Object.keys(payload).map((field) => ({
+      field, current: target !== null && target.ok && Object.hasOwn(target.value, field)
+        ? (target.value as unknown as Record<string, unknown>)[field] ?? null : null,
+      proposed: Object.hasOwn(payload, field) ? payload[field] : null,
+    })) : [];
+    proposals.push({
       id: String(row.id), kind: String(row.kind), action: String(row.action),
-      targetId: row.target_id === null ? null : String(row.target_id), baseRev: row.base_rev === null ? null : Number(row.base_rev),
+      targetId, baseRev: row.base_rev === null ? null : Number(row.base_rev),
       createdAt: String(row.created_at), diff,
-    };
-  });
+    });
+  }
   return jsonResponse(200, {
     entities: [
       ...entities(prompts, 'prompt'),
