@@ -11,9 +11,9 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 | Phase | Task 13 bundle B |
 | Current task | `feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)` |
 | Branch | `task-13-bundle-b-publish-and-pages` (from `main` at `4d00c9a`) |
-| Step | N group, 13h, 13i, 13k and 13l done; mutation check 21 of 21; docs written |
-| Status | branch pushed, waiting for the owner to open the PR |
-| PR | none yet (the owner opens it) |
+| Step | N group, 13h, 13i, 13k and 13l done; mutation check 21 of 21; docs written; PR #30 audit patch done |
+| Status | PR #30 open; audit (`AUDIT-PR30.md`) and 13h security audit (`SECURITY-AUDIT-PR30-13H.md`) done; audit patch applied (M1, L1, L2, L3, L5, L6, L11); deferred items listed in section 7; waiting for owner review |
+| PR | #30, open |
 | Agent | Claude Code |
 | Head before this handoff commit | `50194d6` (23 commits since `main` at `4d00c9a`) |
 | PR body and squash message | `docs/pr-body.md` (git-ignored, never committed) and `cue-squash-b.txt` in the temp folder; replace `#<n>` in the subject with the PR number |
@@ -321,6 +321,7 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 | 20 | remove the would_empty_site counts guard | rejects an export that would empty a site with 5 visible items, and writes nothing | yes |
 | 21 | allow a bare fetch( in worker/src/github.ts | worker-source-guards.test.ts > bans a bare fetch( call outside cp.ts and ai.ts (re-audit N4) | yes |
 
+- [x] PR #30 audit patch (`AUDIT-PR30.md`): `test(13l): red PR #30 audit M1, L5, L6, L11` showed 6 failing tests (2 M1 retry-queue tests, the L5 202 warnings in `skill-import.test.ts` and `skills-import-route.test.ts`, L6 supplied draft, L11 approveAnyway on reject); `fix(13l): retry queue, warnings, supplied draft and approveAnyway (PR #30 audit)` makes them green. M1 mutations killed: old `ORDER BY created_at`; no stamp on a non-ok fetch, on unparsable facts, or on the UNIQUE catch; a stamp that bumps `rev`. Worker suite 32 files / 836 tests expected.
 - [x] Verification: see the PR body (`docs/pr-body.md`, not committed). Worker suite 32 files / 832 tests; full suite 79 files / 1925 tests; `npm run build` ends `Complete!`; `npm audit --audit-level=high` 0.
 - [ ] Deferred: 13m stale-facts refresh and Skills pages; 13n `import_skill` MCP with tool drafts; the prototype download follow-gate (task to be named by the owner); the site-search effect of `place_search` (spec D11); a CI typecheck step (needs a dev dependency and an owner decision).
 
@@ -528,7 +529,7 @@ Owner: open the PR from `task-13-bundle-b-publish-and-pages` with the body in `d
 | 194 | Bundle B P8: hreflang | Optional `languages` prop on `Base.astro` (default both); a single-language detail page emits only its alternate plus `x-default`; its language switch goes to the other language's templates index if built, else home. Applied by owner delegation (same words) | 2026-11-30 |
 | 195 | Bundle B P9: i18n | Only the 13k table keys, in both JSON files; parity and banned-phrase checks unchanged. Applied by owner delegation (same words) | 2026-11-30 |
 | 196 | Bundle B P10: Workers AI | `ai` binding in `worker/wrangler.cp.jsonc` only; hand-typed binding; one model constant `@cf/meta/llama-3.1-8b-instruct-fast` [verify]; one call per import with exactly `messages` and `max_tokens: 600`; `ai.drafting = off` means no call. Applied by owner delegation (same words) | 2026-11-30 |
-| 197 | Bundle B P11: skill import rules | The import inserts its own `pending_review` row (`created_by: 'owner'`); camelCase `needsCheck` names; `approveAnyway: true` required to approve a skill with `no_license`; install command taken from a fenced README block by regex and never run; cron retries one `pending`/`rate_limited` skill per run. Applied by owner delegation (same words) | 2026-11-30 |
+| 197 | Bundle B P11: skill import rules | The import inserts its own `pending_review` row (`created_by: 'owner'`); `needs_check` holds the five snake_case names `db.ts` accepts, and `archived`/`fork`/`no_license` are derived warnings returned beside the skill (B25); `approveAnyway: true` required to approve a skill with `no_license`; install command taken from a fenced README block by regex and never run; cron retries one `pending`/`rate_limited` skill per run. Applied by owner delegation (same words) | 2026-11-30 |
 | 198 | Bundle B P12: GitHub requests | Two unauthenticated GETs built with `encodeURIComponent`, exact headers, `redirect: 'manual'` with one allowed `api.github.com/repositories/<id>` hop, 5 s, 256 KB caps; 404 gives 400 `url: not_found`; 403/429 gives 202 `rate_limited`; 304 uses the cache; `homepage` never fetched. Applied by owner delegation (same words) | 2026-11-30 |
 
 ## 6. [verify] items and results
@@ -839,7 +840,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B7 | No language-switch target for a single-language template page | The other language's templates index, else its home page (P8) |
 | B8 | Spec does not say when `/[L]/templates/` is built | Only with at least one matching template (P7) |
 | B9 | Spec 13l test "cron retries" vs 13m "facts refresh" | 13l retries `pending`/`rate_limited`; 13m refreshes stale `ok` (P11) |
-| B10 | Spec `needs_check` names are snake_case, API keys are camelCase | Follow `db.ts`: camelCase (P11) |
+| B10 | Spec `needs_check` names are snake_case, API keys are camelCase | Follow `db.ts`: snake_case (B25) |
 | B11 | Spec `approve_anyway` is not in bundle A's transition body allowlist | `approveAnyway`, skills only (P11) |
 | B12 | Bundle A config test allows only the `DB` binding | Add the `AI` binding to `wrangler.cp.jsonc` only; see B21 for the guard test it also touches |
 | B13 | Spec "download follow-gate stays" but the prototype is not in the repo | Deferred; a plain link in 13k (P7) |
@@ -848,16 +849,36 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B16 | Spec architecture says "same run" but the workflow has two jobs with different credentials | Fetch in `ingest` (read-only), apply in `publish` (P2) |
 | B17 | "One commit per sub-task" vs the AGENTS.md TDD red-first rule | Exactly two commits per sub-task; docs and handoff commits are separate |
 | B18 | Bundle A deferred "[verify] sync CPU at about 1 MB" to 13h | Owner live check in `docs/cp-setup.md`, not an agent step |
-| B19 | Hard blocker 7: `parseGithubRepoUrl` in `src/lib/cp/validate.ts` uses a lazy `{1,100}?` repo group and the `i` flag, while spec threat 5 shows a greedy `{1,100}` | Treated as equivalent by owner decision (2026-11-30): both accept the same URLs and differ only in the captured name for `.git` URLs (`r.git` gives `r` in the code, which is the safer behaviour). `validate.ts` is not edited; a test pins `.../r.git` giving `r` |
+| B19 | Hard blocker 7: `parseGithubRepoUrl` in `src/lib/cp/validate.ts` uses a lazy `{1,100}?` repo group and the `i` flag, while spec threat 5 shows a greedy `{1,100}` | Decided by Claude on the owner's standing delegation (owner said 'do the best/heavy lifting'), relayed through the Claude Code blocker report on 2026-11-30; no section 5 row records a separate owner answer. The accept sets are not the same: the `i` flag also accepts an uppercase scheme, host and `/TREE/` (for example `HTTPS://GITHUB.COM/o/r` or `https://github.com/o/r/TREE/x`), which the spec regex rejects; the owner and repo classes already allow both cases and the host is still github.com, so no other host can be reached. The lazy group also strips one trailing `.git` (`r.git` gives `r`, where the spec captures `r.git`), so `o/..git` and `o/...git` reduce to `.` and `..` and are rejected. `validate.ts` is not edited; a test pins `.../r.git` giving `r` |
 | B20 | The prompt expects shared 30 s and 120 s timeout settings, but `vitest.config.ts` has none | Leave `vitest.config.ts` and the existing constants alone; apply the rerun rule (`--testTimeout=30000`, once, per file); new process-spawning tests get an explicit 30_000 timeout in their own file |
 | B21 | `worker-source-guards.test.ts` bans a `"ai"` config key for both Worker configs, which 13l's required `AI` binding violates | Done in 13l: the ban stays for `wrangler.ai.jsonc` and for every other key; `wrangler.cp.jsonc` may carry exactly the `ai` binding, and `wrangler-config.test.ts` pins its exact shape |
 | B22 | P8 needs the language switch of a single-language page to leave the same-path default, but the file list names only `Base.astro` | Optional `switchHref` prop on `Base.astro`, `Header.astro` and `LangLink.astro` (default unchanged, so every existing page is byte-identical; three baseline heads and headers are compared in `layout-dist.test.ts`). `Header.astro` and `LangLink.astro` are not on the no-diff list |
 | B23 | `tests/i18n.test.ts` pins the exact key list, so 18 new keys fail it | `expectedKeys` lists the 18 new keys; every other check in that file is unchanged and passes |
 | B24 | A `templates.css` import in `TemplateCard` adds a stylesheet link to the home head, and P8 says the heads of existing pages are unchanged | The home row uses a text-only `compact` card and `TemplateCard` imports no CSS; the three template pages import `templates.css`. Owner can ask for thumbnails on the home row later (that would add one stylesheet link to the home page) |
 | B25 | P11 puts the warning codes `archived`, `fork` and `no_license` and camelCase names in `needs_check`, but `db.ts` (frozen) accepts only `description_en`, `description_ar`, `category`, `tags`, `install_command` and re-validates the stored list on every PATCH, so a stored warning code would break every later edit | `needs_check` holds the five snake_case names; the three warnings are derived from the row (`archived`, `is_fork`, a null licence) and returned as `warnings` next to the skill |
-| B26 | P11 ties `approveAnyway` to `no_license` in `needs_check` (see B25) | Approving a skill whose licence is null needs `approveAnyway: true`; `guardSkill` already requires `facts_status` ok, so only skills that went through a facts fetch can be approved at all. The key is allowed on skill transitions only; elsewhere it is still the generic unknown_key 400 |
+| B26 | P11 ties `approveAnyway` to `no_license` in `needs_check` (see B25) | Approving a skill whose licence is null needs `approveAnyway: true`; `guardSkill` already requires `facts_status` ok, so only skills that went through a facts fetch can be approved at all. The key is allowed on skill transitions only; elsewhere it is still the generic unknown_key 400. On a skill move other than to `approved` it is a 400 `approveAnyway: invalid` (B29) |
 | B27 | The prompt lists `{ skill }` for the 202 response and `{ item }` is the shape of every other create | The import answers `{ skill, warnings }` for both 201 and 202 |
 | B28 | The prompt says a workflow `git add` runs "after the --paths check on that same list" | `--apply` checks its own list with the same anchored patterns, the existing `git ls-files ... --paths` check still runs on the whole tree, and the `git add` reads the NUL list that `--apply` wrote |
+| B29 | Audit PR #30 L11: `approveAnyway` was accepted silently on skill moves other than to `approved` | Stricter option: the key, `true` or `false`, on any other skill move answers 400 `approveAnyway: invalid` before any write or audit entry; approval is unchanged (B26) |
+
+PR #30 audit patch behaviour notes:
+- M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.
+- L5: `no_license` is reported only when `facts_status` is ok; a 202 rate-limited import returns `warnings: []`.
+- L6: a caller-supplied draft (13n) goes through `validateDraft` (the AI draft checks, exported from `ai-draft.ts`); a failing draft leaves the four fields empty and makes no AI call.
+
+PR #30 audit follow-ups, not in the audit patch (one line each):
+- L4 (`AUDIT-PR30.md`): the 13i parity test checks only zero/non-zero; export `visibleCount` from `scripts/cp-pull.ts` and assert it equals `visibleItems(items, cp).length`. Needs a `scripts/` change, so the 13h reviewer must accept it.
+- L7: every Templates page has the same meta description; use the template's own description (through `metaText`) on the detail page.
+- L8: the Templates detail and category pages have no home breadcrumb, and "Templates" is plain text when no index is built.
+- L9: `public/media/cp/**` is not marked `binary` in `.gitattributes` and has no immutable `Cache-Control` in `public/_headers`; both files are outside bundle B, owner decision.
+- L10: skill import has no daily cap beyond the shared owner rate limit (2 GitHub calls and 1 Workers AI call each); add one in `admin-skills-import.ts`.
+- L12: process deviations (commit order, red tests edited in green commits, B20 timeouts, strict tsc 49 to 54, `Header.astro`/`LangLink.astro` outside the file list, the N5 behaviour change in `template-live.ts`) are recorded; no code change.
+- Security MED-1 (`SECURITY-AUDIT-PR30-13H.md`), owner decision pending: a CP export reaches `main` through the auto-merged bot PR with no human review; option (a) no `--auto` when `data/cp/site.json` changes, or (b) `needs-review` when any URL is new or changed.
+- Security LOW-1: the publish job does not re-run the counts guard, and nothing rejects an `items.json` with every item hidden.
+- Security LOW-2: the counts guard stops only a drop to exactly 0, not a large shrink.
+- Security LOW-3: the `site.json` Content-Type is never checked.
+- Security LOW-4: every hourly run downloads all media again; reuse local files whose bytes hash to their name.
+- Security LOW-5: `cp-pull.test.ts` gaps (`items_unreadable`, a non-seed site with visible today > 0, `MAX_TOTAL_BYTES`, `TOTAL_MS`, conflicting dimensions) and one-directional validator parity.
 
 N5 strict tsc (typescript 5.9.3), 49 errors left after the `worker/src` fixes, none fixed on purpose:
 - frozen files: `scripts/ingest.ts` (2), `vitest.config.ts` (1);
