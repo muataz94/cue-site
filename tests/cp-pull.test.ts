@@ -180,29 +180,49 @@ describe('poisoned export is rejected and nothing is written', () => {
     });
   }
 
-  const mediaCases: [string, (sha: string) => Media][] = [
-    ['a sha mismatch', () => ({ bytes: png(2, 2), type: 'image/png' })],
-    ['SVG bytes served as image/png', () => ({ bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), type: 'image/png' })],
-    ['a PNG with HTML after IEND', () => ({ bytes: new Uint8Array([...png(), ...new TextEncoder().encode('<html><script>alert(1)</script></html>')]), type: 'image/png' })],
-    ['a mime and Content-Type mismatch', () => ({ bytes: png(), type: 'image/jpeg' })],
-    ['a missing Content-Type', () => ({ bytes: png(), type: null })],
-    ['an empty body', () => ({ bytes: new Uint8Array(0), type: 'image/png' })],
-    ['a 409601-byte file', () => ({ bytes: new Uint8Array(409601), type: 'image/png' })],
+  // Each poisoned file is referenced by its own sha256, so only the check under test can reject it.
+  const mediaCases: [string, Media, string][] = [
+    ['SVG bytes served as image/png', { bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), type: 'image/png' }, 'bad_media'],
+    ['a PNG with HTML after IEND', { bytes: new Uint8Array([...png(), ...new TextEncoder().encode('<html><script>alert(1)</script></html>')]), type: 'image/png' }, 'bad_media'],
+    ['a mime and Content-Type mismatch', { bytes: png(), type: 'image/jpeg' }, 'bad_media'],
+    ['a missing Content-Type', { bytes: png(), type: null }, 'bad_media'],
+    ['a Content-Type with a parameter', { bytes: png(), type: 'image/png; charset=binary' }, 'bad_media'],
+    ['an empty body', { bytes: new Uint8Array(0), type: 'image/png' }, 'bad_media'],
+    ['a 409601-byte file', { bytes: new Uint8Array(409601), type: 'image/png' }, 'too_large'],
+    ['dimensions that differ from the site', { bytes: png(2, 2), type: 'image/png' }, 'bad_media'],
   ];
-  for (const [name, make] of mediaCases) {
+  for (const [name, bad, code] of mediaCases) {
     it(`rejects ${name} without writing site.json or any media`, async () => {
       const root = makeRoot();
       const before = snapshot(root);
-      const bad = make(good.desktopSha);
-      // Files are named by their sha256, so the poisoned bytes are served under the referenced name.
-      const media = { ...good.files, [good.desktopSha]: bad };
-      const { result, lines } = await run(root, { site: goodText, media });
-      expect(result.status).toBe('rejected');
-      expect(lines).toHaveLength(1);
-      expect(lines[0]).toMatch(/^WARN cp-pull: export rejected [a-z_]+$/);
+      const sha = sha256(bad.bytes);
+      const site = richText({ desktop: `${sha}.png`, phone: null });
+      const { result, lines } = await run(root, { site, media: { [sha]: bad } });
+      expect(result).toMatchObject({ status: 'rejected', code });
+      expect(lines).toEqual([`WARN cp-pull: export rejected ${code}`]);
       expect(snapshot(root)).toEqual(before);
     });
   }
+
+  it('rejects a sha mismatch: the served bytes do not hash to the referenced name', async () => {
+    const root = makeRoot();
+    const before = snapshot(root);
+    const media = { ...good.files, [good.desktopSha]: { bytes: png(2, 2), type: 'image/png' } };
+    const { result, lines } = await run(root, { site: goodText, media });
+    expect(result).toMatchObject({ status: 'rejected', code: 'bad_media' });
+    expect(lines).toEqual(['WARN cp-pull: export rejected bad_media']);
+    expect(snapshot(root)).toEqual(before);
+  });
+
+  it('never writes site.json before every media file has passed, even when the bad file is the last one', async () => {
+    const root = makeRoot();
+    const before = snapshot(root);
+    const media = { ...good.files, [good.phoneSha]: { bytes: new TextEncoder().encode('<svg></svg>'), type: 'image/jpeg' } };
+    const { result } = await run(root, { site: goodText, media });
+    expect(result.status).toBe('rejected');
+    expect(snapshot(root)).toEqual(before);
+    expect(readdirSync(join(root, 'public', 'media', 'cp'))).toEqual([]);
+  });
 
   it('rejects an export that references more than 200 media files, before fetching any', async () => {
     const root = makeRoot();

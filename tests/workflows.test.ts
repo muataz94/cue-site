@@ -964,7 +964,7 @@ describe('ingest workflow CP pull (13h)', () => {
     expect(body).toContain('if [ -n "$(git status --porcelain -- data/cp public/media/cp)" ]; then');
     expect(body).toContain('mkdir -p "$RUNNER_TEMP/ingest-out/cp/media"');
     expect(body).toContain('cp -- data/cp/site.json "$RUNNER_TEMP/ingest-out/cp/site.json"');
-    expect(body).toContain('find public/media/cp -maxdepth 1 -type f -exec cp -- {} "$RUNNER_TEMP/ingest-out/cp/media/" \;');
+    expect(body).toContain('find public/media/cp -maxdepth 1 -type f -exec cp -- {} "$RUNNER_TEMP/ingest-out/cp/media/" \\;');
     expect(body.indexOf('git status --porcelain')).toBeGreaterThan(body.indexOf('heartbeat.txt'));
     expect(body.trimEnd().endsWith('node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-out"')).toBe(true);
   });

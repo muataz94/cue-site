@@ -514,8 +514,8 @@ describe('--apply (13h)', () => {
 describe('structural parity with parseCpSite (13h, threat 10)', () => {
   const good = cpArtifactFiles();
   const goodText = richText(good.media);
-  const BIDI = '‮';
-  const ZWSP = '​';
+  const BIDI = '\u202E';
+  const ZWSP = '\u200B';
   const edit = (change: (site: any) => void): string => {
     const site = JSON.parse(goodText);
     change(site);
@@ -548,7 +548,7 @@ describe('structural parity with parseCpSite (13h, threat 10)', () => {
     ['skill name tab', edit((s) => { s.skills[0].displayName = 'a\tb'; })],
     ['skill name padded', edit((s) => { s.skills[0].displayName = ' padded '; })],
     ['skill name lone surrogate', edit((s) => { s.skills[0].displayName = 'a\uD800b'; })],
-    ['skill name not NFC', edit((s) => { s.skills[0].displayName = 'é'; })],
+    ['skill name not NFC', edit((s) => { s.skills[0].displayName = 'e\u0301'; })],
     ['skill description four lines', edit((s) => { s.skills[0].descriptionEn = 'a\nb\nc\nd'; })],
     ['skill description 281 chars', edit((s) => { s.skills[0].descriptionEn = 'x'.repeat(281); })],
     ['skill description CR', edit((s) => { s.skills[0].descriptionEn = 'a\r\nb'; })],
@@ -568,7 +568,7 @@ describe('structural parity with parseCpSite (13h, threat 10)', () => {
     ['skill homepage localhost', edit((s) => { s.skills[0].homepageUrl = 'https://localhost/'; })],
     ['skill homepage not normalised', edit((s) => { s.skills[0].homepageUrl = 'https://EXAMPLE.com'; })],
     ['skill homepage 301 chars', edit((s) => { s.skills[0].homepageUrl = `https://example.com/${'a'.repeat(290)}`; })],
-    ['skill install non ASCII', edit((s) => { s.skills[0].installCommand = 'npx café'; })],
+    ['skill install non ASCII', edit((s) => { s.skills[0].installCommand = 'npx caf\u00E9'; })],
     ['skill install empty', edit((s) => { s.skills[0].installCommand = ''; })],
     ['skill install 301 chars', edit((s) => { s.skills[0].installCommand = 'x'.repeat(301); })],
     ['skill language invalid', edit((s) => { s.skills[0].language = 'fr'; })],
@@ -606,7 +606,7 @@ describe('structural parity with parseCpSite (13h, threat 10)', () => {
     ['missing final LF', goodText.trimEnd()],
     ['double final LF', `${goodText}\n`],
     ['CRLF', goodText.replaceAll('\n', '\r\n')],
-    ['BOM', `﻿${goodText}`],
+    ['BOM', `\uFEFF${goodText}`],
     ['not JSON', '{not json}\n'],
     ['array root', '[]\n'],
     ['null root', 'null\n'],
@@ -652,7 +652,7 @@ describe('structural parity with parseCpSite (13h, threat 10)', () => {
           template(`tp_${'B'.repeat(26)}`, 'own-two', media, { downloadUrl: OWN_RELEASE, placeTemplatesPage: false, placeHome: false, placeCategory: false, placeSearch: true }),
         ],
       }),
-      serializeCpSite({ ...base, skills: [{ ...base.skills[0], id: SK_A, displayName: 'مهارة', descriptionEn: null, descriptionAr: 'وصف', language: 'ar' }] }),
+      serializeCpSite({ ...base, skills: [{ ...base.skills[0], id: SK_A, displayName: '\u0645\u0647\u0627\u0631\u0629', descriptionEn: null, descriptionAr: '\u0648\u0635\u0641', language: 'ar' }] }),
     ];
     for (const text of valid) {
       expect(() => parseCpSite(text)).not.toThrow();

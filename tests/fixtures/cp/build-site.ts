@@ -3,8 +3,8 @@ import { serializeCpSite, type CpSite, type CpTemplate } from '../../../src/lib/
 // Text-only builders for CpSite fixtures. Arabic is written as \u escapes. Images are built at runtime
 // by tests/helpers/images.ts, so a fixture takes the media file names as arguments.
 
-export const AR_NAME = 'قالب';
-export const AR_DESC = 'وصف قصير';
+export const AR_NAME = '\u0642\u0627\u0644\u0628';
+export const AR_DESC = '\u0648\u0635\u0641 \u0642\u0635\u064A\u0631';
 export const SK_A = `sk_${'A'.repeat(26)}`;
 export const TP_A = `tp_${'A'.repeat(26)}`;
 export const TP_B = `tp_${'B'.repeat(26)}`;

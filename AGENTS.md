@@ -39,12 +39,13 @@ Secrets and accounts
 - Never create, request, paste or use a GitHub personal access token (classic or fine-grained). Phase A needs none. Later automation uses the built-in `GITHUB_TOKEN` or a repo-scoped deploy key only.
 - Never ask the owner to paste a password, token, PIN or recovery code into the chat.
 - Deploys run only in Cloudflare Workers Builds with Cloudflare's own token; no Cloudflare token, account ID or `wrangler` command in GitHub (owner decision 84).
+- `cue-cp` reads `api.github.com` unauthenticated only (spec D6); it sends no `Authorization` header. Workers AI is called with no tools (spec D7). No Worker holds a repo-write token.
 
 Untrusted text in the page
 - Never use `set:html`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval(` or `new Function`, anywhere under `src/` or `scripts/`. Text goes into the page as text (`textContent`, `createElement`, Astro `{expression}`). One exception (Task 8, owner decision 50): the prompt page's JSON-LD block `<script type="application/ld+json" slot="head" set:html={jsonLd} />`, where `jsonLd` is the escaped output of `videoJsonLd()`; `tests/no-unsafe-html.test.ts` allows exactly that and nothing else.
 - Never build a URL, `href` or `src` from feed text. Build `url` and `thumb` only from a video ID that passed `/^[A-Za-z0-9_-]{11}$/`.
 - Never print raw feed text (titles, descriptions, prompts) to the console or to GitHub Actions logs. Print counts and video IDs only.
-- The ingest fetches only `https://www.youtube.com/feeds/videos.xml?...` built from a channel ID that passed `/^UC[A-Za-z0-9_-]{22}$/`. No other URL.
+- The ingest fetches only `https://www.youtube.com/feeds/videos.xml?...` built from a channel ID that passed `/^UC[A-Za-z0-9_-]{22}$/`, the fixed CP export `https://cue-ai.muatazthaaer.workers.dev/export/v1/site.json`, and `https://cue-ai.muatazthaaer.workers.dev/export/v1/media/<sha256>` built from a value that passed `/^[0-9a-f]{64}$/`. No other URL. The export fetch runs only in the `ingest` job.
 
 GitHub Actions
 - Never reference an action by tag or branch. Every `uses:` is pinned to a full 40-character commit SHA, with the version in a comment: `uses: actions/checkout@<40-char-sha> # v5.0.0`.
@@ -57,7 +58,7 @@ GitHub Actions
 - Never put `${{ github.event.* }}` (or any other user-controlled `${{ }}` text) inside a `run:` line. Pass it through `env:` and quote the variable.
 - Every workflow sets `permissions:` explicitly, with the minimum needed. Checkout in `ci` uses `persist-credentials: false`.
 - Exception: the `publish` job in `ingest.yml` checks out with stored credentials so it can push `ingest/<run id>`; it runs no `npm`.
-- Exception: the ingest workflow opens and auto-merges its own `data: update prompts` PR after `ci` passes (owner decision 54); coding agents still never merge their own PRs.
+- Exception: the ingest workflow opens and auto-merges its own `data: update prompts` PR after `ci` passes (owner decision 54); the PR may change only `data/items.json`, `data/heartbeat.txt`, `data/cp/site.json` and `public/media/cp/<64 hex>.(webp|png|jpg)`; coding agents still never merge their own PRs.
 - Exception: Astro build logs may print public prompt-page paths containing title slugs; slugs contain only lowercase ASCII letters, digits and hyphens, plus the validated video ID (owner decision 66).
 
 Dependencies
@@ -117,11 +118,12 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 13c | `task-13c-d1-schema` | `feat: CP D1 schema and repository (task 13c)` |
 | 13d | `task-13d-access-auth` | `feat: CP Access auth and CSRF (task 13d)` |
 | 13e-13g, 13j | `task-13-bundle-a-cp-worker` | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
+| 13h, 13i, 13k, 13l | `task-13-bundle-b-publish-and-pages` | `feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)` |
 | 13 | `task-13-admin-api` | `feat: admin API with D1 and Cloudflare Access login` |
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-12, 13a, 13b, 13c, 13d, 13e, 13f, 13g and 13j are authorised. Tasks 13a-13g and 13j follow the draft spec `docs/specs/task-13-cp.md`. Tasks 13h, 13i, 13k, 13l and 13m-13p are not authorised; do not start them without a new prompt from the owner.
+Tasks 1-12, 13a-13g, 13j, 13h, 13i, 13k and 13l are authorised. Tasks 13a-13l follow the draft spec `docs/specs/task-13-cp.md`. Tasks 13m-13p are not authorised; do not start them without a new prompt from the owner.
 
 The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
