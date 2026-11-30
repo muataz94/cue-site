@@ -97,17 +97,20 @@ const skill = {
 it('rejects forbidden keys in fields and unknown top-level keys without echoing them (13e mass assignment)', async () => {
   const opened = await openCpApp();
   const id = (await (await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill))).json()).item.id;
+  const valid: Record<string, unknown> = { status: 'hidden', rev: 9, id: 'sk_11111111111111111111111111', createdBy: 'system', __proto__: { polluted: true } };
   for (const key of ['status', 'rev', 'id', 'createdBy', '__proto__']) {
     const fields: Record<string, unknown> = { displayName: 'ok' };
-    Object.defineProperty(fields, key, { value: 'x', enumerable: true, configurable: true, writable: true });
+    Object.defineProperty(fields, key, { value: Object.getOwnPropertyDescriptor(valid, key)?.value ?? valid[key], enumerable: true, configurable: true, writable: true });
     const response = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, { rev: 1, fields }));
     expect(response.status).toBe(400);
-    expect(await response.text()).not.toContain(`"${key}"`);
+    const text = await response.text();
+    expect(JSON.parse(text)).toMatchObject({ error: { code: 'validation_failed', fields: { body: 'unknown_key' } } });
+    expect(text).not.toContain(`"${key}"`);
   }
   const top = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, { rev: 1, fields: { displayName: 'ok' }, bogusTopKey: 1 }));
   expect(top.status).toBe(400);
   expect(await top.text()).not.toContain('bogusTopKey');
-  expect((await opened.db.prepare('SELECT rev FROM skills WHERE id = ?').bind(id).first<{ rev: number }>())?.rev).toBe(1);
+  expect(await opened.db.prepare('SELECT rev, status, created_by FROM skills WHERE id = ?').bind(id).first()).toMatchObject({ rev: 1, status: 'draft', created_by: 'owner' });
   opened.close();
 });
 
@@ -178,5 +181,34 @@ it('answers 500 internal with the generic message when the database throws (13e 
   const text = await response.text();
   expect(JSON.parse(text)).toMatchObject({ error: { code: 'internal', message: 'Internal server error.' } });
   expect(text).not.toContain('SECRET_DB_DETAIL');
+  opened.close();
+});
+
+it('guards PATCH, DELETE, upload and media routes of every kind against missing auth and forged writes (13e guard)', async () => {
+  const opened = await openCpApp();
+  const id = await (async () => (await (await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/templates', emptyTemplate))).json()).item.id)();
+  const routes: [string, string][] = [
+    ['PATCH', `/api/admin/templates/${id}`], ['DELETE', `/api/admin/templates/${id}`],
+    ['POST', `/api/admin/templates/${id}/transition`], ['PUT', `/api/admin/templates/${id}/media/desktop?rev=1`],
+    ['DELETE', `/api/admin/templates/${id}/media/desktop`], ['POST', `/api/admin/templates/${id}/download/refresh`],
+    ['PATCH', '/api/admin/settings'], ['POST', '/api/admin/sync/youtube'], ['GET', `/api/admin/templates/${id}`],
+    ['GET', `/media/${'a'.repeat(64)}`], ['GET', '/api/admin/audit'], ['GET', '/api/admin/review'],
+  ];
+  for (const [method, path] of routes) {
+    const bare = await opened.app.fetch(new Request(`${BASE}${path}`, { method, ...(method === 'GET' ? {} : { body: '{}' }) }));
+    expect(bare.status, `${method} ${path} bare`).toBe(method === 'GET' ? 401 : 403);
+    if (method !== 'GET') {
+      const real = method === 'PUT' ? opened.ownerRawRequest(method, path, new Uint8Array(2), 'image/png') : opened.ownerRequest(method, path, {});
+      const noJwt = new Headers(real.headers);
+      noJwt.delete('Cf-Access-Jwt-Assertion');
+      const anon = await opened.app.fetch(new Request(real.url, { method, headers: noJwt, body: '{}' }));
+      expect(anon.status, `${method} ${path} without a token`).toBe(401);
+      const headers = new Headers(real.headers);
+      headers.delete('X-Cue-CSRF');
+      const forged = await opened.app.fetch(new Request(real.url, { method, headers, body: '{}' }));
+      expect(forged.status, `${method} ${path} without the CSRF header`).toBe(403);
+    }
+  }
+  expect(await opened.db.prepare('SELECT rev, status FROM templates WHERE id = ?').bind(id).first()).toMatchObject({ rev: 1, status: 'draft' });
   opened.close();
 });
