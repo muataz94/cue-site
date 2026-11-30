@@ -6,6 +6,7 @@ import Library from '../../components/Library.astro';
 import itemsData from '../../../data/items.json';
 import { LANGS, isLang, t } from '../../i18n';
 import type { Item } from '../../lib/types';
+import { loadCpSite } from '../../lib/cp/load';
 import { visibleItems } from '../../lib/visible-items';
 import { filterAndSort } from '../../scripts/library';
 import '../../styles/home.css';
@@ -17,7 +18,7 @@ export function getStaticPaths() {
 const value = Astro.params.lang ?? '';
 if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
 const lang = value;
-const items = filterAndSort(visibleItems(itemsData as Item[]), { category: 'all', sort: 'latest' });
+const items = filterAndSort(visibleItems(itemsData as Item[], loadCpSite()), { category: 'all', sort: 'latest' });
 ---
 
 <Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')} path={`/${lang}/`}>
