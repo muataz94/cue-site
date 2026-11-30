@@ -1,0 +1,39 @@
+---
+import { t, type Lang } from '../i18n';
+import type { CpTemplate } from '../lib/cp/site-data';
+import { localName, templateDetailPath } from '../lib/cp/template-routes';
+import { metaText } from '../lib/seo';
+
+interface Props {
+  lang: Lang;
+  template: CpTemplate;
+  /** The home row: text only, so the home page never needs the Templates stylesheet. */
+  compact?: boolean;
+}
+
+const { lang, template, compact = false } = Astro.props;
+const name = localName(template, lang);
+const shot = template.media.desktop;
+---
+
+<li class="card template-card">
+  {!compact && (
+    <div class="card-media">
+      <img
+        src={`/media/cp/${shot.file}`}
+        alt={metaText(`${t(lang, 'templates.shotDesktop')} ${name}`)}
+        width={shot.width}
+        height={shot.height}
+        loading="lazy"
+        decoding="async"
+      />
+      <p class="card-category">{t(lang, `templates.cat.${template.category}`)}</p>
+    </div>
+  )}
+  <div class="card-copy">
+    <h3 class="video-title user-text" dir="auto">
+      <a class="card-title" href={templateDetailPath(lang, template.slug)}>{name}</a>
+    </h3>
+    {compact && <p class="card-category">{t(lang, `templates.cat.${template.category}`)}</p>}
+  </div>
+</li>

@@ -62,7 +62,10 @@ describe('placement and language matrix (13k)', () => {
             const toggled = siteWith([{ ...entry, placeSearch: !search }]);
             expect(slugs(templatesPage(lang, toggled))).toEqual(slugs(templatesPage(lang, cp)));
             expect(slugs(homeFeatured(lang, toggled))).toEqual(slugs(homeFeatured(lang, cp)));
-            expect(categoryRoutes(lang, toggled)).toEqual(categoryRoutes(lang, cp));
+            const shape = (site: CpSite) => categoryRoutes(lang, site).map((route) => [route.category, slugs(route.templates)]);
+            expect(shape(toggled)).toEqual(shape(cp));
+            expect(detailRoutes(toggled).map((route) => route.params)).toEqual(detailRoutes(cp).map((route) => route.params));
+            expect(indexRoutes(toggled).map((route) => route.params)).toEqual(indexRoutes(cp).map((route) => route.params));
           }
         });
       }

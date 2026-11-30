@@ -4,15 +4,16 @@ import { otherLang, switchLangPath, t, type Lang } from '../i18n';
 interface Props {
   lang: Lang;
   includeHreflang?: boolean;
+  switchHref?: string;
 }
 
-const { lang, includeHreflang = true } = Astro.props;
+const { lang, includeHreflang = true, switchHref } = Astro.props;
 const other = otherLang(lang);
 ---
 
 <a
   class="lang-link"
-  href={switchLangPath(Astro.url.pathname, other)}
+  href={switchHref ?? switchLangPath(Astro.url.pathname, other)}
   hreflang={includeHreflang ? other : undefined}
   lang={other}
   aria-label={t(lang, 'lang.switchToLabel')}

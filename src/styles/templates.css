@@ -1,0 +1,64 @@
+/* Templates pages (Task 13k). Existing tokens only; no new colour, font or spacing value. */
+
+.template-card .card-media {
+  aspect-ratio: 16 / 10;
+}
+
+.template-page .prompt-main {
+  gap: var(--s-4);
+}
+
+.template-desc {
+  margin: 0;
+  max-inline-size: 60ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.template-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.template-tags li {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-label);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.template-shots {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: var(--s-4);
+}
+
+.template-shot {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.template-shot img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--raise);
+}
+
+.template-shot-phone {
+  inline-size: 40%;
+}

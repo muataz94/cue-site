@@ -136,8 +136,11 @@ describe.each(['en', 'ar'] as const)('the template detail page in %s', (lang: La
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).not.toContain(IMG);
     expect(html).not.toContain(SCRIPT);
-    expect(html).not.toMatch(/<img\b[^>]*onerror/iu);
-    expect(html).not.toMatch(/\sonmouseover=/iu);
+    // Strip attribute values first: the name legitimately appears (angle brackets replaced) inside an alt value.
+    const bare = html.replace(/="[^"]*"/gu, '=""');
+    const tags = bare.match(/<[a-zA-Z][^>]*>/gu) ?? [];
+    expect(tags.length).toBeGreaterThan(10);
+    for (const tag of tags) expect(tag).not.toMatch(/\son[a-z]+\s*=/iu);
     expect(html).not.toMatch(/="[^"]*</u);
     expect(html).toContain(`a${BIDI}b`);
   });
@@ -204,7 +207,7 @@ describe('hreflang and the language switch (P8)', () => {
     expect(links.map((entry) => entry.split(' ')[0])).toEqual(['en', 'x-default']);
     expect(links[0]?.split(' ')[1]).toBe(links[1]?.split(' ')[1]);
     expect(links[0]).toContain('/en/templates/en-only/');
-    expect(html).not.toContain('hreflang="ar"');
+    expect(html).not.toMatch(/<link rel="alternate" hreflang="ar"/u);
     expect(html).toContain('class="lang-link" href="/ar/"');
   });
 
@@ -213,7 +216,7 @@ describe('hreflang and the language switch (P8)', () => {
     const links = hreflangs(html);
     expect(links.map((entry) => entry.split(' ')[0])).toEqual(['ar', 'x-default']);
     expect(links[1]).toContain('/ar/templates/ar-only/');
-    expect(html).not.toContain('hreflang="en"');
+    expect(html).not.toMatch(/<link rel="alternate" hreflang="en"/u);
     expect(html).toContain('class="lang-link" href="/en/templates/"');
   });
 
@@ -303,7 +306,7 @@ describe('the new sources (13k)', () => {
   it('never pass untrusted text to href or src except validated URLs and sha-based media paths', () => {
     for (const path of files.slice(0, 3)) {
       const source = read(path);
-      for (const match of source.matchAll(/\b(?:href|src)=\{([^}]*)\}/gu)) {
+      for (const match of source.matchAll(/\b(?:href|src)=\{(.*?)\}(?=[\s/>])/gu)) {
         expect(match[1], `${path}: ${match[0]}`).toMatch(/^(?:template\.(?:previewUrl|downloadUrl)|`\/media\/cp\/\$\{[A-Za-z.]+\}`|[A-Za-z]*(?:Path|Href|Url)[A-Za-z]*(?:\([^)]*\))?|href)$/u);
       }
     }
