@@ -81,7 +81,7 @@ it('refuses a bad cert response for an empty cache at the lib level too (13e cer
 
 it('resets the owner rate limit in a new window through the app (13e rate limit)', async () => {
   const opened = await openCpApp();
-  for (let n = 0; n < 601; n += 1) await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/settings'));
+  await opened.db.prepare("INSERT INTO rate_limits(bucket, window_start, count) VALUES('owner', ?, 600)").bind(NOW).run();
   expect((await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/settings'))).status).toBe(429);
   opened.setNow(NOW * 1000 + 600_000);
   expect((await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/settings'))).status).toBe(200);
