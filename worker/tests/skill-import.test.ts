@@ -101,6 +101,8 @@ it('creates the row as rate_limited and answers 202 when GitHub answers 403 or 4
     const result = await importSkill(deps, URL_OK);
     expect(result.ok && result.status, String(status)).toBe(202);
     if (!result.ok) continue;
+    // Facts were not fetched yet, so no warning can be known (audit L5).
+    expect(result.warnings, String(status)).toEqual([]);
     const skill = await row(opened, result.skill.id);
     expect(skill).toMatchObject({ status: 'pending_review', factsStatus: 'rate_limited', factsFetchedAt: null, repoId: null, displayName: 'repo', category: 'other', licenseSpdx: null });
     expect(skill.needsCheck.length).toBeGreaterThan(0);
@@ -210,6 +212,24 @@ it('skips Workers AI when a tool supplies its own draft (13n)', async () => {
   opened.close();
 });
 
+it('validates a tool-supplied draft like an AI draft and leaves the fields empty when it fails (audit L6)', async () => {
+  const drafts = [
+    { ...GOOD_DRAFT, descriptionEn: 'See https://evil.example' },
+    { ...GOOD_DRAFT, descriptionAr: 'www.evil.example' },
+    { ...GOOD_DRAFT, category: 'nope' },
+    { ...GOOD_DRAFT, tags: ['Bad Tag'] },
+    { ...GOOD_DRAFT, descriptionEn: 'x'.repeat(281) },
+  ];
+  for (const draft of drafts) {
+    const { ai, calls } = aiFake(aiReply(GOOD_DRAFT));
+    const { opened, deps } = setup({ ai, settings: { aiDrafting: 'workers_ai' } });
+    const result = await importSkill(deps, URL_OK, draft);
+    expect(calls).toHaveLength(0);
+    expect(result.ok && result.skill, JSON.stringify(draft)).toMatchObject({ descriptionEn: null, descriptionAr: null, category: 'other', tags: [], status: 'pending_review' });
+    opened.close();
+  }
+});
+
 it('sends no auth header and only the two GitHub URLs, never the README or AI text elsewhere', async () => {
   const { ai } = aiFake(aiReply(GOOD_DRAFT));
   const github = githubOk();
@@ -287,5 +307,48 @@ it('leaves a skill rate_limited when GitHub is still limiting, and unchanged whe
   const down = recorder(() => { throw new TypeError('down'); });
   await retryPendingFacts({ ...deps, fetchFn: down.fetchFn });
   expect(await row(opened, SK('A'))).toMatchObject({ factsStatus: 'rate_limited', rev: 1 });
+  opened.close();
+});
+
+it('moves a failed retry to the back of the queue, so the next run retries a newer skill (audit M1)', async () => {
+  const failures: Record<string, () => Response> = {
+    limited: () => new Response('', { status: 429 }),
+    forbidden: () => new Response('', { status: 403 }),
+    down: () => { throw new TypeError('down'); },
+    badFacts: () => Response.json(repoJson({ id: 'x' })),
+  };
+  for (const [name, fail] of Object.entries(failures)) {
+    const { opened, deps } = setup({ settings: { aiDrafting: 'off' } });
+    await seedPending(opened, SK('A'), 'stuck', 'rate_limited', '2026-11-01T00:00:00Z');
+    await seedPending(opened, SK('B'), 'repo', 'pending', '2026-11-02T00:00:00Z');
+    const github = recorder((url) => {
+      if (url.startsWith('https://api.github.com/repos/owner/stuck')) return fail();
+      return url.endsWith('/readme') ? new Response(README) : Response.json(repoJson());
+    });
+    const run = () => retryPendingFacts({ ...deps, fetchFn: github.fetchFn });
+    expect((await run()).id, name).toBe(SK('A'));
+    expect(await row(opened, SK('A')), name).toMatchObject({ factsStatus: 'rate_limited', rev: 1, repoId: null });
+    expect((await run()).id, name).toBe(SK('B'));
+    expect(await row(opened, SK('B')), name).toMatchObject({ factsStatus: 'ok', rev: 2 });
+    expect((await run()).id, name).toBe(SK('A'));
+    opened.close();
+  }
+});
+
+it('moves a retry that hits another row\'s repository id to the back of the queue (audit M1)', async () => {
+  const { opened, deps } = setup({ settings: { aiDrafting: 'off' } });
+  await seedPending(opened, SK('C'), 'owned', 'ok', '2026-10-01T00:00:00Z');
+  await opened.db.prepare('UPDATE skills SET repo_id = 4242 WHERE id = ?').bind(SK('C')).run();
+  await seedPending(opened, SK('A'), 'renamed', 'rate_limited', '2026-11-01T00:00:00Z');
+  await seedPending(opened, SK('B'), 'other', 'pending', '2026-11-02T00:00:00Z');
+  const github = recorder((url) => {
+    if (url.endsWith('/readme')) return new Response(README);
+    return Response.json(url.includes('/owner/renamed') ? repoJson({ id: 4242, name: 'renamed' }) : repoJson({ id: 7, name: 'other' }));
+  });
+  const run = () => retryPendingFacts({ ...deps, fetchFn: github.fetchFn });
+  expect((await run()).id).toBe(SK('A'));
+  expect(await row(opened, SK('A'))).toMatchObject({ factsStatus: 'rate_limited', rev: 1, repoId: null });
+  expect((await run()).id).toBe(SK('B'));
+  expect(await row(opened, SK('B'))).toMatchObject({ factsStatus: 'ok', repoId: 7, rev: 2 });
   opened.close();
 });

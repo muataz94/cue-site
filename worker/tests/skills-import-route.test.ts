@@ -134,7 +134,10 @@ it('answers 202 with a rate_limited skill when GitHub limits the request', async
     const { app, request, close } = openImportApp({ github: () => new Response('', { status }) });
     const response = await app.fetch(request('POST', IMPORT, importUrl('https://github.com/owner/repo')));
     expect(response.status, String(status)).toBe(202);
-    expect((await response.json()).skill).toMatchObject({ factsStatus: 'rate_limited', status: 'pending_review' });
+    const body = await response.json();
+    expect(body.skill).toMatchObject({ factsStatus: 'rate_limited', status: 'pending_review' });
+    // No facts yet, so no no_license warning (audit L5).
+    expect(body.warnings, String(status)).toEqual([]);
     close();
   }
 });
@@ -240,6 +243,22 @@ it('rejects a non-boolean approveAnyway, and approveAnyway on a template, with t
   const onTemplate = await app.fetch(request('POST', `/api/admin/templates/${templateId}/transition`, { rev: 1, to: 'pending_review', approveAnyway: true }));
   expect(onTemplate.status).toBe(400);
   expect(await onTemplate.json()).toMatchObject({ error: { fields: { body: 'unknown_key' } } });
+  close();
+});
+
+it('rejects approveAnyway on a skill transition other than approval and changes nothing (audit L11, B29)', async () => {
+  const { app, request, db, close } = openImportApp({ ai: aiFake(aiReply(GOOD_DRAFT)).ai });
+  const id = await importAndGetId(app, request);
+  for (const approveAnyway of [true, false]) {
+    const response = await app.fetch(request('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'rejected', approveAnyway }));
+    expect(response.status, String(approveAnyway)).toBe(400);
+    expect(await response.json(), String(approveAnyway)).toMatchObject({ error: { code: 'validation_failed', fields: { approveAnyway: 'invalid' } } });
+  }
+  const moves = await db.prepare("SELECT COUNT(*) AS count FROM audit_log WHERE action = 'transition'").first<{ count: number }>();
+  expect(moves?.count).toBe(0);
+  const plain = await app.fetch(request('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'rejected' }));
+  expect(plain.status, await plain.clone().text()).toBe(200);
+  expect((await plain.json()).item.status).toBe('rejected');
   close();
 });
 
