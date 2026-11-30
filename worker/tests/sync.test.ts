@@ -68,3 +68,12 @@ it('copies the prompt digest when auto-publishing an existing draft', async () =
   expect(row?.approved_sha256).toBe(row?.prompt_sha256);
   opened.close();
 });
+
+it('moves a removed pending prompt back to draft', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  opened.db.exec("INSERT INTO prompts(video_id,title,has_prompt,prompt_sha256,approved_sha256,category,category_override,published_at,status,rev,published_rev,first_seen_at,updated_at) VALUES('abcdefghijk','Title',1,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',NULL,'other',NULL,'2026-11-29T08:00:00Z','pending_review',1,NULL,'2026-11-29T08:00:00Z','2026-11-29T08:00:00Z')");
+  await syncFromMain(async (url) => ({ ok: true, text: url === ITEMS_URL ? text([item()]) : emptySite }), opened.db, '2026-11-29T08:01:00Z');
+  expect(await opened.db.prepare('SELECT status, has_prompt FROM prompts WHERE video_id = ?').bind('abcdefghijk').first()).toMatchObject({ status: 'draft', has_prompt: 0 });
+  opened.close();
+});
