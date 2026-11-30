@@ -1,0 +1,255 @@
+name: ingest
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    name: ingest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Print tool versions
+        run: |
+          node -v
+          npm -v
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ingest
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          set +e
+          set -o pipefail
+          npm run ingest 2>&1 | tee "$RUNNER_TEMP/ingest.log"
+          status="${PIPESTATUS[0]}"
+          set -e
+          echo "::$token::"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          if grep -q '^WARN ingest: feed unavailable' "$RUNNER_TEMP/ingest.log"; then
+            touch "$RUNNER_TEMP/feed-unavailable"
+            echo "::warning title=ingest::Feed unavailable; archive kept, nothing committed"
+          fi
+
+      - name: Update monthly heartbeat
+        run: npx tsx scripts/heartbeat.ts
+
+      - name: Check changed paths
+        id: changes
+        run: |
+          git ls-files --modified --deleted --others --exclude-standard | node scripts/ci/check-ingest-artifact.mjs --paths > "$RUNNER_TEMP/change-state"
+          if grep -qx 'unchanged' "$RUNNER_TEMP/change-state"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            if [ -f "$RUNNER_TEMP/feed-unavailable" ]; then
+              echo "feed unavailable" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "no changes" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            grep -qx 'changed' "$RUNNER_TEMP/change-state"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test changed data
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          npm test
+          echo "::$token::"
+
+      - name: Build changed data
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          npm run build
+          echo "::$token::"
+
+      - name: Prepare data artifact
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ingest-out"
+          git diff --quiet -- data/items.json || cp -- data/items.json "$RUNNER_TEMP/ingest-out/items.json"
+          git diff --quiet -- data/heartbeat.txt || cp -- data/heartbeat.txt "$RUNNER_TEMP/ingest-out/heartbeat.txt"
+          node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-out"
+
+      - name: Upload data artifact
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ingest-data
+          path: ${{ runner.temp }}/ingest-out
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: ingest
+    if: github.ref == 'refs/heads/main' && needs.ingest.outputs.changed == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Check out main with push credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Download data artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ingest-data
+          path: ${{ runner.temp }}/ingest-in
+
+      - name: Validate and publish data PR
+        run: |
+          run_required_ci() {
+            local branch="$1"
+            local head_sha="$2"
+            local ci_url
+            local ci_run_id
+            ci_url="$(gh workflow run ci.yml --ref "$branch")"
+            ci_run_id="${ci_url##*/}"
+            if ! [[ "$ci_run_id" =~ ^[1-9][0-9]*$ ]] || [ "$ci_url" != "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${ci_run_id}" ]; then
+              echo "ERROR ingest: invalid-ci-run"
+              return 1
+            fi
+            node scripts/ci/wait-for-run.mjs "$GITHUB_REPOSITORY" "$ci_run_id" "$RUNNER_TEMP/ci-run.json"
+            node scripts/ci/required-check.mjs "$RUNNER_TEMP/ci-run.json" "$head_sha" "$ci_url" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/ci-check.json"
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/check-runs" --input "$RUNNER_TEMP/ci-check.json" > /dev/null
+          }
+
+          gh pr list --state open --limit 100 --json number,headRefName,headRefOid,baseRefName,author,createdAt,isCrossRepository > "$RUNNER_TEMP/open-prs.json"
+          state_line="$(node --input-type=module - "$RUNNER_TEMP/open-prs.json" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const prs = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+          const candidates = prs.filter(
+            (pr) =>
+              pr.isCrossRepository === false &&
+              Number.isSafeInteger(pr.number) &&
+              pr.number > 0 &&
+              typeof pr.headRefName === 'string' &&
+              /^ingest\/[1-9][0-9]*$/u.test(pr.headRefName) &&
+              typeof pr.headRefOid === 'string' &&
+              /^[0-9a-f]{40}$/u.test(pr.headRefOid),
+          );
+          if (candidates.length === 0) {
+            console.log('none');
+          } else {
+            const stale = candidates
+              .map((pr) => ({ pr, time: Date.parse(pr.createdAt) }))
+              .filter(({ time }) => !Number.isFinite(time) || (Date.now() - time) / 1000 >= 3 * 60 * 60)
+              .sort((left, right) =>
+                (Number.isFinite(left.time) ? left.time : Number.NEGATIVE_INFINITY) -
+                (Number.isFinite(right.time) ? right.time : Number.NEGATIVE_INFINITY),
+              );
+            if (stale.length === 0) {
+              console.log('young');
+            } else {
+              const { pr } = stale[0];
+              const trusted =
+                pr.baseRefName === 'main' &&
+                typeof pr.author === 'object' &&
+                pr.author !== null &&
+                pr.author.login === 'app/github-actions' &&
+                pr.author.is_bot === true;
+              console.log(
+                trusted ? ['stale', pr.number, pr.headRefName, pr.headRefOid].join('\t') : 'alarm',
+              );
+            }
+          }
+          NODE
+          )"
+          IFS=$'\t' read -r state existing_pr existing_branch existing_sha <<< "$state_line"
+          if [ "$state" = 'young' ]; then
+            echo "::warning title=ingest::An ingest pull request is already open"
+            echo "no changes" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$state" = 'alarm' ]; then
+            echo "::error title=ingest::An ingest pull request has been open for at least three hours"
+            exit 1
+          fi
+          if [ "$state" = 'stale' ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/compare/main...${existing_sha}" --jq '.files[].filename' > "$RUNNER_TEMP/stale-paths.txt"
+            node scripts/ci/check-ingest-artifact.mjs --paths < "$RUNNER_TEMP/stale-paths.txt" > "$RUNNER_TEMP/stale-change-state"
+            grep -qx 'changed' "$RUNNER_TEMP/stale-change-state"
+            gh api "repos/${GITHUB_REPOSITORY}/commits/${existing_sha}/check-runs?check_name=ci&filter=all&per_page=100" > "$RUNNER_TEMP/stale-checks.json"
+            node scripts/ci/required-check.mjs --bridged "$RUNNER_TEMP/stale-checks.json" "$existing_sha" > "$RUNNER_TEMP/stale-check-state"
+            if grep -qx 'bridged' "$RUNNER_TEMP/stale-check-state"; then
+              echo "::error title=ingest::An ingest pull request has been open for at least three hours"
+              exit 1
+            fi
+            grep -qx 'missing' "$RUNNER_TEMP/stale-check-state"
+            run_required_ci "$existing_branch" "$existing_sha"
+            echo "existing data PR repaired" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$state" != 'none' ]; then
+            echo "ERROR ingest: invalid-pr-state"
+            exit 1
+          fi
+
+          node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"
+          if [ -f "$RUNNER_TEMP/ingest-in/items.json" ]; then
+            cp -- "$RUNNER_TEMP/ingest-in/items.json" data/items.json
+          fi
+          if [ -f "$RUNNER_TEMP/ingest-in/heartbeat.txt" ]; then
+            cp -- "$RUNNER_TEMP/ingest-in/heartbeat.txt" data/heartbeat.txt
+          fi
+          git ls-files --modified --deleted --others --exclude-standard | node scripts/ci/check-ingest-artifact.mjs --paths > "$RUNNER_TEMP/publish-change-state"
+          grep -qx 'changed' "$RUNNER_TEMP/publish-change-state"
+
+          git switch -c "ingest/${RUN_ID}"
+          git add -- data/items.json data/heartbeat.txt
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: update prompts'
+          head_sha="$(git rev-parse HEAD)"
+          git push origin "ingest/${RUN_ID}"
+
+          {
+            echo 'Automated Cue feed update.'
+            echo
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > "$RUNNER_TEMP/pr-body.md"
+          gh pr create --base main --head "ingest/${RUN_ID}" --title 'data: update prompts' --body-file "$RUNNER_TEMP/pr-body.md"
+          gh pr merge "ingest/${RUN_ID}" --auto --squash
+          run_required_ci "ingest/${RUN_ID}" "$head_sha"
+          echo "data changed, PR opened" >> "$GITHUB_STEP_SUMMARY"
