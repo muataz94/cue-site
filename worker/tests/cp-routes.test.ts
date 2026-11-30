@@ -74,6 +74,8 @@ it('uses whole-second timestamps for writes', async () => {
   const created = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill));
   expect(created.status).toBe(201);
   const id = (await created.json()).item.id;
+  expect(await opened.db.prepare('SELECT created_at, updated_at FROM skills WHERE id = ?').bind(id).first())
+    .toMatchObject({ created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/), updated_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/) });
   expect((await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/settings', { key: 'youtube.auto_publish', value: '1' }))).status).toBe(200);
   expect((await opened.app.fetch(opened.ownerRequest('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'pending_review' }))).status).toBe(200);
   opened.close();
