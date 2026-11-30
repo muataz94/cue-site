@@ -109,3 +109,17 @@ it('records the real previous status in the transition audit row (audit L4)', as
   expect(JSON.parse(row?.detail ?? '{}')).toEqual({ from: 'draft', to: 'pending_review', rev: 2 });
   opened.close();
 });
+
+it('reports the latest run per source in the overview even when one source ran many times since (audit L5)', async () => {
+  const opened = await openCpApp();
+  const insert = opened.db.prepare("INSERT INTO sync_runs(source, started_at, finished_at, status, found, added, updated, error_code) VALUES(?, ?, ?, 'ok', 0, 0, 0, NULL)");
+  await insert.bind('publish_check', '2026-11-29T01:00:00Z', '2026-11-29T01:00:01Z').run();
+  for (let n = 1; n <= 30; n += 1) {
+    const at = `2026-11-29T02:00:${String(n).padStart(2, '0')}Z`;
+    await insert.bind('youtube', at, at).run();
+  }
+  const overview = await (await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/overview'))).json();
+  expect(overview.lastRuns.publish_check).toMatchObject({ source: 'publish_check', started_at: '2026-11-29T01:00:00Z' });
+  expect(overview.lastRuns.youtube).toMatchObject({ source: 'youtube', started_at: '2026-11-29T02:00:30Z' });
+  opened.close();
+});
