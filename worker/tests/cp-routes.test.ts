@@ -78,3 +78,14 @@ it('uses whole-second timestamps for writes', async () => {
   expect((await opened.app.fetch(opened.ownerRequest('POST', `/api/admin/skills/${id}/transition`, { rev: 1, to: 'pending_review' }))).status).toBe(200);
   opened.close();
 });
+
+it('allows 600 owner requests and limits request 601', async () => {
+  const opened = await openCpApp();
+  for (let count = 0; count < 600; count += 1) {
+    expect((await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/settings'))).status).toBe(200);
+  }
+  const limited = await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/settings'));
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get('Retry-After')).not.toBeNull();
+  opened.close();
+});
