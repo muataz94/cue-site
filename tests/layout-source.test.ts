@@ -121,7 +121,11 @@ describe('layout source safety', () => {
       'src/pages/[lang]/index.astro',
       'src/pages/[lang]/p/[slug].astro',
     ]);
-    for (const path of importers) expect(readFileSync(path, 'utf8'), path).toContain('visibleItems(');
+    for (const path of importers) {
+      const source = readFileSync(path, 'utf8');
+      expect(source, path).toContain('visibleItems(');
+      expect(source, path).toContain('loadCpSite()');
+    }
   });
 
   it('places the top target before, and separately from, the sticky header', () => {

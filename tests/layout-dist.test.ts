@@ -4,6 +4,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import itemsData from '../data/items.json';
 import { LANGS, otherLang, t } from '../src/i18n';
+import { loadCpSite } from '../src/lib/cp/load';
 import { presentCategories } from '../src/lib/routes';
 import { slugFor } from '../src/lib/slug';
 import { SOCIAL_LINKS } from '../src/lib/site';
@@ -122,7 +123,7 @@ describe('bilingual build output', () => {
 
   it.each(['en', 'ar'] as const)('renders the complete home structure and real-data state in %s', (lang) => {
     const page = html(`${lang}/index.html`);
-    const visible = visibleItems(itemsData as Item[]);
+    const visible = visibleItems(itemsData as Item[], loadCpSite());
     expect(page).toMatch(/\bid="library"/u);
     expect(page).toMatch(/\bid="faq"/u);
     expect(page.match(/<h1\b/gu)).toHaveLength(1);
@@ -138,7 +139,7 @@ describe('bilingual build output', () => {
 
 describe('prompt and category pages in the build', () => {
   const archive = itemsData as Item[];
-  const visible = visibleItems(archive);
+  const visible = visibleItems(archive, loadCpSite());
   const hiddenIds = archive.filter(({ hidden }) => hidden).map(({ id }) => id);
 
   function folders(path: string): string[] {
