@@ -31,7 +31,7 @@ export async function openCpApp() {
   const ownerRequest = (method: string, path: string, body?: unknown): Request => {
     const token = signJwt({
       header: { alg: 'RS256', kid: key.kid, typ: 'JWT' },
-      payload: { iss: `https://${TEAM}`, aud: AUD, exp: NOW + 600, iat: NOW, email: OWNER, type: 'app' },
+      payload: { iss: `https://${TEAM}`, aud: AUD, exp: Math.floor(nowMs / 1000) + 600, iat: NOW, email: OWNER, type: 'app' },
       key,
     });
     return new Request(`https://cue-cp.example.workers.dev${path}`, {
@@ -49,7 +49,7 @@ export async function openCpApp() {
   const ownerRawRequest = (method: string, path: string, body: Uint8Array, contentType: string): Request => {
     const token = signJwt({
       header: { alg: 'RS256', kid: key.kid, typ: 'JWT' },
-      payload: { iss: `https://${TEAM}`, aud: AUD, exp: NOW + 600, iat: NOW, email: OWNER, type: 'app' },
+      payload: { iss: `https://${TEAM}`, aud: AUD, exp: Math.floor(nowMs / 1000) + 600, iat: NOW, email: OWNER, type: 'app' },
       key,
     });
     return new Request(`https://cue-cp.example.workers.dev${path}`, {
