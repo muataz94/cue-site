@@ -1,0 +1,53 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import TemplateCard from '../../../components/TemplateCard.astro';
+import { isLang, t } from '../../../i18n';
+import { loadCpSite } from '../../../lib/cp/load';
+import { indexRoutes, templateCategoryPath, templatesIndexPath, type IndexRoute } from '../../../lib/cp/template-routes';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+import '../../../styles/templates.css';
+
+export function getStaticPaths() {
+  return indexRoutes(loadCpSite());
+}
+
+type Props = IndexRoute['props'];
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { templates, categories, languages, switchHref } = Astro.props;
+---
+
+<Base
+  lang={lang}
+  title={`${t(lang, 'templates.title')} | ${t(lang, 'brand.name')}`}
+  description={t(lang, 'templates.lead')}
+  path={templatesIndexPath(lang)}
+  languages={languages}
+  switchHref={switchHref}
+>
+  <section class="category-page wrap" aria-labelledby="templates-heading">
+    <Breadcrumbs lang={lang} items={[{ label: t(lang, 'brand.name'), href: `/${lang}/` }, { label: t(lang, 'templates.title') }]} />
+    <div class="category-head">
+      <h1 id="templates-heading">{t(lang, 'templates.title')}</h1>
+      <p class="category-intro">{t(lang, 'templates.lead')}</p>
+    </div>
+    {categories.length > 0 && (
+      <nav class="category-nav" aria-label={t(lang, 'templates.title')}>
+        <ul>
+          {categories.map((category) => (
+            <li>
+              <a href={templateCategoryPath(lang, category)}>{t(lang, `templates.cat.${category}`)}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <ul class="card-grid">
+      {templates.map((template) => <TemplateCard lang={lang} template={template} />)}
+    </ul>
+  </section>
+</Base>

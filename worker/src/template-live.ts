@@ -1,4 +1,4 @@
-import { validateSpdx } from '../../src/lib/cp/validate';
+import { TEMPLATE_CATEGORIES, validateSpdx } from '../../src/lib/cp/validate';
 import type { MediaMeta, TemplateRow } from './db';
 
 // Anchored: releases/download in a query string or fragment is not a release asset.
@@ -11,7 +11,7 @@ export function templateLiveMissing(row: TemplateRow, media: { desktop: MediaMet
   if ((row.language === 'en_ar' || row.language === 'en') && row.descEn === null) missing.push('descEn');
   if ((row.language === 'en_ar' || row.language === 'ar') && row.nameAr === null) missing.push('nameAr');
   if ((row.language === 'en_ar' || row.language === 'ar') && row.descAr === null) missing.push('descAr');
-  if (row.category === '') missing.push('category');
+  if (!TEMPLATE_CATEGORIES.some((entry) => entry === row.category)) missing.push('category');
   if (row.previewUrl === null) missing.push('previewUrl');
   if (media.desktop === null) missing.push('media.desktop');
   if (row.downloadUrl === null) missing.push('downloadUrl');

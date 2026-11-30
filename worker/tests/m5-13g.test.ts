@@ -1,5 +1,5 @@
 import { beforeAll, expect, it, vi } from 'vitest';
-import { parseCpSite } from '../../src/lib/cp/site-data';
+import { parseCpSite, serializeCpSite } from '../../src/lib/cp/site-data';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
 import { createAiApp } from '../src/ai';
 import { buildExport } from '../src/export';
@@ -97,5 +97,45 @@ it('serves referenced media with nosniff and refuses unreferenced media (13g)', 
   expect(referenced.headers.get('Content-Type')).toBe('image/png');
   const unreferenced = await app.fetch(new Request(`https://cue-ai.example/export/v1/media/${OTHER}`));
   expect(unreferenced.status).toBe(404);
+  opened.close();
+});
+
+const CLOCK = 1_800_000_000_000;
+const siteGet = (path: string) => new Request(`https://cue-ai.example/export/v1/${path}`);
+const useMedia = (db: Db, templateId: string, sha: string): void => {
+  seedMedia(db, sha);
+  db.prepare('DELETE FROM template_media WHERE template_id = ?').bind(templateId).run();
+  db.prepare("INSERT INTO template_media(template_id,slot,sha256) VALUES(?, 'desktop', ?)").bind(templateId, sha).run();
+};
+
+it('serves site.json bytes that equal serializeCpSite of the same data (13g bytes, re-audit N2)', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  seedTemplate(opened.db, 1, 'approved');
+  seedSkill(opened.db, 1, 'approved');
+  seedPrompt(opened.db, 'abcdefghijk', 'approved');
+  const body = await (await createAiApp({ env: { DB: opened.db }, clock: () => CLOCK }).fetch(siteGet('site.json'))).text();
+  const built = await buildExport(opened.db, '2027-01-15T08:00:00Z');
+  expect(built.ok && built.text).toBe(body);
+  const site = parseCpSite(body);
+  expect([site.templates.length, site.skills.length, site.prompts.length]).toEqual([1, 1, 1]);
+  expect(serializeCpSite(site)).toBe(body);
+  opened.close();
+});
+
+it('answers 404 for media referenced only by a hidden or a future template (13g media, re-audit N2)', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  const hidden = seedTemplate(opened.db, 1, 'hidden');
+  const future = seedTemplate(opened.db, 2, 'approved');
+  const live = seedTemplate(opened.db, 3, 'approved');
+  useMedia(opened.db, hidden, SHA);
+  useMedia(opened.db, future, OTHER);
+  useMedia(opened.db, live, 'c'.repeat(64));
+  opened.db.prepare('UPDATE templates SET show_from = ? WHERE id = ?').bind('2099-01-01T00:00:00Z', future).run();
+  const app = createAiApp({ env: { DB: opened.db }, clock: () => CLOCK });
+  expect((await app.fetch(siteGet(`media/${SHA}`))).status).toBe(404);
+  expect((await app.fetch(siteGet(`media/${OTHER}`))).status).toBe(404);
+  expect((await app.fetch(siteGet(`media/${'c'.repeat(64)}`))).status).toBe(200);
   opened.close();
 });

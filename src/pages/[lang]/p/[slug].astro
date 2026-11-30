@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import PromptView from '../../../components/PromptView.astro';
 import itemsData from '../../../../data/items.json';
 import { isLang, t } from '../../../i18n';
+import { loadCpSite } from '../../../lib/cp/load';
 import { videoJsonLd } from '../../../lib/jsonld';
 import { promptPath } from '../../../lib/paths';
 import { promptRoutes } from '../../../lib/routes';
@@ -14,7 +15,7 @@ import '../../../styles/home.css';
 import '../../../styles/prompt.css';
 
 export function getStaticPaths() {
-  return promptRoutes(visibleItems(itemsData as Item[]));
+  return promptRoutes(visibleItems(itemsData as Item[], loadCpSite()));
 }
 
 interface Props {

@@ -1,16 +1,22 @@
 ---
 import { t, type Lang } from '../i18n';
+import type { CpTemplate } from '../lib/cp/site-data';
 import { CHANNEL_URL } from '../lib/site';
 import type { Category, Item } from '../lib/types';
 import { CATEGORY_ORDER, filterAndSort } from '../scripts/library';
 import Card from './Card.astro';
+import TemplateCard from './TemplateCard.astro';
 
 interface Props {
   lang: Lang;
   items: Item[];
+  /** The featured Templates row (place_home); absent or empty means no row. */
+  templates?: CpTemplate[];
+  /** The Templates index, only when that page is built. */
+  templatesHref?: string;
 }
 
-const { lang, items } = Astro.props;
+const { lang, items, templates, templatesHref } = Astro.props;
 const ordered = filterAndSort(items, { category: 'all', sort: 'latest' });
 const categories = CATEGORY_ORDER.filter((category) => ordered.some((item) => item.category === category));
 const categoryKey = (category: Category) => `category.${category}` as const;
@@ -55,3 +61,17 @@ const categoryKey = (category: Category) => `category.${category}` as const;
     </div>
   )}
 </section>
+
+{templates !== undefined && templates.length > 0 && (
+  <section class="library wrap" aria-labelledby="templates-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="templates-heading">{t(lang, 'templates.featured')}</h2>
+      </div>
+      {templatesHref !== undefined && <p><a href={templatesHref}>{t(lang, 'templates.all')}</a></p>}
+    </div>
+    <ul class="card-grid">
+      {templates.map((template) => <TemplateCard lang={lang} template={template} compact />)}
+    </ul>
+  </section>
+)}

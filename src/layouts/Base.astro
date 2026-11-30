@@ -2,7 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BackToTop from '../components/BackToTop.astro';
-import { dirFor, t, type Lang } from '../i18n';
+import { LANGS, dirFor, t, type Lang } from '../i18n';
 import { OG_IMAGE, absoluteUrl, alternateUrls, metaText, ogImagePath, ogLocale, requireSite } from '../lib/seo';
 import type { Item } from '../lib/types';
 import '../styles/tokens.css';
@@ -17,9 +17,13 @@ interface Props {
   path: string;
   /** The prompt shown on the page, if any; only passed to ogImagePath(). */
   ogItem?: Item;
+  /** The languages this exact page exists in. Defaults to both; a single-language page emits only its own alternate and x-default. */
+  languages?: readonly Lang[];
+  /** Where the language switch goes when the same path does not exist in the other language. */
+  switchHref?: string;
 }
 
-const { lang, title, description, path, ogItem } = Astro.props;
+const { lang, title, description, path, ogItem, languages = LANGS, switchHref } = Astro.props;
 const site = requireSite(Astro.site);
 const canonical = absoluteUrl(site, path);
 const alternates = alternateUrls(site, path);
@@ -38,9 +42,9 @@ const image = absoluteUrl(site, ogImagePath(ogItem));
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en" href={alternates.en} />
-    <link rel="alternate" hreflang="ar" href={alternates.ar} />
-    <link rel="alternate" hreflang="x-default" href={alternates.xDefault} />
+    {languages.includes('en') && <link rel="alternate" hreflang="en" href={alternates.en} />}
+    {languages.includes('ar') && <link rel="alternate" hreflang="ar" href={alternates.ar} />}
+    <link rel="alternate" hreflang="x-default" href={languages.includes('en') ? alternates.xDefault : alternates.ar} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={t(lang, 'brand.name')} />
     <meta property="og:title" content={metaText(title)} />
@@ -58,7 +62,7 @@ const image = absoluteUrl(site, ogImagePath(ogItem));
   <body>
     <div id="top" class="top-target" tabindex="-1"></div>
     <a class="skip" href="#main">{t(lang, 'a11y.skip')}</a>
-    <Header lang={lang} />
+    <Header lang={lang} switchHref={switchHref} />
     <main id="main" tabindex="-1">
       <slot />
     </main>

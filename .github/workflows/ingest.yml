@@ -60,6 +60,23 @@ jobs:
             echo "::warning title=ingest::Feed unavailable; archive kept, nothing committed"
           fi
 
+      - name: Pull CP export
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          set +e
+          set -o pipefail
+          npx tsx scripts/cp-pull.ts 2>&1 | tee "$RUNNER_TEMP/cp-pull.log"
+          status="${PIPESTATUS[0]}"
+          set -e
+          echo "::$token::"
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+          if grep -q '^WARN cp-pull:' "$RUNNER_TEMP/cp-pull.log"; then
+            echo "::warning title=ingest::CP export not applied; data kept"
+          fi
+
       - name: Update monthly heartbeat
         run: npx tsx scripts/heartbeat.ts
 
@@ -101,6 +118,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ingest-out"
           git diff --quiet -- data/items.json || cp -- data/items.json "$RUNNER_TEMP/ingest-out/items.json"
           git diff --quiet -- data/heartbeat.txt || cp -- data/heartbeat.txt "$RUNNER_TEMP/ingest-out/heartbeat.txt"
+          if [ -n "$(git status --porcelain -- data/cp public/media/cp)" ]; then
+            mkdir -p "$RUNNER_TEMP/ingest-out/cp/media"
+            cp -- data/cp/site.json "$RUNNER_TEMP/ingest-out/cp/site.json"
+            if [ -d public/media/cp ]; then
+              find public/media/cp -maxdepth 1 -type f -exec cp -- {} "$RUNNER_TEMP/ingest-out/cp/media/" \;
+            fi
+          fi
           node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-out"
 
       - name: Upload data artifact
@@ -229,17 +253,12 @@ jobs:
           fi
 
           node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"
-          if [ -f "$RUNNER_TEMP/ingest-in/items.json" ]; then
-            cp -- "$RUNNER_TEMP/ingest-in/items.json" data/items.json
-          fi
-          if [ -f "$RUNNER_TEMP/ingest-in/heartbeat.txt" ]; then
-            cp -- "$RUNNER_TEMP/ingest-in/heartbeat.txt" data/heartbeat.txt
-          fi
+          node scripts/ci/check-ingest-artifact.mjs --apply "$RUNNER_TEMP/ingest-in" "$RUNNER_TEMP/apply-paths"
           git ls-files --modified --deleted --others --exclude-standard | node scripts/ci/check-ingest-artifact.mjs --paths > "$RUNNER_TEMP/publish-change-state"
           grep -qx 'changed' "$RUNNER_TEMP/publish-change-state"
 
           git switch -c "ingest/${RUN_ID}"
-          git add -- data/items.json data/heartbeat.txt
+          git add --pathspec-from-file="$RUNNER_TEMP/apply-paths" --pathspec-file-nul
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: update prompts'
           head_sha="$(git rev-parse HEAD)"
           git push origin "ingest/${RUN_ID}"

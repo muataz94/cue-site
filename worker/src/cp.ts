@@ -3,12 +3,15 @@ import { createAccessKeyCache, getAccessKeys, type AccessKeyCache } from './acce
 import type { CpEnv, ExecutionContextLike, ScheduledControllerLike } from './env';
 import { errorResponse, readJsonBody } from './http';
 import { hitRateLimit, pruneRateLimits } from './ratelimit';
+import { getSettings } from './db';
+import { retryPendingFacts } from './skill-import';
 import { syncFromMain } from './sync';
 import { readAudit } from './routes/admin-audit';
 import { createItem, deleteItem, getItem, listItems, patchItem, transitionItem } from './routes/admin-items';
 import { readMediaPreview } from './routes/admin-media-preview';
 import { readOverview } from './routes/admin-overview';
 import { readReview } from './routes/admin-review';
+import { postSkillImport } from './routes/admin-skills-import';
 import { patchSettings, readSettings } from './routes/admin-settings';
 import { makeFetchText, readSyncRuns, runSync } from './routes/admin-sync';
 import { deleteTemplateMedia, putTemplateMedia, refreshTemplateDownload } from './routes/admin-templates-media';
@@ -77,6 +80,10 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
         return read.ok ? patchSettings(deps.env.DB, read.value, { now, actor: 'owner', ray }) : errorResponse(read.code);
       }
 
+      if (req.method === 'POST' && segments.length === 4 && segments[2] === 'skills' && segments[3] === 'import') {
+        return postSkillImport(req, { db: deps.env.DB, fetchFn: deps.fetchFn, ai: deps.env.AI, now, nowMs, random: deps.random, actor: 'owner', ray });
+      }
+
       const group = segments[2];
       if (group === undefined) return errorResponse('not_found');
       const kind = kindOf(group);
@@ -123,6 +130,20 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
     const nowMs = deps.clock();
     const now = isoNow(nowMs);
     await syncFromMain(makeFetchText(deps.fetchFn), deps.env.DB, now);
+    // One skill per run: the oldest whose GitHub facts are still pending or rate limited. A failure here never stops the pruning.
+    try {
+      const settings = await getSettings(deps.env.DB);
+      await retryPendingFacts({
+        db: deps.env.DB,
+        fetchFn: deps.fetchFn,
+        ai: deps.env.AI,
+        clock: deps.clock,
+        random: deps.random,
+        settings: settings.ok ? settings.value : { aiDrafting: 'off' },
+      });
+    } catch {
+      // retried on the next run
+    }
     await pruneRateLimits(deps.env.DB, Math.floor(nowMs / 1000) - 86400);
   };
   return { fetch: fetchRequest, scheduled };

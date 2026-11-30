@@ -5,6 +5,8 @@ import Hero from '../../components/Hero.astro';
 import Library from '../../components/Library.astro';
 import itemsData from '../../../data/items.json';
 import { LANGS, isLang, t } from '../../i18n';
+import { homeFeatured, templatesIndexPath, templatesPage } from '../../lib/cp/template-routes';
+import { loadCpSite } from '../../lib/cp/load';
 import type { Item } from '../../lib/types';
 import { visibleItems } from '../../lib/visible-items';
 import { filterAndSort } from '../../scripts/library';
@@ -17,12 +19,14 @@ export function getStaticPaths() {
 const value = Astro.params.lang ?? '';
 if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
 const lang = value;
-const items = filterAndSort(visibleItems(itemsData as Item[]), { category: 'all', sort: 'latest' });
+const items = filterAndSort(visibleItems(itemsData as Item[], loadCpSite()), { category: 'all', sort: 'latest' });
+const templates = homeFeatured(lang, loadCpSite());
+const templatesHref = templatesPage(lang, loadCpSite()).length > 0 ? templatesIndexPath(lang) : undefined;
 ---
 
 <Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')} path={`/${lang}/`}>
   <Hero lang={lang} demo={items} />
-  <Library lang={lang} items={items} />
+  <Library lang={lang} items={items} templates={templates} templatesHref={templatesHref} />
   <Faq lang={lang} />
 </Base>
 

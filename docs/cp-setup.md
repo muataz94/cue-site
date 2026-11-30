@@ -14,3 +14,22 @@
    - [verify] D1 Time Travel availability on the free plan. Result: pending.
    - [verify] Workers Builds root directory and the non-production branch build flags for both projects. Result: pending.
 7. Owner: Remember that same-site sibling Workers make the exact Origin check important. `skills.auto_publish` and `templates.auto_publish` have no effect yet. Upload screenshots, not camera photos, because EXIF/XMP is retained. Unauthenticated GitHub is limited to 60 requests per hour. Roll back by disabling `cue-ai`; D1 Time Travel availability remains [verify].
+
+## Bundle B (publish pull, build gate, Templates pages, skill import)
+
+Every step below is an owner step. Merging bundle B changes nothing visible on its own: while `data/cp/site.json` is still the 13b seed, the build gate stays off (seed guard), and a pull that would empty the site is rejected (counts guard).
+
+1. Owner: Before the first ingest after the merge, set `youtube.auto_publish = 1` in the CP, or approve the items you want live. Then open `https://cue-ai.muatazthaaer.workers.dev/export/v1/site.json` in a browser and check that `youtube.autoPublish` and `prompts` show what you expect. If `cue-ai` is not deployed yet, skip this: the site keeps showing every item that is not hidden.
+2. Owner: After the merge, open Actions, run `ingest` with "Run workflow" on `main`, and check that the bot pull request changes only `data/items.json`, `data/heartbeat.txt`, `data/cp/site.json` and files named `public/media/cp/<64 hex>.(webp|png|jpg)`. Let it auto-merge, then check that `/en/` still lists the items you expect.
+   - If the run prints `WARN cp-pull: export rejected would_empty_site`, approve items or turn on `youtube.auto_publish`, then run it again. This is the 13h acceptance check: an owner-dispatched run produces a bot pull request that merges.
+   - If it prints `WARN cp-pull: export unavailable` or `export rejected <code>`, the data was kept as it was and the YouTube update still went through.
+3. Owner: Workers AI needs nothing to be created. The `AI` binding appears after the next `cue-cp` deploy [verify the free tier of about 10k neurons per day and the model name `@cf/meta/llama-3.1-8b-instruct-fast`]. To turn drafting off, set `ai.drafting = off` in Settings: an import then makes no model call and leaves the text fields empty for you to write. Drafts are always marked "check it" (the field names are listed in the skill's `needs_check`).
+4. Owner: Live checks, all pending. Report each result back:
+   - [verify] The export URL answers 200 from GitHub's runners (the first dispatched ingest shows it). Result: pending.
+   - [verify] Sync CPU at about 1 MB of `items.json` (carried over from bundle A). Result: pending.
+   - [verify] GitHub's unauthenticated limit for `cue-cp`, and whether a 304 still counts against it. Result: pending.
+   - [verify] The shape of GitHub's rename redirect for a renamed repository (`api.github.com/repositories/<id>`). Result: pending.
+   - [verify] `@astrojs/sitemap` alternates when only one language has a Templates page: the repo's own check found no alternate to a page that was not built. Confirm on the live sitemap after the first template is exported. Result: pending.
+   - [verify] Workers AI Arabic quality for `descriptionAr`. Result: pending.
+5. Owner: Skill import is `POST /api/admin/skills/import` with `{ "url": "https://github.com/<owner>/<repo>" }`. It creates a `pending_review` skill with facts from GitHub and drafted text. It needs no GitHub token and never runs the install command it extracts. A skill with no known licence is approved only with `approveAnyway: true` in the transition request. There is no CP screen for this yet (that is 13o).
+6. Owner: Rollback. Revert the bundle B pull request and the build gate goes back to "visible unless hidden". Setting `youtube.auto_publish = 1` restores today's visibility with no deploy. Turn off `cue-ai` to stop the export from changing.

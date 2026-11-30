@@ -1,0 +1,54 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import Breadcrumbs from '../../../../components/Breadcrumbs.astro';
+import TemplateCard from '../../../../components/TemplateCard.astro';
+import { isLang, t } from '../../../../i18n';
+import { loadCpSite } from '../../../../lib/cp/load';
+import { categoryPageRoutes, templateCategoryPath, type CategoryRoute } from '../../../../lib/cp/template-routes';
+import '../../../../styles/home.css';
+import '../../../../styles/prompt.css';
+import '../../../../styles/templates.css';
+
+export function getStaticPaths() {
+  return categoryPageRoutes(loadCpSite());
+}
+
+type Props = CategoryRoute['props'];
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { category, templates, categories, indexHref, languages, switchHref } = Astro.props;
+const label = t(lang, `templates.cat.${category}`);
+---
+
+<Base
+  lang={lang}
+  title={`${label} | ${t(lang, 'templates.title')} | ${t(lang, 'brand.name')}`}
+  description={t(lang, 'templates.lead')}
+  path={templateCategoryPath(lang, category)}
+  languages={languages}
+  switchHref={switchHref}
+>
+  <section class="category-page wrap" aria-labelledby="category-heading">
+    <Breadcrumbs lang={lang} items={[{ label: t(lang, 'templates.title'), href: indexHref }, { label }]} />
+    <div class="category-head">
+      <h1 id="category-heading">{label}</h1>
+      <p class="category-intro">{t(lang, 'templates.lead')}</p>
+    </div>
+    {categories.length > 0 && (
+      <nav class="category-nav" aria-label={t(lang, 'templates.title')}>
+        <ul>
+          {categories.map((value) => (
+            <li>
+              <a href={templateCategoryPath(lang, value)} aria-current={value === category ? 'page' : undefined}>{t(lang, `templates.cat.${value}`)}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    <ul class="card-grid">
+      {templates.map((template) => <TemplateCard lang={lang} template={template} />)}
+    </ul>
+  </section>
+</Base>

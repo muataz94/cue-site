@@ -2,7 +2,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { parseCpSite } from '../../src/lib/cp/site-data';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
 import { buildExport } from '../src/export';
-import { createAiApp } from '../src/ai';
+import worker, { createAiApp } from '../src/ai';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -57,4 +57,23 @@ it('memoizes a D1 export for 60 seconds', async () => {
   expect(second).toBe(first);
   expect(third).toContain('Changed');
   opened.close();
+});
+
+it('the ai.ts default export memoizes across requests for 60 seconds (re-audit N1)', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  seedTemplate(opened.db);
+  let now = 1_800_000_000_000;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+  try {
+    const get = async () => (await worker.fetch(new Request('https://cue-ai.example/export/v1/site.json'), { DB: opened.db })).text();
+    const first = await get();
+    opened.db.exec("UPDATE templates SET name_en = 'Changed' WHERE id = 'tp_00000000000000000000000000'");
+    expect(await get()).toBe(first);
+    now += 60000;
+    expect(await get()).toContain('Changed');
+  } finally {
+    clock.mockRestore();
+    opened.close();
+  }
 });

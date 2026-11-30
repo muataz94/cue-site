@@ -1,0 +1,107 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { isLang, t } from '../../../i18n';
+import { loadCpSite } from '../../../lib/cp/load';
+import {
+  detailRoutes,
+  formatBytes,
+  localDescription,
+  localName,
+  missingMedia,
+  templateDetailPath,
+  type DetailRoute,
+} from '../../../lib/cp/template-routes';
+import { metaText } from '../../../lib/seo';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+import '../../../styles/templates.css';
+
+export function getStaticPaths() {
+  // The export is pulled together with its screenshots; a page that points at a file that is not there must not ship.
+  const missing = missingMedia(loadCpSite(), (file) => existsSync(join(process.cwd(), 'public', 'media', 'cp', file)));
+  if (missing.length > 0) throw new Error(`Template screenshots missing from public/media/cp: ${missing.join(', ')}`);
+  return detailRoutes(loadCpSite());
+}
+
+type Props = DetailRoute['props'];
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { template, indexHref, categoryHref, languages, switchHref } = Astro.props;
+const name = localName(template, lang);
+const description = localDescription(template, lang);
+const categoryLabel = t(lang, `templates.cat.${template.category}`);
+const crumbs = [
+  { label: t(lang, 'templates.title'), href: indexHref },
+  ...(categoryHref === undefined ? [] : [{ label: categoryLabel, href: categoryHref }]),
+  { label: name },
+];
+const shots = [
+  { slot: template.media.desktop, label: t(lang, 'templates.shotDesktop'), className: 'template-shot' },
+  ...(template.media.phone === null ? [] : [{ slot: template.media.phone, label: t(lang, 'templates.shotPhone'), className: 'template-shot template-shot-phone' }]),
+];
+---
+
+<Base
+  lang={lang}
+  title={`${name} | ${t(lang, 'brand.name')}`}
+  description={t(lang, 'templates.lead')}
+  path={templateDetailPath(lang, template.slug)}
+  languages={languages}
+  switchHref={switchHref}
+>
+  <article class="prompt-page template-page wrap">
+    <Breadcrumbs lang={lang} items={crumbs} />
+    <div class="prompt-layout">
+      <div class="prompt-main">
+        <h1 class="video-title user-text" dir="auto">{name}</h1>
+        <dl class="prompt-facts">
+          <div>
+            <dt>{t(lang, 'prompt.category')}</dt>
+            <dd>{categoryHref === undefined ? categoryLabel : <a href={categoryHref}>{categoryLabel}</a>}</dd>
+          </div>
+          <div>
+            <dt>{t(lang, 'templates.license')}</dt>
+            <dd dir="auto">{template.licenseSpdx}</dd>
+          </div>
+          {template.downloadBytes !== null && (
+            <div>
+              <dt>{t(lang, 'templates.size')}</dt>
+              <dd><span dir="ltr">{formatBytes(template.downloadBytes, lang)}</span></dd>
+            </div>
+          )}
+        </dl>
+        <p class="template-desc user-text" dir="auto">{description}</p>
+        {template.tags.length > 0 && (
+          <ul class="template-tags">
+            {template.tags.map((tag) => <li dir="auto">{tag}</li>)}
+          </ul>
+        )}
+        <div class="template-actions">
+          <a class="btn btn-ember" href={template.downloadUrl} rel="noopener noreferrer nofollow ugc" target="_blank">
+            {template.downloadBytes === null ? t(lang, 'templates.github') : t(lang, 'templates.download')}
+          </a>
+          <a class="btn btn-quiet" href={template.previewUrl} rel="noopener noreferrer nofollow ugc" target="_blank">{t(lang, 'templates.preview')}</a>
+        </div>
+      </div>
+      <div class="prompt-media template-shots">
+        {shots.map((shot) => (
+          <figure class={shot.className}>
+            <img
+              src={`/media/cp/${shot.slot.file}`}
+              alt={metaText(`${shot.label} ${name}`)}
+              width={shot.slot.width}
+              height={shot.slot.height}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        ))}
+      </div>
+    </div>
+  </article>
+</Base>

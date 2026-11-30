@@ -12,5 +12,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  "triggers": { "crons": ["47 * * * *"] }
+  "triggers": { "crons": ["47 * * * *"] },
+  "ai": { "binding": "AI" }
 }

@@ -7,7 +7,7 @@ import { fetchReleaseAssetSize } from '../release';
 type Context = { db: D1Database; now: string; actor: string; ray: string | null; fetchFn: typeof fetch };
 const keysOnly = (body: Record<string, unknown>, keys: readonly string[]): boolean => Object.keys(body).every((key) => keys.some((entry) => entry === key));
 
-const sha256 = async (bytes: Uint8Array): Promise<string> => {
+const sha256 = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 };

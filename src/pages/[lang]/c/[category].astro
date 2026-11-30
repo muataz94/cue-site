@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import CategoryView from '../../../components/CategoryView.astro';
 import itemsData from '../../../../data/items.json';
 import { isLang, t } from '../../../i18n';
+import { loadCpSite } from '../../../lib/cp/load';
 import { categoryPath } from '../../../lib/paths';
 import { categoryRoutes } from '../../../lib/routes';
 import type { Category, Item } from '../../../lib/types';
@@ -11,7 +12,7 @@ import '../../../styles/home.css';
 import '../../../styles/prompt.css';
 
 export function getStaticPaths() {
-  return categoryRoutes(visibleItems(itemsData as Item[]));
+  return categoryRoutes(visibleItems(itemsData as Item[], loadCpSite()));
 }
 
 interface Props {

@@ -1,7 +1,7 @@
 import {
   createSkill, createTemplate, deleteSkill, deleteTemplate, getPrompt, getSkill, getTemplate,
   getTemplateMedia, listPrompts, listSkills, listTemplates, transition, updatePrompt, updateSkill, updateTemplate,
-  type D1Database, type DbResult,
+  type D1Database,
 } from '../db';
 import { writeAudit } from '../audit';
 import { dbErrorResponse, errorResponse, jsonResponse } from '../http';
@@ -39,8 +39,6 @@ const updateKeys = {
 } as const;
 
 const invalidUnknown = (): Response => errorResponse('validation_failed', { fields: { body: 'unknown_key' } });
-const resultResponse = <T>(result: DbResult<T>, status = 200): Response =>
-  result.ok ? jsonResponse(status, { item: result.value }) : dbErrorResponse(result);
 
 async function audit(deps: Deps, action: 'create' | 'update' | 'delete' | 'transition', kind: Kind, id: string, detail: Record<string, unknown>): Promise<void> {
   await writeAudit(deps.db, { at: deps.now, actor: deps.actor, action, kind, targetId: id, detail, ray: deps.ray });
@@ -70,19 +68,23 @@ export async function listItems(kind: Kind, url: URL, deps: Deps): Promise<Respo
 }
 
 export async function getItem(kind: Kind, id: string, deps: Deps): Promise<Response> {
-  const result = kind === 'prompt' ? await getPrompt(deps.db, id)
-    : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
-  if (!result.ok) return dbErrorResponse(result);
   if (kind === 'template') {
+    const template = await getTemplate(deps.db, id);
+    if (!template.ok) return dbErrorResponse(template);
     const media = await getTemplateMedia(deps.db, id);
     if (!media.ok) return dbErrorResponse(media);
-    return jsonResponse(200, { item: result.value, media: media.value, live: { missing: templateLiveMissing(result.value, media.value) } });
+    return jsonResponse(200, { item: template.value, media: media.value, live: { missing: templateLiveMissing(template.value, media.value) } });
   }
-  if (kind === 'prompt' && 'approvedSha256' in result.value) {
-    const changedSinceApproval = result.value.hasPrompt && result.value.approvedSha256 !== null && result.value.promptSha256 !== result.value.approvedSha256;
-    return jsonResponse(200, { item: result.value, changedSinceApproval });
+  if (kind === 'prompt') {
+    const prompt = await getPrompt(deps.db, id);
+    if (!prompt.ok) return dbErrorResponse(prompt);
+    const row = prompt.value;
+    const changedSinceApproval = row.hasPrompt && row.approvedSha256 !== null && row.promptSha256 !== row.approvedSha256;
+    return jsonResponse(200, { item: row, changedSinceApproval });
   }
-  return jsonResponse(200, { item: result.value });
+  const skill = await getSkill(deps.db, id);
+  if (!skill.ok) return dbErrorResponse(skill);
+  return jsonResponse(200, { item: skill.value });
 }
 
 export async function createItem(kind: 'skill' | 'template', body: Record<string, unknown>, deps: Deps): Promise<Response> {
@@ -109,7 +111,7 @@ export async function patchItem(kind: Kind, id: string, body: Record<string, unk
       : await updateTemplate(deps.db, id, body.rev, fields, deps.now);
   if (!result.ok) return dbErrorResponse(result);
   await audit(deps, 'update', kind, id, { fields: Object.keys(fields), rev: result.value.rev });
-  return resultResponse(result);
+  return jsonResponse(200, { item: result.value });
 }
 
 export async function deleteItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
@@ -122,10 +124,18 @@ export async function deleteItem(kind: Kind, id: string, body: Record<string, un
 }
 
 export async function transitionItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
-  if (!keysOnly(body, ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  // approveAnyway is for skills only (13l): any other key, or the key on another kind, is still the generic unknown_key error.
+  if (!keysOnly(body, kind === 'skill' ? ['to', 'rev', 'approveAnyway'] : ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  if (own(body, 'approveAnyway') && typeof body.approveAnyway !== 'boolean') return errorResponse('validation_failed', { fields: { approveAnyway: 'invalid' } });
+  // approveAnyway only means something on a move to approved (B29): on any other move it is refused, never silently ignored.
+  if (own(body, 'approveAnyway') && body.to !== 'approved') return errorResponse('validation_failed', { fields: { approveAnyway: 'invalid' } });
   const current = kind === 'prompt' ? await getPrompt(deps.db, id)
     : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
   if (!current.ok) return dbErrorResponse(current);
+  // A skill without a known licence is approved only on purpose.
+  if (kind === 'skill' && body.to === 'approved' && 'repoOwner' in current.value && current.value.licenseSpdx === null && body.approveAnyway !== true) {
+    return errorResponse('validation_failed', { fields: { approveAnyway: 'required' } });
+  }
   if (kind === 'template' && body.to === 'approved') {
     const template = await getTemplate(deps.db, id);
     if (!template.ok) return dbErrorResponse(template);

@@ -212,3 +212,58 @@ it('guards PATCH, DELETE, upload and media routes of every kind against missing 
   expect(await opened.db.prepare('SELECT rev, status FROM templates WHERE id = ?').bind(id).first()).toMatchObject({ rev: 1, status: 'draft' });
   opened.close();
 });
+
+const promptInput = (videoId: string) => ({ videoId, title: 'T', hasPrompt: false, promptSha256: null, category: 'other' as const, publishedAt: '2026-11-01T00:00:00Z' });
+const auditCount = async (opened: Awaited<ReturnType<typeof openCpApp>>): Promise<number> =>
+  (await opened.db.prepare('SELECT COUNT(*) AS count FROM audit_log').first<{ count: number }>())?.count ?? -1;
+
+it('pages 51 items as 50 plus a cursor, then 1, with no overlap (13e list, re-audit N2)', async () => {
+  const opened = await openCpApp();
+  for (let n = 0; n < 51; n += 1) {
+    expect((await createPrompt(opened.db, promptInput(`p${String(n).padStart(10, '0')}`), '2026-11-29T08:00:00Z')).ok).toBe(true);
+  }
+  const first = await (await opened.app.fetch(opened.ownerRequest('GET', '/api/admin/prompts'))).json();
+  expect(first.items).toHaveLength(50);
+  expect(typeof first.nextCursor).toBe('string');
+  const second = await (await opened.app.fetch(opened.ownerRequest('GET', `/api/admin/prompts?cursor=${encodeURIComponent(first.nextCursor)}`))).json();
+  expect(second.items).toHaveLength(1);
+  expect(second.nextCursor).toBeNull();
+  const ids = [...first.items, ...second.items].map((entry: { videoId: string }) => entry.videoId);
+  expect(new Set(ids).size).toBe(51);
+  opened.close();
+});
+
+it('patches a prompt category override and refuses any other prompt field (13e prompts, re-audit N2)', async () => {
+  const opened = await openCpApp();
+  await createPrompt(opened.db, promptInput('abcdefghijk'), '2026-11-29T08:00:00Z');
+  const patched = await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/prompts/abcdefghijk', { rev: 1, fields: { categoryOverride: 'asmr' } }));
+  expect(patched.status, await patched.clone().text()).toBe(200);
+  expect(await opened.db.prepare('SELECT category_override, rev FROM prompts WHERE video_id = ?').bind('abcdefghijk').first()).toMatchObject({ category_override: 'asmr', rev: 2 });
+  const other = await opened.app.fetch(opened.ownerRequest('PATCH', '/api/admin/prompts/abcdefghijk', { rev: 2, fields: { title: 'Changed' } }));
+  expect(other.status).toBe(400);
+  expect(await opened.db.prepare('SELECT title, rev FROM prompts WHERE video_id = ?').bind('abcdefghijk').first()).toMatchObject({ title: 'T', rev: 2 });
+  opened.close();
+});
+
+it('answers 404 to DELETE of a prompt and keeps the row (13e prompts, re-audit N2)', async () => {
+  const opened = await openCpApp();
+  await createPrompt(opened.db, promptInput('abcdefghijk'), '2026-11-29T08:00:00Z');
+  expect((await opened.app.fetch(opened.ownerRequest('DELETE', '/api/admin/prompts/abcdefghijk', { rev: 1 }))).status).toBe(404);
+  expect((await opened.db.prepare('SELECT COUNT(*) AS count FROM prompts').first<{ count: number }>())?.count).toBe(1);
+  opened.close();
+});
+
+it('adds no audit row for a failed, non-forged write (13e audit, re-audit N2)', async () => {
+  const opened = await openCpApp();
+  const id = (await (await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', skill))).json()).item.id;
+  const before = await auditCount(opened);
+  expect(before).toBe(1);
+  const invalid = await opened.app.fetch(opened.ownerRequest('POST', '/api/admin/skills', { ...skill, repoName: 'other', tags: ['BAD TAG'] }));
+  expect(invalid.status).toBe(400);
+  const stale = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, { rev: 99, fields: { displayName: 'x' } }));
+  expect(stale.status).toBe(409);
+  const unknown = await opened.app.fetch(opened.ownerRequest('PATCH', `/api/admin/skills/${id}`, { rev: 1, fields: { bogus: 1 } }));
+  expect(unknown.status).toBe(400);
+  expect(await auditCount(opened)).toBe(before);
+  opened.close();
+});

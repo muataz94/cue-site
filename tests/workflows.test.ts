@@ -547,7 +547,7 @@ describe('real ingest workflow', () => {
       .map((line) => line.trim())
       .filter((line) => line.startsWith('git add '));
     expect(addLines).toEqual([
-      'git add -- data/items.json data/heartbeat.txt',
+      'git add --pathspec-from-file="$RUNNER_TEMP/apply-paths" --pathspec-file-nul',
     ]);
     expect(ingestText).toContain('gh pr merge "ingest/${RUN_ID}" --auto --squash');
     expect(ingestText).toContain('ci_url="$(gh workflow run ci.yml --ref "$branch")"');
@@ -906,5 +906,98 @@ describe('real security workflow', () => {
 
   it('is one of exactly three workflow files', () => {
     expect(readdirSync(workflowDirectory).sort()).toEqual(['ci.yml', 'ingest.yml', 'security.yml']);
+  });
+});
+
+// ---- 13h: the CP export pull ----
+
+const mainIngestText = lf(readFileSync(new URL('./fixtures/cp/ingest-main.yml', import.meta.url), 'utf8'));
+const expressions = (text: string): string[] => [...text.matchAll(/\$\{\{[\s\S]*?\}\}/gu)].map((match) => match[0]);
+const permissionAndUsesLines = (text: string): string[] =>
+  text.split('\n').filter((line) => /^\s*(?:permissions:|uses:|contents:|pull-requests:|actions:|checks:)/u.test(line));
+
+describe('ingest workflow CP pull (13h)', () => {
+  it('keeps uses lines, permission lines, expressions, triggers, job ids and conditions identical to main', () => {
+    expect(usesLines(ingestText)).toEqual(usesLines(mainIngestText));
+    expect(permissionAndUsesLines(ingestText)).toEqual(permissionAndUsesLines(mainIngestText));
+    expect(expressions(ingestText)).toEqual(expressions(mainIngestText));
+    expect(ingestText.split('\njobs:\n')[0]).toBe(mainIngestText.split('\njobs:\n')[0]);
+    expect(jobBlocks(ingestText).map((job) => job.id)).toEqual(['ingest', 'publish']);
+    for (const pattern of [/^    if: .*$/gmu, /^    timeout-minutes: .*$/gmu, /^    needs: .*$/gmu, /^    name: .*$/gmu, /^    runs-on: .*$/gmu]) {
+      expect(ingestText.match(pattern)).toEqual(mainIngestText.match(pattern));
+    }
+  });
+
+  it('has no expression inside any run body and no new expression anywhere', () => {
+    for (const body of runBodies(ingestText)) expect(body).not.toContain('${{');
+    expect(expressions(ingestText).length).toBe(expressions(mainIngestText).length);
+    expect(checkWorkflow('ingest.yml', ingestText)).toEqual([]);
+  });
+
+  it('adds the Pull CP export step to the ingest job only, between Run ingest and Update monthly heartbeat', () => {
+    const [ingest, publish] = jobBlocks(ingestText);
+    const names = [...ingest.text.matchAll(/^      - name: (.*)$/gmu)].map((match) => match[1]);
+    expect(names.indexOf('Pull CP export')).toBe(names.indexOf('Run ingest') + 1);
+    expect(names.indexOf('Update monthly heartbeat')).toBe(names.indexOf('Pull CP export') + 1);
+    expect(names.filter((name) => name === 'Pull CP export')).toHaveLength(1);
+    expect(publish.text).not.toContain('Pull CP export');
+    expect(ingestText.match(/scripts\/cp-pull\.ts/gu)).toHaveLength(1);
+  });
+
+  it('wraps the pull in a random stop-commands token and turns its WARN line into a fixed warning', () => {
+    const body = runBodies(ingestText).find((text) => text.includes('scripts/cp-pull.ts')) ?? '';
+    const open = body.indexOf('echo "::stop-commands::$token"');
+    const command = body.indexOf('npx tsx scripts/cp-pull.ts');
+    const close = body.indexOf('echo "::$token::"');
+    expect(body).toContain('token="$(openssl rand -hex 16)"');
+    expect(open).toBeGreaterThan(-1);
+    expect(command).toBeGreaterThan(open);
+    expect(close).toBeGreaterThan(command);
+    expect(body).toContain('status="${PIPESTATUS[0]}"');
+    expect(body).toContain("grep -q '^WARN cp-pull:' \"$RUNNER_TEMP/cp-pull.log\"");
+    expect(body).toContain('echo "::warning title=ingest::CP export not applied; data kept"');
+    expect(body).toContain('if [ "$status" -ne 0 ]; then\n  exit "$status"\nfi');
+  });
+
+  it('copies data/cp/site.json and the full media set into cp/ of the artifact only when they changed', () => {
+    const body = runBodies(ingestText).find((text) => text.includes('ingest-out')) ?? '';
+    expect(body).toContain('if [ -n "$(git status --porcelain -- data/cp public/media/cp)" ]; then');
+    expect(body).toContain('mkdir -p "$RUNNER_TEMP/ingest-out/cp/media"');
+    expect(body).toContain('cp -- data/cp/site.json "$RUNNER_TEMP/ingest-out/cp/site.json"');
+    expect(body).toContain('find public/media/cp -maxdepth 1 -type f -exec cp -- {} "$RUNNER_TEMP/ingest-out/cp/media/" \\;');
+    expect(body.indexOf('git status --porcelain')).toBeGreaterThan(body.indexOf('heartbeat.txt'));
+    expect(body.trimEnd().endsWith('node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-out"')).toBe(true);
+  });
+
+  it('applies the artifact in publish with --apply and stages the NUL path list, and nothing else', () => {
+    const publish = jobBlocks(ingestText)[1].text;
+    expect(publish).toContain('node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"\n');
+    expect(publish).toContain('node scripts/ci/check-ingest-artifact.mjs --apply "$RUNNER_TEMP/ingest-in" "$RUNNER_TEMP/apply-paths"');
+    expect(publish).toContain('git add --pathspec-from-file="$RUNNER_TEMP/apply-paths" --pathspec-file-nul');
+    expect(publish).not.toMatch(/git add -- /u);
+    expect(publish).not.toMatch(/cp -- "\$RUNNER_TEMP\/ingest-in/u);
+    const lines = publish.split('\n').map((line) => line.trim());
+    const order = [
+      'node scripts/ci/check-ingest-artifact.mjs --apply "$RUNNER_TEMP/ingest-in" "$RUNNER_TEMP/apply-paths"',
+      'git ls-files --modified --deleted --others --exclude-standard | node scripts/ci/check-ingest-artifact.mjs --paths > "$RUNNER_TEMP/publish-change-state"',
+      "grep -qx 'changed' \"$RUNNER_TEMP/publish-change-state\"",
+      'git switch -c "ingest/${RUN_ID}"',
+      'git add --pathspec-from-file="$RUNNER_TEMP/apply-paths" --pathspec-file-nul',
+    ].map((line) => lines.indexOf(line));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('keeps the network out of publish and the export fetch in the ingest job', () => {
+    const [ingest, publish] = jobBlocks(ingestText);
+    expect(publish.text).not.toMatch(/cp-pull|\bcurl\b|\bwget\b|\bfetch\b|cue-ai|workers\.dev/u);
+    expect(ingest.text).toContain('npx tsx scripts/cp-pull.ts');
+    expect(ingest.text).toContain('persist-credentials: false');
+    expect(ingest.text).not.toMatch(/\bcurl\b|\bwget\b/u);
+  });
+
+  it('adds exactly one git add line, the pathspec form', () => {
+    const addLines = ingestText.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('git add '));
+    expect(addLines).toEqual(['git add --pathspec-from-file="$RUNNER_TEMP/apply-paths" --pathspec-file-nul']);
   });
 });

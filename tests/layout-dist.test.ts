@@ -4,11 +4,13 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import itemsData from '../data/items.json';
 import { LANGS, otherLang, t } from '../src/i18n';
+import { loadCpSite } from '../src/lib/cp/load';
 import { presentCategories } from '../src/lib/routes';
 import { slugFor } from '../src/lib/slug';
 import { SOCIAL_LINKS } from '../src/lib/site';
 import type { Item } from '../src/lib/types';
 import { visibleItems } from '../src/lib/visible-items';
+import baseline from './fixtures/cp/dist-baseline.json';
 import { expectHtmlPolicy, isSiteMetadataLink } from './helpers/html-policy';
 
 const repositoryRoot = resolve(import.meta.dirname, '..');
@@ -122,7 +124,7 @@ describe('bilingual build output', () => {
 
   it.each(['en', 'ar'] as const)('renders the complete home structure and real-data state in %s', (lang) => {
     const page = html(`${lang}/index.html`);
-    const visible = visibleItems(itemsData as Item[]);
+    const visible = visibleItems(itemsData as Item[], loadCpSite());
     expect(page).toMatch(/\bid="library"/u);
     expect(page).toMatch(/\bid="faq"/u);
     expect(page.match(/<h1\b/gu)).toHaveLength(1);
@@ -138,7 +140,7 @@ describe('bilingual build output', () => {
 
 describe('prompt and category pages in the build', () => {
   const archive = itemsData as Item[];
-  const visible = visibleItems(archive);
+  const visible = visibleItems(archive, loadCpSite());
   const hiddenIds = archive.filter(({ hidden }) => hidden).map(({ id }) => id);
 
   function folders(path: string): string[] {
@@ -287,5 +289,48 @@ describe('CSP-safe and self-contained output', () => {
     expect(text).not.toMatch(/most used|most copied|fonts\.googleapis|fonts\.gstatic/iu);
     expect(files.filter((path) => extname(path) === '.woff2')).toHaveLength(4);
     expect(files.filter((path) => extname(path) === '.map')).toHaveLength(0);
+  });
+});
+
+describe('the Templates pages leave the existing pages alone (13k)', () => {
+  const normalize = (text: string): string => text.replace(/_astro\/[A-Za-z0-9._-]+/gu, '_astro/X');
+  const pick = (page: string, pattern: RegExp): string => normalize(page.match(pattern)?.[0] ?? '');
+  const pages: [string, 'en-home' | 'ar-home' | 'not-found'][] = [
+    ['en/index.html', 'en-home'],
+    ['ar/index.html', 'ar-home'],
+    ['404.html', 'not-found'],
+  ];
+
+  it.each(pages)('keeps the head and header of %s identical to the step 0 build', (path, key) => {
+    const page = html(path);
+    expect(pick(page, /<head>[\s\S]*?<\/head>/u)).toBe(baseline[key].head);
+    expect(pick(page, /<header class="site-header">[\s\S]*?<\/header>/u)).toBe(baseline[key].header);
+  });
+
+  it('lists no sitemap URL that was not built, and no alternate that points to a missing page', () => {
+    const sitemap = html('sitemap-0.xml');
+    const origin = new URL(sitemap.match(/<loc>([^<]+)<\/loc>/u)?.[1] ?? 'https://invalid.test/').origin;
+    const toFile = (url: string): string => {
+      expect(url.startsWith(`${origin}/`), url).toBe(true);
+      const path = url.slice(origin.length);
+      return join(distRoot, path.endsWith('/') ? `${path}index.html` : path);
+    };
+    const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1]);
+    const alternates = [...sitemap.matchAll(/<xhtml:link\b[^>]*\bhref="([^"]+)"/gu)].map((match) => match[1]);
+    expect(locations.length).toBeGreaterThan(0);
+    for (const url of [...locations, ...alternates]) expect(existsSync(toFile(url)), url).toBe(true);
+  });
+
+  it('builds a template page only with its screenshots in public/media/cp, and keeps those pages indexable', () => {
+    const templatePages = filesBelow(distRoot).filter((path) => /[\/](?:en|ar)[\/]templates[\/].*\.html$/u.test(path));
+    for (const path of templatePages) {
+      const page = readFileSync(path, 'utf8');
+      expect(page, path).not.toMatch(/noindex/iu);
+      expect(page, path).not.toMatch(/<(?:iframe|embed|object|frame)\b/iu);
+      for (const match of page.matchAll(/<img\b[^>]*\ssrc="(\/media\/cp\/[^"]+)"/gu)) {
+        expect(match[1], path).toMatch(/^\/media\/cp\/[0-9a-f]{64}\.(?:webp|png|jpg)$/u);
+        expect(existsSync(join(repositoryRoot, 'public', match[1].slice(1))), `${path}: ${match[1]}`).toBe(true);
+      }
+    }
   });
 });
