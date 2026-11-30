@@ -29,3 +29,18 @@ it('runs the hourly cron on cue-cp only', () => {
   expect(jsonc('cp').triggers).toEqual({ crons: ['47 * * * *'] });
   expect(jsonc('ai')).not.toHaveProperty('triggers');
 });
+
+it('binds Workers AI to cue-cp only, as exactly { binding: "AI" }, and adds no other binding', () => {
+  expect(jsonc('cp').ai).toEqual({ binding: 'AI' });
+  expect(jsonc('ai')).not.toHaveProperty('ai');
+  for (const name of ['cp', 'ai']) {
+    for (const key of ['vars', 'secrets', 'routes', 'route', 'kv_namespaces', 'r2_buckets', 'services', 'queues', 'durable_objects', 'browser', 'vectorize', 'hyperdrive', 'analytics_engine_datasets']) {
+      expect(jsonc(name), name + ' ' + key).not.toHaveProperty(key);
+    }
+  }
+});
+
+it('keeps cue-cp on the same D1 binding, cron and no preview URLs after the AI binding', () => {
+  expect(jsonc('cp')).toMatchObject({ name: 'cue-cp', main: 'src/cp.ts', workers_dev: true, preview_urls: false, triggers: { crons: ['47 * * * *'] } });
+  expect((jsonc('cp').d1_databases as unknown[]).length).toBe(1);
+});
