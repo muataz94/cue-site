@@ -127,6 +127,8 @@ export async function transitionItem(kind: Kind, id: string, body: Record<string
   // approveAnyway is for skills only (13l): any other key, or the key on another kind, is still the generic unknown_key error.
   if (!keysOnly(body, kind === 'skill' ? ['to', 'rev', 'approveAnyway'] : ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
   if (own(body, 'approveAnyway') && typeof body.approveAnyway !== 'boolean') return errorResponse('validation_failed', { fields: { approveAnyway: 'invalid' } });
+  // approveAnyway only means something on a move to approved (B29): on any other move it is refused, never silently ignored.
+  if (own(body, 'approveAnyway') && body.to !== 'approved') return errorResponse('validation_failed', { fields: { approveAnyway: 'invalid' } });
   const current = kind === 'prompt' ? await getPrompt(deps.db, id)
     : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
   if (!current.ok) return dbErrorResponse(current);

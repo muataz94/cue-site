@@ -70,7 +70,8 @@ function description(value: unknown): string | null {
   return checked.ok && checked.value === trimmed ? checked.value : null;
 }
 
-function validate(value: unknown): Draft | null {
+// Exported for a tool-supplied draft (13n, audit L6): it must pass exactly the checks an AI draft passes.
+export function validateDraft(value: unknown): Draft | null {
   if (!plain(value)) return null;
   const keys = Object.keys(value);
   if (keys.length !== 4 || !['descriptionEn', 'descriptionAr', 'category', 'tags'].every((key) => keys.includes(key))) return null;
@@ -99,7 +100,7 @@ export async function draftSkillText(ai: AiBinding | undefined, input: DraftInpu
     });
     const text = typeof reply === 'string' ? reply : plain(reply) && typeof reply.response === 'string' ? reply.response : null;
     const object = text === null ? null : firstObject(text);
-    return object === null ? null : validate(JSON.parse(object));
+    return object === null ? null : validateDraft(JSON.parse(object));
   } catch {
     return null;
   }
