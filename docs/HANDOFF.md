@@ -2,20 +2,20 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-30 (UTC+3) by Claude (PR #29 audit patch finished after Codex ran out of messages)
+Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B, N group done, next 13h)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13 bundle A |
-| Current task | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
-| Branch | `task-13-bundle-a-cp-worker` (from `main` at `73b8dbe`) |
-| Step | 13e, 13f, 13g and 13j complete; audit patch (H1, M1-M5, L1-L12) applied |
-| Status | PR #29 audit patch pushed, waiting for owner's merge |
-| PR | #29 `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
-| Feature commits | `ddf49cc`, `34e2e48`, `5bc0851`, `53e8fe3` |
-| Task prompt | `CODEX-TASK-13-BUNDLE-A-PROMPT.md` (attachment, not committed) |
+| Phase | Task 13 bundle B |
+| Current task | `feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)` |
+| Branch | `task-13-bundle-b-publish-and-pages` (from `main` at `4d00c9a`) |
+| Step | N group (re-audit N1-N5) done; next 13h, then 13i, 13k, 13l |
+| Status | in progress, nothing opened as a PR yet |
+| PR | none yet (the owner opens it) |
+| Agent | Claude Code |
+| Task prompt | `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
 
@@ -203,7 +203,7 @@ Last updated: 2026-11-30 (UTC+3) by Claude (PR #29 audit patch finished after Co
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised; wait for a new owner prompt.
+- [ ] Tasks 13m-13p remain unauthorised; wait for a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
@@ -274,9 +274,25 @@ Last updated: 2026-11-30 (UTC+3) by Claude (PR #29 audit patch finished after Co
 - [x] Verification rows: worker suite 26 files / 713 tests; full suite 69 files / 1561 tests at 30 s; build `Complete!`; `npm audit` 0; no diff in `.github`, `scripts`, `src`, `data`, `public`, `wrangler.jsonc`, `worker/migrations`, `worker/src/{auth,csrf,db,state}.ts`, their tests, `tests/helpers/{d1-sqlite,access-jwt}.ts`, `AGENTS.md`, `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`.
 - [x] Flaky under load (not weakened, no timeout edited): `worker/tests/cp-routes.test.ts` "allows 600 owner requests and limits request 601" sends 600 signed requests and can pass 5 s when the whole suite runs in parallel; my 13e new-window test seeds the counter instead of sending 601 requests.
 
+### Task 13 bundle B (branch `task-13-bundle-b-publish-and-pages`)
+
+- [x] Step 0 (2026-11-30): `main` at `4d00c9a`, clean tree, only the Task 12 stash, no open PRs, Node v22.23.5. Baseline: worker suite 26 files / 713 tests; full suite 69 files / 1561 tests; build `Complete!`; no timeouts. Timeout config: `vitest.config.ts` has none; the 120 s values are `BUILD_TIMEOUT_MS` constants in `build-hygiene`, `deploy-config`, `headers` and `seo-dist` tests, plus a 30 s constant in `deploy-config.test.ts` and an inline 30000 in `hidden-items.test.ts` (see B20). Gate counts: 15 items; visible today 0; visible under the spec rule 0; `data/cp/site.json` equals the 13b seed (true). `serializeCpSite(parseCpSite(seed))` is byte-identical. Template media slots are `{file, width, height}`. Repo facts re-checked: same, except the radius tokens are `--r-label`, `--r-control`, `--r-box`.
+- [x] Decisions P1-P12 (section 5 rows 187-198) and conflicts B1-B20 (section 7) recorded, applied by owner delegation.
+- [x] N1 (13g): default-export memo pinned, `1f29c85`. Red proof by temporary revert: `ai.ts` building a new app per request fails `export.test.ts` "the ai.ts default export memoizes ...".
+- [x] N2 (13e) `74d7de0`: item paging across 51 rows, prompt PATCH, prompt DELETE 404, no audit row for failed writes. Red proof by four temporary mutations of `admin-items.ts`, all killed.
+- [x] N2 (13f) `d092079`: stale-rev publish check, `invalid_site`, prompt sentinel over `audit_log` and every admin response, auto-approved draft under `reapprove_on_edit`. Red proof by four mutations of `sync.ts` and `export.ts`; the first stale-rev mutation survived because `transition()` already enforces the rev, so the proof mutates both the check and the rev passed.
+- [x] N2 (13g) `a24cc86`: export bytes equal `serializeCpSite`, and media only referenced by a hidden or a future template gives 404. Red proof by three mutations of `ai.ts` and `export.ts`.
+- [x] N2 (13j) `c14731a`: wrong declared mime for WebP and JPEG, 2561 px on both sides, WebP 2560x2560 accepted, and the same through the upload route. Red proof by four mutations of `image-meta.ts`.
+- [x] N3 (13e) `02ea8b6`: `audit.test.ts` now writes through the create and update routes with `NAME_SENTINEL_*` display names. Red proof: putting the name or the field values into the audit detail fails it.
+- [x] N4 (13e) `a920dc9`: bare `fetch(` banned outside `cp.ts` and `ai.ts`. Red proof: a scratch `fetch(` line in `ids.ts` fails it. The 13l modules must use an injected `fetchFn`.
+- [x] N5 (strict tsc, typescript 5.9.3 through `npx --package typescript@5`, no `package.json` or lockfile diff): 56 errors before. Fixed the 7 in `worker/src` (type-only, behaviour unchanged): `a06b936` (`admin-items.ts`, `admin-overview.ts`), `79b39e0` (`http.ts`, `media-store.ts`, `admin-templates-media.ts`), `cb39bcc` (`template-live.ts`). 49 remain, all outside the allowed files, listed in section 7.
+- [x] N6 handled at the squash merge of PR #29. N7: `ai.ts` memoises a failed export for 60 s; accepted (section 7).
+- [ ] 13h, 13i, 13k, 13l, the mutation table and the docs commit are not done yet.
+- [ ] Deferred: 13m stale-facts refresh and Skills pages; 13n `import_skill` MCP with tool drafts; the prototype download follow-gate (task to be named by the owner); the site-search effect of `place_search` (spec D11); a CI typecheck step (needs a dev dependency and an owner decision).
+
 ## 4. Exact next command
 
-Owner: ask Claude to re-check PR #29; say 'merge PR #29' after that; then tell Codex AUDIT DONE. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
+Claude Code: continue on `task-13-bundle-b-publish-and-pages` with 13h (`test(13h): red ...` then `feat(13h): ...`), then 13i, 13k, 13l, the mutation table, `docs/cp-setup.md`, the verify run and the PR body. Tasks 13m-13p remain unauthorised. After a crash use the RESUME block of `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md`.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -468,6 +484,18 @@ Owner: ask Claude to re-check PR #29; say 'merge PR #29' after that; then tell C
 | 184 | Bundle A Q10: images/Live guard | Magic-byte validation, upload/delete, metadata retained and complete Live-field list. Recommended default applied ("All defaults") | 2026-11-29 |
 | 185 | Bundle A Q11: release refresh | Dedicated unauthenticated bounded GitHub lookup and fixed errors. Recommended default applied ("All defaults") | 2026-11-29 |
 | 186 | Bundle A Q12: configs/rules | Two workers.dev configs, previews off, placeholder D1 ID, CP cron/migrations and setup commands. Recommended default applied ("All defaults") | 2026-11-29 |
+| 187 | Bundle B P1: gate rollout | Seed guard (`isUnpulledSeed`: gate off while `site.json` is the 13b seed) plus counts guard in `cp-pull` (`would_empty_site` when visible today > 0 and the new count is 0); `docs/cp-setup.md` tells the owner to set `auto_publish` or approve items before the first ingest. Applied by owner delegation (2026-11-30: 'now give me the next prompt for bundle B') | 2026-11-30 |
+| 188 | Bundle B P2: artifact layout | `ingest` job builds `items.json`, `heartbeat.txt` and `cp/{site.json,media/<sha>.<ext>}`; `check-ingest-artifact.mjs` accepts exactly that, uses anchored path regexes and a new `--apply <dir>` mode; `publish` uses `--apply` and a NUL pathspec file. Applied by owner delegation (same words) | 2026-11-30 |
+| 189 | Bundle B P3: pull limits | Two constant URL forms, `redirect: 'error'`, 10 s per request, 2 MB site.json, 409600 bytes per media file, 200 files, 80 MB and 120 s in total, only an `Accept` header. Applied by owner delegation (same words) | 2026-11-30 |
+| 190 | Bundle B P4: export unavailable or rejected | Keep `data/cp` and `public/media/cp` byte-unchanged, print one fixed `WARN cp-pull:` line, exit 0; the YouTube ingest is never blocked. Applied by owner delegation (same words) | 2026-11-30 |
+| 191 | Bundle B P5: what valid means | TS `parseCpSite` plus byte equality with `serializeCpSite`, sha256, magic bytes, Content-Type and size in `ingest`; a structural `.mjs` re-check in `publish` with a parity test over one hostile corpus. Applied by owner delegation (same words) | 2026-11-30 |
+| 192 | Bundle B P6: gate function | `visibleItems(items, cp?)`; pages pass `cp` loaded once by `src/lib/cp/load.ts`; a source test forces two arguments; a non-null prompt category replaces the item category in a new object; `hidden` always wins. Applied by owner delegation (same words) | 2026-11-30 |
+| 193 | Bundle B P7: Templates page set | Spec section 6 mapping; `/[L]/templates/` only when a template is placed there; one `btn-ember` on a detail page, none on index and category pages; the download follow-gate is not built (deferred). Applied by owner delegation (same words) | 2026-11-30 |
+| 194 | Bundle B P8: hreflang | Optional `languages` prop on `Base.astro` (default both); a single-language detail page emits only its alternate plus `x-default`; its language switch goes to the other language's templates index if built, else home. Applied by owner delegation (same words) | 2026-11-30 |
+| 195 | Bundle B P9: i18n | Only the 13k table keys, in both JSON files; parity and banned-phrase checks unchanged. Applied by owner delegation (same words) | 2026-11-30 |
+| 196 | Bundle B P10: Workers AI | `ai` binding in `worker/wrangler.cp.jsonc` only; hand-typed binding; one model constant `@cf/meta/llama-3.1-8b-instruct-fast` [verify]; one call per import with exactly `messages` and `max_tokens: 600`; `ai.drafting = off` means no call. Applied by owner delegation (same words) | 2026-11-30 |
+| 197 | Bundle B P11: skill import rules | The import inserts its own `pending_review` row (`created_by: 'owner'`); camelCase `needsCheck` names; `approveAnyway: true` required to approve a skill with `no_license`; install command taken from a fenced README block by regex and never run; cron retries one `pending`/`rate_limited` skill per run. Applied by owner delegation (same words) | 2026-11-30 |
+| 198 | Bundle B P12: GitHub requests | Two unauthenticated GETs built with `encodeURIComponent`, exact headers, `redirect: 'manual'` with one allowed `api.github.com/repositories/<id>` hop, 5 s, 256 KB caps; 404 gives 400 `url: not_found`; 403/429 gives 202 `rate_limited`; 304 uses the cache; `homepage` never fetched. Applied by owner delegation (same words) | 2026-11-30 |
 
 ## 6. [verify] items and results
 
@@ -751,6 +779,40 @@ Owner: ask Claude to re-check PR #29; say 'merge PR #29' after that; then tell C
 - Task 12: Cloudflare zone items (Always Use HTTPS, zone HSTS, WAF, Bot Fight Mode) and registrar items stay `N/A` until a custom domain exists.
 - Task 12: Task 13 inputs: Access, D1 and admin paths need their own headers and robots rules in Task 13, not here.
 - Task 12: the `security` job downloads gitleaks from github.com release assets; a new gitleaks version means a new reviewed PR that changes `GITLEAKS_VERSION` and `GITLEAKS_SHA256` together (Dependabot does not update them).
+
+### Task 13 bundle B conflicts resolved
+
+| # | Conflict | Resolution |
+|---|---|---|
+| B1 | Spec wants one shared validator, but the `publish` job runs no `npm`/`tsx`, so the `.mjs` checker cannot import TS | TS validation in the `ingest` job, a structural `.mjs` re-check in `publish`, and a parity test (P5) |
+| B2 | Spec section 2 item 6 allows only the fixed `site.json` URL, but media come from `/export/v1/media/<sha>` | AGENTS.md also allows the media URL built from a validated sha256 |
+| B3 | Spec 13i `visibleItems(items, cp)` vs "`hidden-items.test.ts` unchanged" | Optional `cp`; a source test forces the pages to pass it (P6) |
+| B4 | Spec "nothing live disappears" vs a build rule that hides every unapproved item | Seed guard plus counts guard (P1); owner rollout steps in `docs/cp-setup.md` |
+| B5 | 13h and 13i ship in one PR while `data/cp/site.json` is still the 13b seed | The seed guard keeps the gate off until the first real pull (P1) |
+| B6 | Spec says hreflang lists only existing languages, but `Base.astro` always emits both | Optional `languages` prop, default unchanged (P8) |
+| B7 | No language-switch target for a single-language template page | The other language's templates index, else its home page (P8) |
+| B8 | Spec does not say when `/[L]/templates/` is built | Only with at least one matching template (P7) |
+| B9 | Spec 13l test "cron retries" vs 13m "facts refresh" | 13l retries `pending`/`rate_limited`; 13m refreshes stale `ok` (P11) |
+| B10 | Spec `needs_check` names are snake_case, API keys are camelCase | Follow `db.ts`: camelCase (P11) |
+| B11 | Spec `approve_anyway` is not in bundle A's transition body allowlist | `approveAnyway`, skills only (P11) |
+| B12 | Bundle A config test allows only the `DB` binding | Add the `AI` binding to `wrangler.cp.jsonc` only; see B21 for the guard test it also touches |
+| B13 | Spec "download follow-gate stays" but the prototype is not in the repo | Deferred; a plain link in 13k (P7) |
+| B14 | `system` cannot move skills to `pending_review` | The import inserts the row with a fixed status in its own SQL (P11) |
+| B15 | Spec file list for 13h has no apply script | An `--apply` mode inside `check-ingest-artifact.mjs` (P2) |
+| B16 | Spec architecture says "same run" but the workflow has two jobs with different credentials | Fetch in `ingest` (read-only), apply in `publish` (P2) |
+| B17 | "One commit per sub-task" vs the AGENTS.md TDD red-first rule | Exactly two commits per sub-task; docs and handoff commits are separate |
+| B18 | Bundle A deferred "[verify] sync CPU at about 1 MB" to 13h | Owner live check in `docs/cp-setup.md`, not an agent step |
+| B19 | Hard blocker 7: `parseGithubRepoUrl` in `src/lib/cp/validate.ts` uses a lazy `{1,100}?` repo group and the `i` flag, while spec threat 5 shows a greedy `{1,100}` | Treated as equivalent by owner decision (2026-11-30): both accept the same URLs and differ only in the captured name for `.git` URLs (`r.git` gives `r` in the code, which is the safer behaviour). `validate.ts` is not edited; a test pins `.../r.git` giving `r` |
+| B20 | The prompt expects shared 30 s and 120 s timeout settings, but `vitest.config.ts` has none | Leave `vitest.config.ts` and the existing constants alone; apply the rerun rule (`--testTimeout=30000`, once, per file); new process-spawning tests get an explicit 30_000 timeout in their own file |
+| B21 | `worker-source-guards.test.ts` bans a `"ai"` config key for both Worker configs, which 13l's required `AI` binding violates | Decided in 13l: the ban stays for `wrangler.ai.jsonc` and for every other key; `wrangler.cp.jsonc` may carry exactly the `ai` binding, and `wrangler-config.test.ts` pins its exact shape |
+
+N5 strict tsc (typescript 5.9.3), 49 errors left after the `worker/src` fixes, none fixed on purpose:
+- frozen files: `scripts/ingest.ts` (2), `vitest.config.ts` (1);
+- test files outside the section 3 list: `tests/wait-for-run.test.ts` (16), `tests/prompt-render.test.ts` (5), `tests/home-render.test.ts` (4), `tests/seo-head.test.ts` (5), `tests/ingest.test.ts` (2), `tests/back-to-top.test.ts` (1), `tests/helpers/cp-app.ts` (1), `worker/tests/db.test.ts` (4), `worker/tests/template-live.test.ts` (3), `worker/tests/http.test.ts` (1);
+- test files in the list but "add tests only": `worker/tests/sync.test.ts` (1), `worker/tests/m5-13f.test.ts` (1, a deliberate key-order fixture), `worker/tests/m5-13j.test.ts` (1), `tests/check-ingest-artifact.test.ts` (1);
+- root causes: `.astro` module typings missing for the render tests (needs `astro/client` types or a `tsconfig.json` change), the hand-typed `D1Database` in `worker/src/db.ts` (frozen; "Promise-only D1 types" is already a deferred item), and `Uint8Array<ArrayBufferLike>` versus `BodyInit` in test code.
+
+N7: `worker/src/ai.ts` memoises a failed export (`{ ok: false }`) for 60 s, so a transient D1 error is served as 500 for up to a minute. Accepted.
 
 ## 8. Environment notes
 
@@ -1119,4 +1181,8 @@ Audit (separate Opus agent, PR #28): verdict approve with patch. No security def
 
 ### Task 13 bundle A: feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)
 
-Audit: pending; a separate Opus agent fills this block. Audit may split by sub-task commit.
+Merged as `4d00c9a` (PR #29); re-audit N1-N5 closed in bundle B by `1f29c85`, `74d7de0`, `d092079`, `a24cc86`, `c14731a`, `02ea8b6`, `a920dc9`, `a06b936`, `79b39e0`, `cb39bcc`; N6 handled at the squash merge. The PR #29 checklist had 8 of 20 boxes ticked, and its "step 0 baseline 22 files / 667 tests" label was the `52617c5` count, not the `73b8dbe` count.
+
+### Task 13 bundle B: feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)
+
+Audit: pending; a separate Opus agent fills this block. The audit splits 13h (.github/, scripts/, AGENTS.md) from the rest.
