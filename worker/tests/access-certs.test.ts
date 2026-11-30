@@ -1,7 +1,9 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createAccessKeyCache, getAccessKeys } from '../src/access-certs';
-import { ENV, TEAM, jwksOf, makeRsaKey } from '../../tests/helpers/access-jwt';
+import { createCpApp } from '../src/cp';
+import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
+import { AUD, ENV, NOW, OWNER, TEAM, jwksOf, makeRsaKey, signJwt } from '../../tests/helpers/access-jwt';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -42,4 +44,27 @@ it('throttles forced refreshes, refreshes after an hour, and keeps a valid cache
     fetchFn.mockResolvedValueOnce(response);
     await expect(getAccessKeys(cache, ENV, fetchFn, 7_200_000, { force: false })).resolves.toMatchObject({ ok: true });
   }
+});
+
+it('refetches once when an otherwise valid token has an unknown kid', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  const first = makeRsaKey('first');
+  const second = makeRsaKey('second');
+  let calls = 0;
+  const app = createCpApp({
+    env: { DB: opened.db, ...ENV },
+    fetchFn: async () => Response.json(jwksOf(calls++ === 0 ? first : second)),
+    clock: () => NOW * 1000,
+    random: (length) => new Uint8Array(length),
+    keyCache: createAccessKeyCache(),
+  });
+  const token = signJwt({
+    header: { alg: 'RS256', kid: second.kid, typ: 'JWT' },
+    payload: { iss: `https://${TEAM}`, aud: AUD, exp: NOW + 600, iat: NOW, email: OWNER, type: 'app' },
+    key: second,
+  });
+  expect((await app.fetch(new Request('https://cue-cp.example/api/admin/settings', { headers: { 'Cf-Access-Jwt-Assertion': token } }))).status).toBe(200);
+  expect(calls).toBe(2);
+  opened.close();
 });
