@@ -52,3 +52,10 @@ it('keeps Worker configs free of vars, secrets, routes and preview URLs', () => 
     expect(text, name).toContain('"preview_urls": false');
   }
 });
+
+it('bans a bare fetch( call outside cp.ts and ai.ts (re-audit N4)', () => {
+  for (const [name, source] of sources()) {
+    if (name === 'cp.ts' || name === 'ai.ts') continue;
+    expect(source, name).not.toMatch(/(?<![\w.])fetch\(/);
+  }
+});
