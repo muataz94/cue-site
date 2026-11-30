@@ -1,6 +1,8 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { serializeCpSite } from '../../src/lib/cp/site-data';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
+import { createAccessKeyCache } from '../src/access-certs';
+import { createCpApp } from '../src/cp';
 import { ITEMS_URL, SITE_URL, syncFromMain } from '../src/sync';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
@@ -55,6 +57,26 @@ it('publishes only the exact approved revision listed on main', async () => {
   expect(result.publishCheck.updated).toBe(1);
   const row = await opened.db.prepare('SELECT status, published_rev FROM prompts WHERE video_id = ?').bind('abcdefghijk').first<Record<string, unknown>>();
   expect(row).toMatchObject({ status: 'published', published_rev: 2 });
+  opened.close();
+});
+
+it('writes whole-second timestamps through the scheduled publish check', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  opened.db.exec("INSERT INTO prompts(video_id,title,has_prompt,prompt_sha256,approved_sha256,category,category_override,published_at,status,rev,published_rev,first_seen_at,updated_at) VALUES('abcdefghijk','Title',1,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','other',NULL,'2026-11-29T08:00:00Z','approved',2,NULL,'2026-11-29T08:00:00Z','2026-11-29T08:00:00Z')");
+  const site = serializeCpSite({ version: 1, youtube: { autoPublish: false }, prompts: [{ id: 'abcdefghijk', category: null, rev: 2 }], skills: [], templates: [] });
+  const app = createCpApp({
+    env: { DB: opened.db, ACCESS_AUD: '', ACCESS_TEAM_DOMAIN: '', OWNER_EMAIL: '' },
+    fetchFn: async (url) => new Response(String(url) === ITEMS_URL ? text([]) : site),
+    clock: () => 1_800_000_000_123,
+    random: (length) => new Uint8Array(length),
+    keyCache: createAccessKeyCache(),
+  });
+  await expect(app.scheduled()).resolves.toBeUndefined();
+  expect(await opened.db.prepare('SELECT status, updated_at FROM prompts WHERE video_id = ?').bind('abcdefghijk').first())
+    .toMatchObject({ status: 'published', updated_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/) });
+  const runs = (await opened.db.prepare("SELECT started_at, finished_at FROM sync_runs WHERE source = 'publish_check'").all()).results;
+  expect(runs).toEqual([{ started_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/), finished_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/) }]);
   opened.close();
 });
 
