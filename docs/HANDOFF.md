@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-11-29 (UTC+3) by Codex (Task 13 bundle A ready for PR)
+Last updated: 2026-11-30 (UTC+3) by Claude (PR #29 audit patch finished after Codex ran out of messages)
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-29 (UTC+3) by Codex (Task 13 bundle A ready for PR)
 | Phase | Task 13 bundle A |
 | Current task | `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
 | Branch | `task-13-bundle-a-cp-worker` (from `main` at `73b8dbe`) |
-| Step | 13e, 13f, 13g and 13j complete; PR open for audit |
-| Status | PR open, waiting for audit |
+| Step | 13e, 13f, 13g and 13j complete; audit patch (H1, M1-M5, L1-L12) applied |
+| Status | PR #29 audit patch pushed, waiting for owner's merge |
 | PR | #29 `feat: CP worker core, YouTube sync, export and templates API (task 13 bundle A)` |
 | Feature commits | `ddf49cc`, `34e2e48`, `5bc0851`, `53e8fe3` |
 | Task prompt | `CODEX-TASK-13-BUNDLE-A-PROMPT.md` (attachment, not committed) |
@@ -239,10 +239,44 @@ Last updated: 2026-11-29 (UTC+3) by Codex (Task 13 bundle A ready for PR)
 - [x] Task 13g red `c36e871`, green `5bc0851`: export/AI-route tests first failed on missing modules, then passed.
 - [x] Task 13j red `a6bd1e5`, green `53e8fe3`: image/release/live/media tests first failed on missing modules/routes, then passed.
 - [ ] Deferred: 13n proposals approve/reject, token field allowlists and per-token/IP rate buckets; 13h ingest pull/export paths; 13o re-approve button and waiting label; owner follow-up placeholder D1 ID PR.
+- [x] Audit patch (2026-11-30, Claude, continuing Codex): baseline was the pushed head `e323aa0` (Codex had already pushed all its commits), not `52617c5`.
+- [x] Step 0 counts at `e323aa0`: worker suite 22 files / 667 tests; `npm test` 65 files / 1515 tests with one Windows 5 s timeout flake (`tests/ingest.test.ts` "exits 1 and preserves items.json with unparseable publishedAt", 7.9 s; not in the known list); `npx vitest run --testTimeout=30000` 65 files / 1515 tests pass; build `Complete!`.
+- [x] Final counts at the audit-patch head: worker suite 26 files / 713 tests pass; `npm test` 69 files / 1561 tests with one known Windows flake (`tests/deploy-config.test.ts` "wires the guard into the Astro config", 31.5 s under load); `npx vitest run --testTimeout=30000` 69 files / 1561 tests pass; `npm run build` `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities. Strict `tsc` was NOT run (TypeScript is not installed; the auditor runs it).
+- [x] Red lines (red commit, then fix): H1 `8af1bac` -> `c4263cd`; M2 `14a1d67` -> `54d3057`; M3/L2 `ea79a9e` -> `19a3a11`; L6 `6631f05` -> `a91c304`; L1 `39acf26` -> `bd0d739`; L5 overview per-source `720d896` -> `5e5ecd4`.
+- [x] Red proven by temporary revert (fix was already in `e4ba3dd`, test commit follows the fix): L3 `96f3bbc` (http.ts hunk), L4 `ec7110b` (admin-items.ts hunk), L5 audit paging `c066169` (audit.ts LIMIT hunks), L7 `02c41c7` (old regex from `52617c5` fails the fixture test; changing `{0,61}` to `{0,60}` in the copy fails the parity test), M1 memo `32b6eff` (real D1 row change, injected clock, no sleep; not tautological).
+- [x] Defect found in `e4ba3dd` and fixed red/green: the overview used `LIMIT 2` over all sources, so two newer youtube runs hid the latest publish_check run. Now one `LIMIT 1` query per source.
+- [x] L1: `diff.current` now reads the target row through `getPrompt`, `getSkill` and `getTemplate`; no `db.ts` change was needed, so nothing is deferred to 13n.
+- [x] M5 matrix: `56395d5`, `097b2ac`, `21a975c` (13e), `ba0ee3a` (13f), `538baac` (13g), `1c3947e` (13j); guards `9d74908`. Existing 13e tests from Codex: `98480fc` (rate limit 600/601), `7494796`, `e323aa0` (certs). `bc38fea`, `bbe203d` (H1), `3cdc15f` (13f).
+- [x] Guard proofs (scratch violation, failing run, `git restore`): `ghp_` literal in http.ts fails the credential guard; `https://evil.example/x` in http.ts fails the URL allowlist; `Authorization` in http.ts fails the ban list; a template literal in the audit.ts SQL block fails the SQL-literal guard; a dynamic `db.prepare(s)` in http.ts fails the prepare-argument guard; a `vars` block in wrangler.cp.jsonc fails the config scan; changing the cron in wrangler.cp.jsonc fails the wrangler guard.
+- [x] Mutation table (each applied alone to the working tree, full worker suite run, reverted with `git restore`, tree clean before the next; none committed). Killing tests are in `worker/tests`:
+
+| # | Mutation | Killed by | Killed |
+|---|---|---|---|
+| 1 | Skip the CSRF and auth guard on PATCH /templates/:id | m5-13e.test.ts "guards PATCH, DELETE, upload and media routes ..." (survived first; test added in `21a975c`) | yes |
+| 2 | Allow `status` in fields | m5-13e.test.ts "rejects forbidden keys in fields ..." (survived first because `db.ts` also rejects it; exact `unknown_key` assertion added in `21a975c`) | yes |
+| 3 | Drop the `rev` check on PATCH | cp-routes.test.ts "creates, gets, lists, patches and soft-deletes a skill ..." | yes |
+| 4 | Cap JSON body at 65537 | http.test.ts "enforces the streamed cap and accepts exactly 65536 bytes" | yes |
+| 5 | Skip the audit write on DELETE | cp-routes.test.ts "creates, gets, lists, patches and soft-deletes a skill ..." | yes |
+| 6 | Hide at `>` instead of `>=` for hide_after | export.test.ts "uses inclusive showFrom and exclusive hideAfter boundaries" | yes |
+| 7 | Show at `>=` instead of `>` for show_from | export.test.ts "uses inclusive showFrom and exclusive hideAfter boundaries" | yes |
+| 8 | Export a template with no desktop screenshot | export.test.ts "excludes a template without a desktop image ..." | yes |
+| 9 | Serve unreferenced media from cue-ai | m5-13g.test.ts "serves referenced media with nosniff and refuses unreferenced media" | yes |
+| 10 | Sync approves without auto_publish | sync.test.ts "creates draft and pending-review rows ..." | yes |
+| 11 | Sync changes an approved status when the prompt changes | m5-13f.test.ts "keeps an approved prompt approved when its text changes ..." | yes |
+| 12 | Accept trailing data after IEND | image-meta.test.ts "rejects MIME mismatches, animation, invalid dimensions and trailing data" | yes |
+| 13 | Follow a redirect in the release fetch | http.test.ts "does not follow redirects" | yes |
+| 14 | Send an Authorization header in release.ts | release.test.ts "fetches the exact unauthenticated GitHub release API asset" | yes |
+| 15 | Accept 2561 px | image-meta.test.ts "rejects MIME mismatches, animation, invalid dimensions and trailing data" | yes |
+| 16 | Run the rate limit before auth | cp-routes.test.ts "rejects a forged write before rate-limit or audit writes" | yes |
+| 17 | Refetch certs on every unknown kid | access-certs.test.ts "throttles forced refreshes ..." and m5-13e.test.ts "does not refetch certs for a second unknown kid ..." | yes |
+| 18 | Echo the unknown key name in a 400 | mass-assign.test.ts "rejects unknown create fields without echoing their names" | yes |
+
+- [x] Verification rows: worker suite 26 files / 713 tests; full suite 69 files / 1561 tests at 30 s; build `Complete!`; `npm audit` 0; no diff in `.github`, `scripts`, `src`, `data`, `public`, `wrangler.jsonc`, `worker/migrations`, `worker/src/{auth,csrf,db,state}.ts`, their tests, `tests/helpers/{d1-sqlite,access-jwt}.ts`, `AGENTS.md`, `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`.
+- [x] Flaky under load (not weakened, no timeout edited): `worker/tests/cp-routes.test.ts` "allows 600 owner requests and limits request 601" sends 600 signed requests and can pass 5 s when the whole suite runs in parallel; my 13e new-window test seeds the counter instead of sending 601 requests.
 
 ## 4. Exact next command
 
-Owner: ask Claude to audit PR #29; say `merge PR #29` after the audit; then type `AUDIT DONE` to Codex. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
+Owner: ask Claude to re-check PR #29; say 'merge PR #29' after that; then tell Codex AUDIT DONE. Tasks 13h, 13i, 13k, 13l and 13m-13p remain unauthorised. Owner setup steps in `docs/cp-setup.md` come after merge.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -590,6 +624,11 @@ Owner: ask Claude to audit PR #29; say `merge PR #29` after the audit; then type
 | Bundle A Workers Builds D1 migration permission | First remote deploy | pending | 2026-11-29 |
 | Bundle A D1 BLOB result form | First live media read | pending | 2026-11-29 |
 | Bundle A workers.dev same-site and CF_Authorization SameSite | Owner Access check | pending | 2026-11-29 |
+| Bundle A M4: D1 queries per Worker invocation on the free plan; the sync loop runs 1-2 queries per item and export one per template; cron may fail around 45 items; check live | Owner live check after deploy | pending | 2026-11-30 |
+| Bundle A free-tier numbers (Workers requests, CPU time, D1 rows read and written, D1 storage) | Owner reads the Cloudflare dashboard after deploy | pending | 2026-11-30 |
+| Bundle A sync CPU near the 1 MB items.json limit | Owner live check after deploy | pending | 2026-11-30 |
+| Bundle A D1 Time Travel availability and retention on the free plan | Owner live check | pending | 2026-11-30 |
+| Bundle A Workers Builds root directory and non-production branch build flags | Owner checks the two Workers Builds projects | pending | 2026-11-30 |
 
 ## 7. Known issues and deviations
 
@@ -614,6 +653,18 @@ Owner: ask Claude to audit PR #29; say `merge PR #29` after the audit; then type
 
 - Task 13 bundle A limitation: audit write after the repository write is not atomic.
 - Task 13 bundle A limitation: orphan media rows can remain when `setTemplateMedia` fails after `putMedia`; no GC exists yet.
+- L3 outcome: `dbErrorResponse` names the field when `db.ts` supplies one, but `db.ts` returns no field for duplicates, so the route still answers `{fields:{body:'taken'}}` for a duplicate slug or repo. Naming the field needs a `db.ts` change (frozen in this bundle).
+- L7: access-certs.ts copies TEAM_PATTERN with a parity test; exporting it from auth.ts is deferred to a bundle that may touch auth.ts.
+- L8: orphan media is a known limitation (see above); kept.
+- L9: the pushed commits have a blank line between the two trailer lines; left as is (no history rewrite).
+- L10: some earlier commits mix scopes; left as is (no history rewrite).
+- L11: `git grep 'Bearer '` shows hits in `worker/tests/worker-source-guards.test.ts`; they are the guard's own pattern, a false positive.
+- L12: recorded only. The text of L12 was not in the resume prompt; the auditor should confirm it.
+- The CSP header ends with a trailing `;`; harmless, kept.
+- `db.ts` is exempt from the Date guard (it validates timestamps and builds none for writes).
+- `routes/admin-sync.ts` uses `Date.parse` on stored timestamps for the Sync-now check; allowed because it parses, not reads the clock.
+- The Sync-now rate check reads the last run and then writes a new one; it is not atomic, so two simultaneous clicks can both run. Accepted for a single owner.
+- Test commits for e4ba3dd items follow the fix (red proven by temporary revert).
 
 - Task 11 (in progress): the checklist is `docs/launch-checklist.md`. Open: Lighthouse, console, keyboard, share preview, avatar, About and description links, Search Console (tag in its own PR, then Verify and sitemap), and every prompt-page row until the first real prompt exists.
 - Task 11 finding, HIGH (implementation fixed by PR #18 `1eaa7de` and PR #19 `6861268`; stale-repair path verified live): PR #18 added bounded polling for a just-dispatched run, but live run #6 proved that `gh run watch` could still receive HTTP 404 after the poll succeeded. PR #19 replaced that split flow with whole-run API polling. Scheduled run #7 (`45908107789`) then bridged PR #13, which auto-merged as `4284e34`. Still open: the new-PR path on the next bot PR, and the owner's OK to delete `ingest/45833401114`.
