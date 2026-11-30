@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { openCpApp } from '../../tests/helpers/cp-app';
-import { jpeg, png } from '../../tests/helpers/images';
+import { jpeg, png, webp } from '../../tests/helpers/images';
 import { sniffImage } from '../src/image-meta';
 import { fetchReleaseAssetSize } from '../src/release';
 
@@ -86,4 +86,36 @@ it('maps an oversized body, bad JSON and unsafe sizes to upstream_unavailable (1
     await expect(fetchReleaseAssetSize(asset(size), URL_OK, 'own'), String(size)).resolves.toEqual({ ok: false, code: 'upstream_unavailable' });
   }
   await expect(fetchReleaseAssetSize(asset(2147483648), URL_OK, 'own')).resolves.toEqual({ ok: true, bytes: 2147483648 });
+});
+
+it('rejects a wrong declared mime for WebP and JPEG, and accepts the right one (13j images, re-audit N2)', () => {
+  expect(sniffImage(webp(), 'image/png')).toEqual({ ok: false, reason: 'mime_mismatch' });
+  expect(sniffImage(webp(), 'image/jpeg')).toEqual({ ok: false, reason: 'mime_mismatch' });
+  expect(sniffImage(jpeg(), 'image/png')).toEqual({ ok: false, reason: 'mime_mismatch' });
+  expect(sniffImage(jpeg(), 'image/webp')).toEqual({ ok: false, reason: 'mime_mismatch' });
+  expect(sniffImage(webp(), 'image/webp')).toMatchObject({ ok: true, mime: 'image/webp' });
+  expect(sniffImage(jpeg(), 'image/jpeg')).toMatchObject({ ok: true, mime: 'image/jpeg' });
+});
+
+it('enforces the 2560 pixel limit on both sides for every format (13j images, re-audit N2)', () => {
+  expect(sniffImage(png(1, 2561), 'image/png')).toEqual({ ok: false, reason: 'dimensions' });
+  expect(sniffImage(png(2561, 1), 'image/png')).toEqual({ ok: false, reason: 'dimensions' });
+  expect(sniffImage(jpeg(1, 2561), 'image/jpeg')).toEqual({ ok: false, reason: 'dimensions' });
+  expect(sniffImage(webp(1, 2561), 'image/webp')).toEqual({ ok: false, reason: 'dimensions' });
+  expect(sniffImage(webp(2561, 1), 'image/webp')).toEqual({ ok: false, reason: 'dimensions' });
+  expect(sniffImage(webp(2560, 2560), 'image/webp')).toEqual({ ok: true, mime: 'image/webp', width: 2560, height: 2560 });
+  expect(sniffImage(png(2560, 2560), 'image/png')).toMatchObject({ ok: true, width: 2560, height: 2560 });
+});
+
+it('refuses an upload whose Content-Type does not match its bytes through the route (13j route, re-audit N2)', async () => {
+  const opened = await openCpApp();
+  const id = await createTemplate(opened);
+  const path = `/api/admin/templates/${id}/media/desktop?rev=1`;
+  const mismatch = await opened.app.fetch(opened.ownerRawRequest('PUT', path, webp(), 'image/jpeg'));
+  expect(mismatch.status).toBe(400);
+  const tall = await opened.app.fetch(opened.ownerRawRequest('PUT', path, webp(1, 2561), 'image/webp'));
+  expect(tall.status).toBe(400);
+  const ok = await opened.app.fetch(opened.ownerRawRequest('PUT', path, webp(2560, 2560), 'image/webp'));
+  expect(ok.status, await ok.clone().text()).toBe(200);
+  opened.close();
 });
