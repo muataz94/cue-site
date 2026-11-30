@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { constants } from 'node:fs';
 import { existsSync, readdirSync } from 'node:fs';
 import { parseCpSite, serializeCpSite } from '../src/lib/cp/site-data';
 import { OWN_RELEASE, SK_A, TP_A, richSite, richText, template } from './fixtures/cp/build-site';
@@ -22,6 +23,7 @@ import {
   checkCpSiteText,
   checkHeartbeatText,
   checkItemsText,
+  readRegularFile,
 } from '../scripts/ci/check-ingest-artifact.mjs';
 
 type ItemRecord = Record<string, unknown>;
@@ -450,6 +452,29 @@ describe('checkArtifactDir reads each cp/ file once, through one open handle (13
     const directory = temporaryArtifactDirectory();
     writeCpArtifact(directory, richText(media), { [media.desktop]: big });
     expect(checkArtifactDir(directory)).toEqual({ ok: false, reason: 'invalid-cp' });
+  });
+
+  it('readRegularFile returns the bytes of a regular file and flags one over the limit', () => {
+    const directory = temporaryArtifactDirectory();
+    writeFileSync(join(directory, 'ok.bin'), new Uint8Array([1, 2, 3]));
+    writeFileSync(join(directory, 'big.bin'), new Uint8Array(11));
+    expect(Array.from((readRegularFile(join(directory, 'ok.bin'), 10) as { bytes: Uint8Array }).bytes)).toEqual([1, 2, 3]);
+    expect(readRegularFile(join(directory, 'big.bin'), 10)).toEqual({ tooLarge: true });
+    expect(readRegularFile(join(directory, 'missing.bin'), 10)).toBeNull();
+    expect(readRegularFile(directory, 10)).toBeNull();
+  });
+
+  it('readRegularFile does not follow a symlink where O_NOFOLLOW exists', () => {
+    const directory = temporaryArtifactDirectory();
+    writeFileSync(join(directory, 'real.bin'), new Uint8Array([1]));
+    try {
+      symlinkSync(join(directory, 'real.bin'), join(directory, 'link.bin'), 'file');
+    } catch (error) {
+      expect(['EPERM', 'EACCES', 'UNKNOWN']).toContain((error as NodeJS.ErrnoException).code);
+      return;
+    }
+    if (constants.O_NOFOLLOW === undefined) return;
+    expect(readRegularFile(join(directory, 'link.bin'), 10)).toBeNull();
   });
 
   it('rejects a symlinked site.json when the operating system permits creating it', () => {

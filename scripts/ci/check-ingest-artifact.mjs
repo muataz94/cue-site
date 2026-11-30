@@ -1,5 +1,16 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -394,6 +405,37 @@ function referencedMedia(siteText) {
   return files;
 }
 
+// Opens `path` once and does every check on that handle (no stat-then-read race, no symlink followed where the
+// platform has O_NOFOLLOW). Returns { bytes } for a regular file of at most `maxBytes`, { tooLarge: true } for a
+// bigger one, and null for anything else (missing, not a regular file, a symlink, unreadable).
+export function readRegularFile(path, maxBytes) {
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  } catch {
+    return null;
+  }
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile()) return null;
+    if (info.size > maxBytes) return { tooLarge: true };
+    // Bounded read from the same handle: a file that grows after fstat is still caught.
+    const buffer = Buffer.alloc(maxBytes + 1);
+    let length = 0;
+    for (;;) {
+      const read = readSync(fd, buffer, length, buffer.length - length, null);
+      if (read === 0) break;
+      length += read;
+      if (length > maxBytes) return { tooLarge: true };
+    }
+    return { bytes: buffer.subarray(0, length) };
+  } catch {
+    return null;
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function checkCpPart(directory) {
   let entries;
   try {
@@ -411,12 +453,10 @@ function checkCpPart(directory) {
   if (!hasSite) return rejected('invalid-cp');
 
   const sitePath = join(directory, 'site.json');
-  try {
-    if (lstatSync(sitePath).size > maxSiteBytes) return rejected('cp-too-large');
-  } catch {
-    return rejected('invalid-artifact');
-  }
-  const siteText = readFileSync(sitePath, 'utf8');
+  const siteFile = readRegularFile(sitePath, maxSiteBytes);
+  if (siteFile === null) return rejected('invalid-artifact');
+  if ('tooLarge' in siteFile) return rejected('cp-too-large');
+  const siteText = siteFile.bytes.toString('utf8');
   const site = checkCpSiteText(siteText);
   if (!site.ok) return site;
   const wanted = referencedMedia(siteText);
@@ -439,8 +479,9 @@ function checkCpPart(directory) {
     const path = join(directory, 'media', name);
     const match = mediaNamePattern.exec(name);
     if (match === null) return rejected('invalid-cp');
-    if (lstatSync(path).size > maxMediaBytes) return rejected('invalid-cp');
-    const bytes = readFileSync(path);
+    const mediaFile = readRegularFile(path, maxMediaBytes);
+    if (mediaFile === null || 'tooLarge' in mediaFile) return rejected('invalid-cp');
+    const bytes = mediaFile.bytes;
     if (createHash('sha256').update(bytes).digest('hex') !== match[1]) return rejected('invalid-cp');
     const sniffed = sniffMedia(bytes);
     if (sniffed === null || sniffed.ext !== match[2] || sniffed.width !== slot.width || sniffed.height !== slot.height) {
