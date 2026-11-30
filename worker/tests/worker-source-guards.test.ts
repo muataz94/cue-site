@@ -33,6 +33,8 @@ const ALLOWED_URLS = [
   'https://i.ytimg.com/vi/${id}/hqdefault.jpg',
   // 13l: the only two GitHub requests, built from encoded repo parts (the match stops at the first closing parenthesis).
   'https://api.github.com/repos/${encodeURIComponent(parts.owner',
+  // 13l validation-only literal: checked with parseGithubRepoUrl, never fetched.
+  'https://github.com/${login}/${name}',
 ];
 
 it('allows only the known https URLs in Worker source (fetch-URL allowlist)', () => {
@@ -90,6 +92,7 @@ it('calls Workers AI once, with no tools, from ai-draft.ts only (13l threat 7)',
 it('lets only skill-import.ts write skills rows outside db.ts, with a fixed pending_review status', () => {
   const source = readFileSync(new URL('skill-import.ts', root), 'utf8');
   expect(source).toMatch(/INSERT INTO skills/);
-  expect(source).toMatch(/'pending_review'/);
-  expect(source).not.toMatch(/approved|published|hidden/);
+  expect(source).toMatch(/pending_review/);
+  // No other status literal, escaped or not; the column name published_rev is not a status.
+  expect(source).not.toMatch(/\\?'(?:draft|approved|published|rejected|hidden)\\?'/);
 });

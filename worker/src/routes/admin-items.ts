@@ -124,10 +124,16 @@ export async function deleteItem(kind: Kind, id: string, body: Record<string, un
 }
 
 export async function transitionItem(kind: Kind, id: string, body: Record<string, unknown>, deps: Deps): Promise<Response> {
-  if (!keysOnly(body, ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  // approveAnyway is for skills only (13l): any other key, or the key on another kind, is still the generic unknown_key error.
+  if (!keysOnly(body, kind === 'skill' ? ['to', 'rev', 'approveAnyway'] : ['to', 'rev']) || !own(body, 'to') || !own(body, 'rev')) return invalidUnknown();
+  if (own(body, 'approveAnyway') && typeof body.approveAnyway !== 'boolean') return errorResponse('validation_failed', { fields: { approveAnyway: 'invalid' } });
   const current = kind === 'prompt' ? await getPrompt(deps.db, id)
     : kind === 'skill' ? await getSkill(deps.db, id) : await getTemplate(deps.db, id);
   if (!current.ok) return dbErrorResponse(current);
+  // A skill without a known licence is approved only on purpose.
+  if (kind === 'skill' && body.to === 'approved' && 'repoOwner' in current.value && current.value.licenseSpdx === null && body.approveAnyway !== true) {
+    return errorResponse('validation_failed', { fields: { approveAnyway: 'required' } });
+  }
   if (kind === 'template' && body.to === 'approved') {
     const template = await getTemplate(deps.db, id);
     if (!template.ok) return dbErrorResponse(template);
