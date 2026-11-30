@@ -419,6 +419,56 @@ describe('checkArtifactDir with the cp/ part (13h)', () => {
   });
 });
 
+describe('checkArtifactDir reads each cp/ file once, through one open handle (13h, js/file-system-race)', () => {
+  it('has no stat or exists call that a later read could race', () => {
+    const source = readFileSync(scriptPath, 'utf8');
+    expect(source).not.toMatch(/\b(?:lstatSync|statSync|existsSync)\(/u);
+    expect(source).toContain('fstatSync(');
+    expect(source).toContain('O_NOFOLLOW');
+  });
+
+  it('rejects a directory where site.json belongs', () => {
+    const directory = temporaryArtifactDirectory();
+    mkdirSync(join(directory, 'cp', 'site.json'), { recursive: true });
+    expect(checkArtifactDir(directory)).toEqual({ ok: false, reason: 'unexpected-path' });
+  });
+
+  it('rejects a directory where a media file belongs', () => {
+    const prepared = cpArtifactFiles();
+    const directory = temporaryArtifactDirectory();
+    writeCpArtifact(directory, richText(prepared.media), { [prepared.media.phone]: prepared.files[prepared.media.phone] });
+    mkdirSync(join(directory, 'cp', 'media', prepared.media.desktop));
+    expect(checkArtifactDir(directory)).toEqual({ ok: false, reason: 'unexpected-path' });
+  });
+
+  it('keeps the exact reasons for an oversized site.json and an oversized media file', () => {
+    const huge = temporaryArtifactDirectory();
+    writeCpArtifact(huge, 'x'.repeat(2 * 1024 * 1024 + 1), {});
+    expect(checkArtifactDir(huge)).toEqual({ ok: false, reason: 'cp-too-large' });
+    const big = new Uint8Array(409601);
+    const media = { desktop: `${sha256Hex(big)}.png`, phone: null };
+    const directory = temporaryArtifactDirectory();
+    writeCpArtifact(directory, richText(media), { [media.desktop]: big });
+    expect(checkArtifactDir(directory)).toEqual({ ok: false, reason: 'invalid-cp' });
+  });
+
+  it('rejects a symlinked site.json when the operating system permits creating it', () => {
+    const prepared = cpArtifactFiles();
+    const directory = temporaryArtifactDirectory();
+    writeCpArtifact(directory, richText(prepared.media), prepared.files);
+    const outside = temporaryArtifactDirectory();
+    writeFileSync(join(outside, 'site.json'), richText(prepared.media), 'utf8');
+    rmSync(join(directory, 'cp', 'site.json'));
+    try {
+      symlinkSync(join(outside, 'site.json'), join(directory, 'cp', 'site.json'), 'file');
+    } catch (error) {
+      expect(['EPERM', 'EACCES', 'UNKNOWN']).toContain((error as NodeJS.ErrnoException).code);
+      return;
+    }
+    expect(checkArtifactDir(directory).ok).toBe(false);
+  });
+});
+
 describe('--apply (13h)', () => {
   function makeRoot(): string {
     const root = temporaryArtifactDirectory();
