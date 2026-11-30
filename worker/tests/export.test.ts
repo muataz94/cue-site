@@ -1,7 +1,8 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { parseCpSite } from '../../src/lib/cp/site-data';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
-import { buildExport, createExportMemo } from '../src/export';
+import { buildExport } from '../src/export';
+import { createAiApp } from '../src/ai';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -42,9 +43,18 @@ it('excludes a template without a desktop image and emits stable canonical bytes
   opened.close();
 });
 
-it('memoizes for 60 seconds', () => {
-  const memo = createExportMemo();
-  expect(memo.current).toBeNull();
-  memo.current = { at: 1000, value: { ok: false } };
-  expect(memo.current.at).toBe(1000);
+it('memoizes a D1 export for 60 seconds', async () => {
+  const opened = openTestD1();
+  applyMigrations(opened.db);
+  seedTemplate(opened.db);
+  let now = 1_800_000_000_000;
+  const app = createAiApp({ env: { DB: opened.db }, clock: () => now });
+  const first = await (await app.fetch(new Request('https://cue-ai.example/export/v1/site.json'))).text();
+  opened.db.exec("UPDATE templates SET name_en = 'Changed' WHERE id = 'tp_00000000000000000000000000'");
+  const second = await (await app.fetch(new Request('https://cue-ai.example/export/v1/site.json'))).text();
+  now += 60000;
+  const third = await (await app.fetch(new Request('https://cue-ai.example/export/v1/site.json'))).text();
+  expect(second).toBe(first);
+  expect(third).toContain('Changed');
+  opened.close();
 });
