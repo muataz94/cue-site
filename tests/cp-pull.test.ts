@@ -61,11 +61,11 @@ function serve(server: Server): { fetchFn: typeof fetch; calls: Call[] } {
   const fetchFn: typeof fetch = async (input, init) => {
     const url = String(input);
     calls.push({ url, init });
-    if (url === SITE_URL) return new Response(server.site, { status: server.siteStatus ?? 200, headers: { 'Content-Type': 'application/json' } });
+    if (url === SITE_URL) return new Response(typeof server.site === 'string' ? server.site : new Uint8Array(server.site), { status: server.siteStatus ?? 200, headers: { 'Content-Type': 'application/json' } });
     if (url.startsWith(MEDIA_URL)) {
       const found = server.media[url.slice(MEDIA_URL.length)];
       if (found === undefined) return new Response('', { status: 404 });
-      return new Response(found.bytes, { status: 200, headers: found.type === null ? {} : { 'Content-Type': found.type } });
+      return new Response(new Uint8Array(found.bytes), { status: 200, headers: found.type === null ? {} : { 'Content-Type': found.type } });
     }
     return new Response('', { status: 404 });
   };

@@ -369,7 +369,7 @@ describe('checkArtifactDir with the cp/ part (13h)', () => {
       mutate(directory, prepared);
       const result = checkArtifactDir(directory);
       expect(result.ok, name).toBe(false);
-      if (!result.ok) expect(result.reason).toMatch(/^[a-z-]+$/u);
+      if ('reason' in result) expect(result.reason).toMatch(/^[a-z-]+$/u);
     });
   }
 
@@ -630,7 +630,7 @@ describe('structural parity with parseCpSite (13h, threat 10)', () => {
   it('gives fixed lower-case reasons only', () => {
     for (const [, text] of corpus) {
       const result = checkCpSiteText(text);
-      if (!result.ok) expect(result.reason).toMatch(/^[a-z-]+$/u);
+      if ('reason' in result) expect(result.reason).toMatch(/^[a-z-]+$/u);
     }
   });
 
