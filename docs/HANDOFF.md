@@ -15,6 +15,8 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 | Status | branch pushed, waiting for the owner to open the PR |
 | PR | none yet (the owner opens it) |
 | Agent | Claude Code |
+| Head before this handoff commit | `50194d6` (23 commits since `main` at `4d00c9a`) |
+| PR body and squash message | `docs/pr-body.md` (git-ignored, never committed) and `cue-squash-b.txt` in the temp folder; replace `#<n>` in the subject with the PR number |
 | Task prompt | `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md` (attachment, not committed) |
 
 ## 2. Done in this task
