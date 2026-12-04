@@ -46,7 +46,8 @@ function hasTextUrl(value) {
 function urlChanged(kind, base, head) {
   for (const [key, value] of Object.entries(head)) {
     if (NON_URL_KEYS[kind].has(key)) continue;
-    if (JSON.stringify(base?.[key]) !== JSON.stringify(value) && nonEmpty(value)) return true;
+    const before = base !== undefined && Object.hasOwn(base, key) ? base[key] : undefined;
+    if (JSON.stringify(before) !== JSON.stringify(value) && nonEmpty(value)) return true;
   }
   return false;
 }
