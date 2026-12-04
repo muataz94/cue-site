@@ -18,6 +18,7 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 | Head before this handoff commit | `50194d6` (23 commits since `main` at `4d00c9a`) |
 | PR body and squash message | `docs/pr-body.md` (git-ignored, never committed) and `cue-squash-b.txt` in the temp folder; replace `#<n>` in the subject with the PR number |
 | Task prompt | `CLAUDE-CODE-TASK-13-BUNDLE-B-PROMPT.md` (attachment, not committed) |
+| Parallel | Bundle B follow-ups (MED-1, PR #32) on `task-13b-followups-med1`: Codex (Stage 1), Claude Code (Stage 2, worktree `cue-site-pr32`) |
 
 ## 2. Done in this task
 
@@ -325,6 +326,29 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 - [x] Verification: see the PR body (`docs/pr-body.md`, not committed). Worker suite 32 files / 832 tests; full suite 79 files / 1925 tests; `npm run build` ends `Complete!`; `npm audit --audit-level=high` 0.
 - [ ] Deferred: 13m stale-facts refresh and Skills pages; 13n `import_skill` MCP with tool drafts; the prototype download follow-gate (task to be named by the owner); the site-search effect of `place_search` (spec D11); a CI typecheck step (needs a dev dependency and an owner decision).
 - [x] LOW-D: three visibleCount rules (cp-pull.ts exported, seed via visibleToday; check-ingest-artifact.mjs built-in seed rule; cp-review.mjs visible() no seed rule). They agree today: all 15 items in data/items.json are hidden, and a first pull adding any skill or template gets url_added. Unify in a later PR. (PR #32 Stage 2: `check-ingest-artifact.mjs` does not export its `visibleCount`, so no parity test was added; no export added.)
+- [x] PR #32 Stage 2 step 0 (2026-12-04): worktree `cue-site-pr32` on local branch `pr32-stage2` (case B: `task-13b-followups-med1` was checked out in the main folder), head `958b5a5`, clean tree, Node v22.23.5. Counts: cp-review 48/49 (the known red "does not review an unchanged old text URL"), check-ingest-artifact 55/55, workflows 72/72, cp-pull 49/49, visible-items-cp 20/20.
+- [x] PR #32 Stage 2 red line: `0410012` red 2 of 55 in `tests/cp-review.test.ts` ("does not review an unchanged old text URL", "reviews a type change on an unlisted non-URL key"); green `710a184` 55/55.
+- [x] PR #32 Stage 2 commits: `0410012`, `710a184` (D1); `825730b`, `7d429b4` (C cp-review); `2660b39` (C9); `68ff132` (C10); `3f4be6a` (kill M12); `34ecd5e` (LOW-D note); `e92b941` (strict tsc types in check-ingest-artifact tests); this handoff commit. LOW-C cases that already existed: C1 head `[]`/`null`/string (cp-review.test.ts `fails closed for invalid head root`), C2 missing/numeric id, duplicate ids, unknown top-level key, C3 `media.phone` and template `slug`/`kind`/`place*`, C7 match by id (audit form), C8 `repoOwner`/`repoName`/`installCommand`/`media.desktop` only, shrink 4->1, 4->2, 3->1, 10->4, `items_unreadable`, C10 missing Content-Type. Symlink base case skipped on Windows (EPERM), runs in CI.
+- [x] PR #32 Stage 2 mutation check, 13 of 13 killed (M12 survived once, then `3f4be6a`). Each applied alone, named suite run, `git checkout --` and clean status checked. Table:
+
+| # | Mutation | File | Killing test | Result |
+|---|---|---|---|---|
+| 1 | returns `[]` on parse failure | scripts/ci/cp-review.mjs | cp-review > fails closed for bad base / bad head | KILLED |
+| 2 | `repoOwner` in `NON_URL_KEYS` | scripts/ci/cp-review.mjs | cp-review > requires review when a skill URL field changes: repo owner; classifies every key of the rich fixture site exactly once | KILLED |
+| 3 | match entities by index | scripts/ci/cp-review.mjs | cp-review > matches entities by id, not their position | KILLED |
+| 4 | drop the `url_in_text` check | scripts/ci/cp-review.mjs | cp-review > flags a URL in a changed text field (and 7 more) | KILLED |
+| 5 | initialise `merge_mode='auto'` | .github/workflows/ingest.yml | workflows > fails closed to owner review before applying a CP artifact; switches to auto only on the exact detector output and only before --apply | KILLED |
+| 6 | `gh pr merge --auto` outside the `if` | .github/workflows/ingest.yml | workflows > runs the bridged ci for the new data PR in both merge modes | KILLED |
+| 7 | cp-review `if` block moved below `--apply` (MED-B form) | .github/workflows/ingest.yml | workflows > switches to auto only on the exact detector output and only before --apply | KILLED |
+| 8 | `applyArtifact` without the would-empty check | scripts/ci/check-ingest-artifact.mjs | check-ingest-artifact > --apply (13h) refuses a site.json that takes 5 visible items (seed rule) to 0 before writing | KILLED |
+| 9 | shrink threshold `today >= 40` | scripts/ci/cp-review.mjs | cp-review > marks 4 / 10 visible items shrinking ... for review only when below half | KILLED |
+| 10 | skip the site Content-Type check | scripts/cp-pull.ts | cp-pull > rejects a site export with a non-JSON Content-Type / with no Content-Type | KILLED |
+| 11 | reuse local media without the sha check | scripts/cp-pull.ts | cp-pull > refetches a local media file whose bytes are tampered but still a valid PNG of the slot size | KILLED |
+| 12 | remove the `MAX_TOTAL_BYTES` cap | scripts/cp-pull.ts | cp-pull > total media byte cap (M12) keeps the MAX_TOTAL_BYTES check on the running total (added `3f4be6a`; first run SURVIVED, see F14) | KILLED |
+| 13 | `visibleCount` ignores `hidden` | scripts/cp-pull.ts | visible-items-cp > count parity with the cp-pull counts guard (P1) agrees on "approved but hidden" | KILLED |
+
+- [x] PR #32 Stage 2 verification (before this handoff commit, head `e92b941`): cp-review 75 passed + 1 skipped (76), check-ingest-artifact 58/58, workflows 72/72, cp-pull 53/53, visible-items-cp 20/20; `npm run build` `Complete!`; `npm audit --audit-level=high` 0 vulnerabilities; strict tsc 5.9.3: 53 `error TS` lines (baseline 54), 0 in files this PR changes. Final-head checks are in the PR body.
+- [ ] PR #32 deferred and not done: L7, L8 (`src/` templates pages, outside scripts/workflow scope), L10 (Worker route, outside scope) deferred; L9 not done, needs owner `OK L9`; L12 recorded only; LOW-B (LOW-5 cp-pull gaps: `items_unreadable` in cp-pull, non-seed visible-today, `TOTAL_MS`, conflicting dimensions, two-way parity corpus) not done, deferred; PR #31 untouched.
 
 ## 4. Exact next command
 
@@ -532,6 +556,7 @@ Owner: open the PR from `task-13-bundle-b-publish-and-pages` with the body in `d
 | 196 | Bundle B P10: Workers AI | `ai` binding in `worker/wrangler.cp.jsonc` only; hand-typed binding; one model constant `@cf/meta/llama-3.1-8b-instruct-fast` [verify]; one call per import with exactly `messages` and `max_tokens: 600`; `ai.drafting = off` means no call. Applied by owner delegation (same words) | 2026-11-30 |
 | 197 | Bundle B P11: skill import rules | The import inserts its own `pending_review` row (`created_by: 'owner'`); `needs_check` holds the five snake_case names `db.ts` accepts, and `archived`/`fork`/`no_license` are derived warnings returned beside the skill (B25); `approveAnyway: true` required to approve a skill with `no_license`; install command taken from a fenced README block by regex and never run; cron retries one `pending`/`rate_limited` skill per run. Applied by owner delegation (same words) | 2026-11-30 |
 | 198 | Bundle B P12: GitHub requests | Two unauthenticated GETs built with `encodeURIComponent`, exact headers, `redirect: 'manual'` with one allowed `api.github.com/repositories/<id>` hop, 5 s, 256 KB caps; 404 gives 400 `url: not_found`; 403/429 gives 202 `rate_limited`; 304 uses the cache; `homepage` never fetched. Applied by owner delegation (same words) | 2026-11-30 |
+| 199 | PR #32 audit patch (bundle B follow-ups) | Applied by owner delegation (2026-12-04: PR #32 audit patch): MED-B workflow tests, LOW-A, `gate_changed`, LOW-E (Stage 1); D1 per-field `url_in_text` with `TYPE_FLEX_KEYS`, LOW-C matrix, 13 mutations, LOW-D note (Stage 2). Decisions F13-F18 in section 7 | 2026-12-04 |
 
 ## 6. [verify] items and results
 
@@ -705,6 +730,10 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] The shape of the GitHub rename redirect. Result: pending (the code accepts only `https://api.github.com/repositories/<id>` and its `/readme` form, one hop).
 - [verify] `@astrojs/sitemap` alternates for single-language Templates pages. Result: pending live; in a throwaway build with three fixture templates the sitemap listed no URL and no alternate that was not built.
 - [verify] Workers AI model name `@cf/meta/llama-3.1-8b-instruct-fast`, its free-tier neuron cost and its Arabic output quality. Result: pending.
+- Open item: Owner decides whether to close PR #31 and delete branch `ingest/46616120082`; until then every hourly publish run fails on the stale alarm, and this PR's guard is not exercised live. PR #32 work left PR #31 untouched.
+- Security MED-1 follow-up: MED-1 follow-up PR #32 pushed on `task-13b-followups-med1`, not merged (Stage 1 + Stage 2 audit patch pushed; re-audit pending).
+- [verify] PR #32 symlink base case in `tests/cp-review.test.ts` ("prints review when the base site is a symlink"): skipped on the owner's Windows machine (EPERM); runs in CI. Result: pending CI.
+- [verify] PR #32 final local `npm test`: owner runs it in `cue-site-pr32` and pastes the last 15 lines. Result: pending.
 
 ## 7. Known issues and deviations
 
@@ -875,12 +904,17 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | F11 | L12 | PR #30 process deviations and trailer note recorded only. |
 | F12 | PR #31 | Untouched: owner decides whether to close PR #31 and delete `ingest/46616120082`; stale alarm continues until then. |
 | F13 | PR #32 Stage 2: per-field `url_in_text` | url_in_text is per field (old vs new); type change outside stars, forks, pushedAt, downloadBytes, sortOrder, rev, category (`TYPE_FLEX_KEYS`) forces review (unknown_shape); audit AUDIT-PR32 INFO-2 noise removed; applied by owner delegation (2026-12-04). `updatedAt`/`createdAt` are not in `NON_URL_KEYS` (unknown keys stay URL-bearing), so they are not listed. A null to text change on another text field (e.g. `descriptionEn`) is a type change and goes to review. |
+| F14 | PR #32 Stage 2: M12 equivalent mutation | `MAX_TOTAL_BYTES` (80 MiB = 83886080) is unreachable: at most 200 files x 409600 bytes = 81920000. Removing it changes no behaviour, so it is pinned by a source test (`3f4be6a`); kept as defence in depth. Applied by owner delegation (2026-12-04). |
+| F15 | PR #32 Stage 2 finding: tampered local media stays on disk | `cp-pull.ts` refetches a local media file whose bytes do not hash to its name, but the write loop skips names already present, so the tampered bytes stay in `public/media/cp/` after a `changed` run (shown with a temporary assertion, not committed). `cp-pull.ts` is outside Stage 2 scope; the publish job's `--apply` re-checks every artifact media hash. Fix in a later PR (write when the reused bytes differ). |
+| F16 | PR #32 Stage 2 worktree | Case B: `task-13b-followups-med1` was checked out in the main folder, so Stage 2 used local branch `pr32-stage2` in `cue-site-pr32`, pushed with `git push origin HEAD:task-13b-followups-med1`. |
+| F17 | PR #32 LOW-B | Not delivered: `54da437` added only the missing Content-Type test; the LOW-5 gaps and the two-way parity corpus are deferred (audit LOW-B: record as not done). |
+| F18 | PR #32 Stage 2 strict tsc | Two new errors from the C9 tests fixed with `String()`; the pre-existing error at `tests/check-ingest-artifact.test.ts:55` (helper return, not an assertion) fixed with an `in` check; 54 -> 53. |
 
 - [verify] Bundle B follow-ups final `npm test`: Codex shell captured only the Vitest banner, not a completion summary. Owner must run `npm test` in PowerShell and paste the last 15 lines; record that actual result here.
 - [x] Bundle B follow-ups mutation table: killed and restored cleanly: fail-open parse (`tests/cp-review.test.ts`), `repoOwner` non-URL (`tests/cp-review.test.ts`), text URL detection removed (`tests/cp-review.test.ts`), review auto-merge (`tests/workflows.test.ts`), detector after apply (`tests/workflows.test.ts`), LOW-1 guard removed (`tests/check-ingest-artifact.test.ts`), LOW-3 Content-Type check removed (`tests/cp-pull.test.ts`).
 - [x] PR #32 audit-patch Stage 1: MED-B workflow tests (`3e82290`), LOW-A own `__proto__` fail-closed (`7f8bde0`), `autoPublish` `gate_changed` (`3a12772`), and LOW-E open-once reads (`fd335f7`). `SECURITY.md` is part of this PR file list.
-- [deferred by stage split] Stage 2: LOW-B cp-pull gap tests and two-way parity corpus; missing 7.1-7.3 matrix cases and stronger match-by-id test; the other 6 of 13 planned mutations; LOW-D visibleCount note; and remaining HANDOFF rows.
-- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C10, M (13/13 killed), LD (note only); next H; head = the commit after `3f4be6a` that carries this line.
+- [x] Stage 2 (2026-12-04, Claude Code): LOW-B cp-pull gap tests and two-way parity corpus NOT done, deferred (`54da437` added only the missing Content-Type test; see F17); 7.1-7.3 matrix cases added `825730b`, `7d429b4`, `2660b39`, `68ff132` (match-by-id test already in the audit form, `9399836`); all 13 planned mutations killed, M12 by `3f4be6a`; LOW-D note `34ecd5e`; D1 per-field `url_in_text` `0410012`/`710a184`; HANDOFF rows in the `docs: PR #32 Stage 2 handoff` commit.
+- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C10, M (13/13 killed), LD (note only), H; next B (docs/pr-body.md, not committed) then V; head = the commit after `e92b941` that carries this line.
 
 PR #30 audit patch behaviour notes:
 - M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.
@@ -1281,3 +1315,7 @@ Merged as `4d00c9a` (PR #29); re-audit N1-N5 closed in bundle B by `1f29c85`, `7
 ### Task 13 bundle B: feat: CP publish pull, build gate, templates pages and skill import (task 13 bundle B)
 
 Audit: pending; a separate Opus agent fills this block. The audit splits 13h (.github/, scripts/, AGENTS.md) from the rest.
+
+### Bundle B follow-ups: PR #32 fix: owner review for CP URL changes and PR #30 follow-ups (task 13 bundle B follow-ups)
+
+Audit: AUDIT-PR32.md, verdict MERGE AFTER PATCH; Stage 1 (Codex, through `cbd94cf`, `54da437`, `9399836`, `958b5a5`) and Stage 2 (Claude Code, `0410012`..this commit) pushed; re-audit pending. Owner replaces the PR body in the GitHub UI, runs `npm test`, asks Claude to re-audit, and merges only by saying "merge PR #32".
