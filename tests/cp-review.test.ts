@@ -73,6 +73,21 @@ it('reviews a new text field holding a URL', () => {
 });
 it('keeps a plain category slug change automatic', () => expect(reasons(site(), site({ skills: [skill({ category: 'tools' })] }))).toEqual([]));
 it('flags a category changed to a URL', () => expect(reasons(site(), site({ skills: [skill({ category: 'https://x.example/' })] }))).toContain('url_in_text'));
+it('D-2: reviews a flex key changed from a number to an object', () => expect(reasons(site({ skills: [skill({ stars: 10 })] }), site({ skills: [skill({ stars: { x: 'evil.com' } })] }))).toContain('unknown_shape'));
+it('D-2: reviews flex keys changed to an array and to a boolean', () => {
+  const prompt = (rev: unknown) => ({ id: 'item0000001', category: null, rev });
+  expect(reasons(site({ prompts: [prompt(1)], skills: [skill({ stars: 10 })] }), site({ prompts: [prompt(true)], skills: [skill({ stars: [1, 2] })] }))).toContain('unknown_shape');
+});
+it('D-2: reviews sortOrder changed from a number to a string', () => expect(reasons(site({ skills: [skill({ sortOrder: 1 })] }), site({ skills: [skill({ sortOrder: 'javascript:alert(1)' })] }))).toContain('unknown_shape'));
+it('D-2: keeps null to value on flex keys automatic', () => {
+  expect(reasons(site(), site({ skills: [skill({ stars: 10 })] }))).toEqual([]);
+  expect(reasons(site(), site({ skills: [skill({ pushedAt: '2026-01-01T00:00:00Z' })] }))).toEqual([]);
+});
+it('D-2: still scans a flex key for URLs after a number to string change', () => {
+  const found = reasons(site({ skills: [skill({ stars: 10 })] }), site({ skills: [skill({ stars: 'https://e.x' })] }));
+  expect(found).toContain('unknown_shape');
+  expect(found).toContain('url_in_text');
+});
 const URL_KEYS: Record<string, string[]> = { prompts: [], skills: ['repoOwner', 'repoName', 'homepageUrl', 'installCommand'], templates: ['previewUrl', 'downloadUrl', 'media'] };
 const rich = () => richSite({ desktop: `${'a'.repeat(64)}.png`, phone: `${'c'.repeat(64)}.png` }, false);
 it('keeps an added prompt automatic', () => expect(reasons(site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }] }), site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }, { id: 'item0000002', category: 'other', rev: 1 }] }))).toEqual([]));
