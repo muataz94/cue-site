@@ -343,6 +343,15 @@ describe('apply, prune and idempotence', () => {
     expect(snapshot(root)).toEqual(first);
   });
 
+  it('reuses verified local media without requesting it again', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    const server = { site: richText(good.media), media: good.files };
+    await run(root, server);
+    const second = await run(root, server);
+    expect(second.calls.map((call) => call.url)).toEqual([SITE_URL]);
+  });
+
   it('deletes unreferenced pattern files, keeps non-media sentinels outside, and stays inside public/media/cp', async () => {
     const good = fixtureMedia();
     const root = makeRoot();
