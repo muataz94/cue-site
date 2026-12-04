@@ -879,7 +879,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [x] Bundle B follow-ups mutation table: killed and restored cleanly: fail-open parse (`tests/cp-review.test.ts`), `repoOwner` non-URL (`tests/cp-review.test.ts`), text URL detection removed (`tests/cp-review.test.ts`), review auto-merge (`tests/workflows.test.ts`), detector after apply (`tests/workflows.test.ts`), LOW-1 guard removed (`tests/check-ingest-artifact.test.ts`), LOW-3 Content-Type check removed (`tests/cp-pull.test.ts`).
 - [x] PR #32 audit-patch Stage 1: MED-B workflow tests (`3e82290`), LOW-A own `__proto__` fail-closed (`7f8bde0`), `autoPublish` `gate_changed` (`3a12772`), and LOW-E open-once reads (`fd335f7`). `SECURITY.md` is part of this PR file list.
 - [deferred by stage split] Stage 2: LOW-B cp-pull gap tests and two-way parity corpus; missing 7.1-7.3 matrix cases and stronger match-by-id test; the other 6 of 13 planned mutations; LOW-D visibleCount note; and remaining HANDOFF rows.
-- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C9 (C1, C2, C7 already existed); next C10; head = the commit after `7d429b4` that carries this line.
+- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C10 (C1, C2, C7 already existed); next M; head = the commit after `2660b39` that carries this line.
 
 PR #30 audit patch behaviour notes:
 - M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.

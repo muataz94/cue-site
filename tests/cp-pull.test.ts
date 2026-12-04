@@ -169,6 +169,19 @@ describe('poisoned export is rejected and nothing is written', () => {
     expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
   });
 
+  it('accepts the exact export header application/json; charset=utf-8', async () => {
+    const root = makeRoot();
+    const media = good.files;
+    const fetchFn = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === SITE_URL) return new Response(goodText, { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      const found = media[url.slice(MEDIA_URL.length)];
+      return found === undefined ? new Response('', { status: 404 }) : new Response(new Uint8Array(found.bytes), { headers: { 'Content-Type': found.type ?? '' } });
+    }) as typeof fetch;
+    const result = await pullCpExport({ root, log: () => undefined, fetchFn });
+    expect(result).toEqual({ status: 'changed', media: 2 });
+  });
+
   const edit = (change: (site: any) => void): string => {
     const site = JSON.parse(goodText);
     change(site);
@@ -402,6 +415,29 @@ describe('apply, prune and idempotence', () => {
     writeFileSync(join(root, 'public', 'media', 'cp', good.media.desktop), png());
     const { result } = await run(root, { site: richText(good.media), media: good.files });
     expect(result).toEqual({ status: 'changed', media: 2 });
+  });
+
+  it('refetches a local media file whose bytes are tampered but still a valid PNG of the slot size', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    const tampered = png();
+    tampered[24] = 16;
+    expect(sha256(tampered)).not.toBe(good.desktopSha);
+    writeFileSync(join(root, 'public', 'media', 'cp', good.media.desktop), tampered);
+    const { result, calls } = await run(root, { site: richText(good.media), media: good.files });
+    expect(result).toEqual({ status: 'changed', media: 2 });
+    expect(calls.map((call) => call.url)).toContain(`${MEDIA_URL}${good.desktopSha}`);
+  });
+
+  it('refetches, then rejects with unexpected_files, when a directory sits at a media path', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    mkdirSync(join(root, 'public', 'media', 'cp', good.media.desktop));
+    const before = snapshot(root);
+    const { result, calls } = await run(root, { site: richText(good.media), media: good.files });
+    expect(result).toEqual({ status: 'rejected', code: 'unexpected_files', media: 0 });
+    expect(calls.map((call) => call.url)).toContain(`${MEDIA_URL}${good.desktopSha}`);
+    expect(snapshot(root)).toEqual(before);
   });
 
   it('stores the second template media too, with the second export replacing the first', async () => {
