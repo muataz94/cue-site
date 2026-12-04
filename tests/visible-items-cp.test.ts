@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { pullCpExport } from '../scripts/cp-pull';
+import { pullCpExport, visibleCount } from '../scripts/cp-pull';
 import { isUnpulledSeed, loadCpSite } from '../src/lib/cp/load';
 import { EMPTY_CP_SITE, parseCpSite, serializeCpSite, type CpSite } from '../src/lib/cp/site-data';
 import type { Category, Item } from '../src/lib/types';
@@ -169,6 +169,7 @@ describe('count parity with the cp-pull counts guard (P1)', () => {
   for (const [name, items, site] of fixtures) {
     it(`agrees on "${name}"`, async () => {
       const expected = visibleItems(items, site).length;
+      expect(visibleCount(items, site)).toBe(expected);
       const root = mkdtempSync(join(tmpdir(), 'cue parity '));
       temporaryRoots.push(root);
       mkdirSync(join(root, 'data', 'cp'), { recursive: true });
@@ -179,7 +180,7 @@ describe('count parity with the cp-pull counts guard (P1)', () => {
       const text = serializeCpSite(site);
       const fetchFn: typeof fetch = async (input) =>
         String(input).endsWith('site.json')
-          ? new Response(text)
+          ? new Response(text, { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
           : new Response(new Uint8Array(png()), { headers: { 'Content-Type': 'image/png' } });
       const visibleToday = items.filter((entry) => !entry.hidden).length;
       const lines: string[] = [];
