@@ -148,6 +148,19 @@ describe('worker down (13h threat 10)', () => {
 describe('poisoned export is rejected and nothing is written', () => {
   const good = fixtureMedia();
   const goodText = richText(good.media);
+
+  it('rejects a site export with a non-JSON Content-Type', async () => {
+    const root = makeRoot();
+    const lines: string[] = [];
+    const result = await pullCpExport({
+      root,
+      log: (line) => lines.push(line),
+      fetchFn: (async () => new Response(goodText, { headers: { 'Content-Type': 'text/html' } })) as typeof fetch,
+    });
+    expect(result).toEqual({ status: 'rejected', code: 'invalid_site', media: 0 });
+    expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
+  });
+
   const edit = (change: (site: any) => void): string => {
     const site = JSON.parse(goodText);
     change(site);
