@@ -988,6 +988,20 @@ describe('ingest workflow CP pull (13h)', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it('fails closed to owner review before applying a CP artifact', () => {
+    const publish = jobBlocks(ingestText)[1].text;
+    const validate = publish.indexOf('node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"');
+    const review = publish.indexOf("merge_mode='review'");
+    const apply = publish.indexOf('node scripts/ci/check-ingest-artifact.mjs --apply');
+    expect(review).toBeGreaterThan(validate);
+    expect(review).toBeLessThan(apply);
+    expect(publish).toContain('node scripts/ci/cp-review.mjs data/cp/site.json data/items.json "$RUNNER_TEMP/ingest-in" > "$RUNNER_TEMP/review-state"');
+    expect(publish).toContain('Owner review required: this data PR adds or changes a URL in data/cp/site.json, or could not be checked. Auto-merge is off.');
+    expect(publish).toContain('if [ "$merge_mode" = \'auto\' ]; then\n            gh pr merge "ingest/${RUN_ID}" --auto --squash');
+    expect(publish).toContain('::warning title=ingest::Data PR needs owner review; auto-merge is off');
+    expect((publish.match(/gh pr merge/gu) ?? [])).toHaveLength(1);
+  });
+
   it('keeps the network out of publish and the export fetch in the ingest job', () => {
     const [ingest, publish] = jobBlocks(ingestText);
     expect(publish.text).not.toMatch(/cp-pull|\bcurl\b|\bwget\b|\bfetch\b|cue-ai|workers\.dev/u);
