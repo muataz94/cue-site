@@ -191,7 +191,7 @@ it.each([[[]], [['one']], [['one', 'two', 'three', 'four']]])('exits 2 on bad ar
 const inProcess = (args: string[]) => {
   const out: string[] = [];
   const err: string[] = [];
-  const code = cliMain(args, { log: (s: string) => out.push(s), error: (s: string) => err.push(s) });
+  const code = cliMain(args, { log: (s: string) => out.push(s), error: (s: string) => err.push(s) } as unknown as Console);
   return { code, out, err };
 };
 it('D-5: a deeply nested text value gives internal_error and review, exit 0', () => withCliRoot((root, artifact) => {
