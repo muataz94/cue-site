@@ -26,6 +26,7 @@ it.each([
 ])('requires review for a hidden URL in %s', (_name, change) => expect(reasons(site(), site({ skills: [skill(change)] }))).not.toEqual([]));
 
 it('requires review for a new unknown key even with a plain value', () => expect(reasons(site(), site({ skills: [skill({ futureLink: 'plain' })] }))).toContain('url_changed'));
+it('fails closed for an own __proto__ key', () => expect(reasons(site(), site().replace('"id":"sk_00000000000000000000000000"', '"__proto__":{},"id":"sk_00000000000000000000000000"'))).not.toEqual([]));
 it('marks URL-bearing new entities as added and ignores URL removal', () => {
   expect(reasons(site({ skills: [] }), site())).toContain('url_added');
   expect(reasons(site(), site({ skills: [skill({ homepageUrl: null })] }))).toEqual([]);
