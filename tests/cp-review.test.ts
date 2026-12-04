@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { reviewReasons } from '../scripts/ci/cp-review.mjs';
+import { NON_URL_KEYS, reviewReasons } from '../scripts/ci/cp-review.mjs';
+import { richSite } from './fixtures/cp/build-site';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -72,6 +73,39 @@ it('reviews a new text field holding a URL', () => {
 });
 it('keeps a plain category slug change automatic', () => expect(reasons(site(), site({ skills: [skill({ category: 'tools' })] }))).toEqual([]));
 it('flags a category changed to a URL', () => expect(reasons(site(), site({ skills: [skill({ category: 'https://x.example/' })] }))).toContain('url_in_text'));
+const URL_KEYS: Record<string, string[]> = { prompts: [], skills: ['repoOwner', 'repoName', 'homepageUrl', 'installCommand'], templates: ['previewUrl', 'downloadUrl', 'media'] };
+const rich = () => richSite({ desktop: `${'a'.repeat(64)}.png`, phone: `${'c'.repeat(64)}.png` }, false);
+it('keeps an added prompt automatic', () => expect(reasons(site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }] }), site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }, { id: 'item0000002', category: 'other', rev: 1 }] }))).toEqual([]));
+it('keeps an unchanged entity with old URL text automatic', () => {
+  const old = skill({ descriptionEn: 'https://old.example/', tags: ['www.old.example'] });
+  expect(reasons(site({ skills: [old] }), site({ skills: [old], prompts: [{ id: 'item0000001', category: null, rev: 1 }] }))).toEqual([]);
+});
+it('classifies every key of the rich fixture site exactly once', () => {
+  const full = rich();
+  expect(Object.keys(full).every((key) => NON_URL_KEYS.top.has(key))).toBe(true);
+  expect(Object.keys(full.youtube).every((key) => NON_URL_KEYS.youtube.has(key))).toBe(true);
+  for (const kind of ['prompts', 'skills', 'templates'] as const) {
+    const keys = new Set(full[kind].flatMap((entity) => Object.keys(entity)));
+    for (const key of keys) expect([NON_URL_KEYS[kind].has(key), URL_KEYS[kind].includes(key)].filter(Boolean)).toHaveLength(1);
+    for (const key of URL_KEYS[kind]) expect(NON_URL_KEYS[kind].has(key)).toBe(false);
+  }
+  expect([...NON_URL_KEYS.prompts].sort()).toEqual(['category', 'id', 'rev']);
+});
+it.each(Object.entries(URL_KEYS).flatMap(([kind, keys]) => keys.map((key) => [kind, key])))('reviews a change of URL key %s.%s', (kind, key) => {
+  const base = rich();
+  const head = rich();
+  const entity = (head as unknown as Record<string, Record<string, unknown>[]>)[kind][0];
+  entity[key] = key === 'media' ? { desktop: { file: `${'b'.repeat(64)}.png`, width: 1, height: 1 }, phone: null } : 'changed-value';
+  expect(reasons(JSON.stringify(base), JSON.stringify(head))).toContain('url_changed');
+});
+it.each(['https://x.example/', 'www.x.example', '//x.example'])('flags %s in a new skill description', (text) => {
+  const added = skill({ id: 'sk_22222222222222222222222222', descriptionEn: `see ${text}` });
+  expect(reasons(site(), site({ skills: [skill(), added] }))).toContain('url_in_text');
+});
+it('marks the first real pull over the seed as url_added', () => {
+  const seed = JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [], templates: [] });
+  expect(reasons(seed, JSON.stringify(rich()))).toContain('url_added');
+});
 it('prints only auto or review on the CLI', () => {
   const root = mkdtempSync(join(tmpdir(), 'cue cp review '));
   try {
