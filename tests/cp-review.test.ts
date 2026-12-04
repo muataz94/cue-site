@@ -30,6 +30,12 @@ it('marks URL-bearing new entities as added and ignores URL removal', () => {
   expect(reasons(site({ skills: [] }), site())).toContain('url_added');
   expect(reasons(site(), site({ skills: [skill({ homepageUrl: null })] }))).toEqual([]);
 });
+it.each([
+  ['skill repoOwner', site({ skills: [] }), site()], ['skill repoName', site({ skills: [] }), site()], ['skill homepageUrl', site({ skills: [] }), site({ skills: [skill({ homepageUrl: 'https://x.example/' })] })], ['skill installCommand', site({ skills: [] }), site({ skills: [skill({ installCommand: 'https://x.example/' })] })], ['template previewUrl', site({ templates: [] }), site({ templates: [template()] })], ['template downloadUrl', site({ templates: [] }), site({ templates: [template()] })], ['template media', site({ templates: [] }), site({ templates: [template()] })],
+])('marks added URL-bearing values for review: %s', (_name, base, head) => expect(reasons(base, head)).toContain('url_added'));
+it.each([
+  ['homepageUrl', { homepageUrl: null }], ['installCommand', { installCommand: null }],
+])('does not flag removed URL values: %s', (_name, change) => expect(reasons(site({ skills: [skill({ homepageUrl: 'https://x.example/', installCommand: 'https://x.example/' })] }), site({ skills: [skill(change)] }))).toEqual([]));
 it('matches entities by id, not their position', () => {
   const second = skill({ id: 'sk_11111111111111111111111111', displayName: 'Second' });
   expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
@@ -53,5 +59,9 @@ it('prints only auto or review on the CLI', () => {
     expect(run.status).toBe(0);
     expect(run.stdout).toBe('auto\n');
     expect(run.stderr).toBe('');
+    const missing = spawnSync(process.execPath, [join(process.cwd(), 'scripts', 'ci', 'cp-review.mjs'), join(root, 'missing.json'), join(root, 'base-items.json'), artifact], { encoding: 'utf8' });
+    expect(missing.status).toBe(0);
+    expect(missing.stdout).toBe('review\n');
+    expect(missing.stderr).toBe('REVIEW cp-review: parse_failed\n');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
