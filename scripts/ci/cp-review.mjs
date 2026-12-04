@@ -67,6 +67,7 @@ export function reviewReasons({ baseSiteText, headSiteText, baseItemsText, headI
   const baseParsed = parseSite(baseSiteText);
   const headParsed = parseSite(headSiteText);
   const reasons = new Set();
+  if (baseParsed.site?.youtube?.autoPublish !== headParsed.site?.youtube?.autoPublish) reasons.add('gate_changed');
   for (const parsed of [baseParsed, headParsed]) if (parsed.error) reasons.add(parsed.error);
   if (reasons.size) return [...reasons].sort();
   for (const kind of kinds) {

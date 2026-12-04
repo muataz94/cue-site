@@ -8,7 +8,7 @@ MED-1: an ingest data PR opens without auto-merge and needs owner review when `d
 | skills | id, displayName, descriptionEn, descriptionAr, category, tags, licenseSpdx, stars, forks, pushedAt, archived, isFork, placeSkillsPage, placeHome, language, pinned, sortOrder, rev | repoOwner, repoName, homepageUrl, installCommand, any future key |
 | templates | id, slug, kind, nameEn, nameAr, descEn, descAr, category, tags, downloadBytes, licenseSpdx, placeTemplatesPage, placeHome, placeCategory, placeSearch, language, pinned, sortOrder, rev | previewUrl, downloadUrl, media, any future key |
 
-Review codes are `parse_failed`, `unknown_shape`, `duplicate_id`, `url_added`, `url_changed`, `url_in_text`, `shrink`, and `items_unreadable`. New or changed non-URL text containing a URL or media-like path also needs review. Unknown keys fail closed.
+Review codes are `parse_failed`, `unknown_shape`, `duplicate_id`, `url_added`, `url_changed`, `url_in_text`, `gate_changed`, `shrink`, and `items_unreadable`. A changed `youtube.autoPublish` is `gate_changed`. New or changed non-URL text containing a URL or media-like path also needs review. Unknown keys fail closed.
 
 LOW-1 refuses an artifact only when it would take a site with visible items to zero visible items. LOW-2 sends a large visible-set shrink to review rather than rejecting it.
 
