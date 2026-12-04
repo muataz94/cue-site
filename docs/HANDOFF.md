@@ -874,6 +874,8 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | F11 | L12 | PR #30 process deviations and trailer note recorded only. |
 | F12 | PR #31 | Untouched: owner decides whether to close PR #31 and delete `ingest/46616120082`; stale alarm continues until then. |
 
+- [verify] Bundle B follow-ups final `npm test`: Codex shell captured only the Vitest banner, not a completion summary. Owner must run `npm test` in PowerShell and paste the last 15 lines; record that actual result here.
+
 PR #30 audit patch behaviour notes:
 - M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.
 - L5: `no_license` is reported only when `facts_status` is ok; a 202 rate-limited import returns `warnings: []`.
