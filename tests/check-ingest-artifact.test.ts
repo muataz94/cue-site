@@ -305,7 +305,7 @@ describe('checkChangedPaths with the CP paths (13h)', () => {
     expect([accepted.status, accepted.stdout]).toEqual([0, 'changed\n']);
     const rejected = spawnSync(process.execPath, [scriptPath, '--paths'], { input: `public/media/cp/${A64}.svg\n`, encoding: 'utf8', timeout: 30_000 });
     expect([rejected.status, rejected.stdout]).toEqual([1, 'unexpected-path\n']);
-  }, 30_000);
+  });
 });
 
 function cpArtifactFiles() {
@@ -564,6 +564,18 @@ describe('--apply (13h)', () => {
     expect(existsSync(keep)).toBe(true);
     expect(readFileSync(listFile, 'utf8')).toBe('data/heartbeat.txt\0');
   }, 30_000);
+
+  it('refuses an items artifact that hides every item visible today before writing', () => {
+    const root = makeRoot();
+    const visible = parsedItems().slice(0, 5).map((item) => ({ ...item, hidden: false }));
+    writeFileSync(join(root, 'data', 'items.json'), itemsText(visible));
+    const artifact = temporaryArtifactDirectory();
+    writeFileSync(join(artifact, 'items.json'), itemsText(visible.map((item) => ({ ...item, hidden: true }))));
+    const before = tree(root);
+    const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
+    expect([run.status, run.stdout]).toEqual([1, 'would-empty-site\n']);
+    expect(tree(root)).toEqual(before);
+  });
 
   it('rejects the run before any write when public/media/cp holds a non-pattern file', () => {
     const { media, files } = cpArtifactFiles();
