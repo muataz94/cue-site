@@ -370,6 +370,7 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 
 - [x] Verification (head `43545bd`): `npx vitest run worker/tests` 33 files / 854 tests passed; `npm test` 83 files / 2096 tests: 2094 passed, 1 skipped, 1 timed out (existing `tests/ingest.test.ts` "exits 1 and preserves items.json with duplicate id", 10.3 s under load); rerun once with `--testTimeout=30000`: 48/48 passed. `npm run build` `Complete!` (0 Skills pages: the seed site has no skills); `npm audit --audit-level=high` 0; strict tsc 53 (baseline 53), 0 in changed files; frozen-path diff empty.
 - [ ] Deferred: skills category pages; the PR #30 follow-ups (CORE K5), unchanged.
+- [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, waiting for the owner to open the PR (section 4).
 ## 4. Exact next command
 
 Owner: open the PR from `task-13m-skills-pages` with the body in Claude Code's final report (`gh pr create --base main --head task-13m-skills-pages --title "feat: public Skills pages and facts refresh (task 13m)" --body-file docs/pr-body.md`); ask Claude to audit it (no separate security review for 13m); after the audit say 'merge PR #<n>' and squash-merge with `cue-squash-13m.txt`; the MED-1 follow-up is merged (`ff41c7a`), so the new features may be used as `docs/cp-setup.md` Bundle C describes; then tell Claude Code AUDIT DONE. Tasks 13n-13p are authorised only by their own bundle C PRs.
