@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { NON_URL_KEYS, reviewReasons } from '../scripts/ci/cp-review.mjs';
+import { NON_URL_KEYS, cliMain, reviewReasons } from '../scripts/ci/cp-review.mjs';
 import { richSite } from './fixtures/cp/build-site';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
@@ -188,3 +188,27 @@ it.each([[[]], [['one']], [['one', 'two', 'three', 'four']]])('exits 2 on bad ar
   expect(run.status).toBe(2);
   expect(run.stdout).toBe('');
 });
+const inProcess = (args: string[]) => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = cliMain(args, { log: (s: string) => out.push(s), error: (s: string) => err.push(s) });
+  return { code, out, err };
+};
+it('D-5: a deeply nested text value gives internal_error and review, exit 0', () => withCliRoot((root, artifact) => {
+  mkdirSync(join(artifact, 'cp'));
+  const nested = `${'['.repeat(20000)}${']'.repeat(20000)}`;
+  const head = site().replace('"descriptionEn":null', `"descriptionEn":${nested}`);
+  expect(head).toContain(nested);
+  writeFileSync(join(artifact, 'cp', 'site.json'), head);
+  const run = inProcess([join(root, 'base-site.json'), join(root, 'base-items.json'), artifact]);
+  expect(run.code).toBe(0);
+  expect(run.out).toEqual(['review']);
+  expect(run.err).toContain('REVIEW cp-review: internal_error');
+}));
+it('D-5: an item id that cannot become a string gives internal_error and review, exit 0', () => withCliRoot((root, artifact) => {
+  writeFileSync(join(artifact, 'items.json'), '[{"hidden":false,"id":{"toString":1}}]');
+  const run = inProcess([join(root, 'base-site.json'), join(root, 'base-items.json'), artifact]);
+  expect(run.code).toBe(0);
+  expect(run.out).toEqual(['review']);
+  expect(run.err).toContain('REVIEW cp-review: internal_error');
+}));
