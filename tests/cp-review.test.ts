@@ -1,22 +1,53 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { reviewReasons } from '../scripts/ci/cp-review.mjs';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
-const site = (skill: Record<string, unknown> = {}) => JSON.stringify({
-  version: 1,
-  youtube: { autoPublish: false },
-  prompts: [],
-  skills: [{ id: 'sk_00000000000000000000000000', repoOwner: 'cue', repoName: 'skill', displayName: 'Skill', descriptionEn: null, descriptionAr: null, category: 'other', tags: [], licenseSpdx: null, stars: null, forks: null, pushedAt: null, archived: false, isFork: false, homepageUrl: null, installCommand: null, placeSkillsPage: false, placeHome: false, language: 'en', pinned: false, sortOrder: 0, rev: 1, ...skill }],
-  templates: [],
-});
+const items = JSON.stringify([{ id: 'item0000001', hidden: false }]);
+const skill = (over: Record<string, unknown> = {}) => ({ id: 'sk_00000000000000000000000000', repoOwner: 'cue', repoName: 'skill', displayName: 'Skill', descriptionEn: null, descriptionAr: null, category: 'other', tags: [], licenseSpdx: null, stars: null, forks: null, pushedAt: null, archived: false, isFork: false, homepageUrl: null, installCommand: null, placeSkillsPage: false, placeHome: false, language: 'en', pinned: false, sortOrder: 0, rev: 1, ...over });
+const template = (over: Record<string, unknown> = {}) => ({ id: 'tp_00000000000000000000000000', slug: 'template', kind: 'own', nameEn: 'Template', nameAr: null, descEn: null, descAr: null, category: 'other', tags: [], previewUrl: 'https://preview.example/', downloadUrl: 'https://download.example/', downloadBytes: null, licenseSpdx: 'MIT', placeTemplatesPage: true, placeHome: false, placeCategory: false, placeSearch: false, language: 'en', pinned: false, sortOrder: 0, media: { desktop: { file: `${'a'.repeat(64)}.png`, width: 1, height: 1 }, phone: null }, rev: 1, ...over });
+const site = (over: Record<string, unknown> = {}) => JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [skill()], templates: [], ...over });
+const reasons = (base: string, head: string, baseItems = items, headItems = items) => reviewReasons({ baseSiteText: base, headSiteText: head, baseItemsText: baseItems, headItemsText: headItems });
 
 it.each([
-  ['description', { descriptionEn: 'https://x.example/' }, 'url_in_text'],
-  ['tag', { tags: ['www.x.example'] }, 'url_in_text'],
-  ['Arabic text', { descriptionAr: '//x.example/path' }, 'url_in_text'],
-  ['media path', { descriptionEn: 'media/cp/skill.webp' }, 'url_in_text'],
-  ['future key', { futureLink: 'plain' }, 'url_changed'],
-])('requires review for URL-bearing %s in a changed entry', (_name, fields, reason) => {
-  expect(reviewReasons({ baseSiteText: site(), headSiteText: site(fields), baseItemsText: '[]', headItemsText: '[]' })).toContain(reason);
+  ['repo owner', { repoOwner: 'other' }], ['repo name', { repoName: 'other' }], ['homepage', { homepageUrl: 'https://x.example/' }], ['install command', { installCommand: 'https://x.example/' }],
+])('requires review when a skill URL field changes: %s', (_name, change) => expect(reasons(site(), site({ skills: [skill(change)] }))).toContain('url_changed'));
+
+it.each([
+  ['previewUrl', { previewUrl: 'https://other.example/' }], ['downloadUrl', { downloadUrl: 'https://other.example/file.zip' }], ['media', { media: { desktop: { file: `${'b'.repeat(64)}.png`, width: 1, height: 1 }, phone: null } }],
+])('requires review when a template URL field changes: %s', (_name, change) => expect(reasons(site({ templates: [template()] }), site({ templates: [template(change)] }))).toContain('url_changed'));
+
+it.each([
+  ['description', { descriptionEn: 'https://x.example/' }], ['tag', { tags: ['www.x.example'] }], ['Arabic text', { descriptionAr: '//x.example/path' }], ['title-like display name', { displayName: 'www.x.example' }], ['notes-like future key', { notes: 'https://x.example/' }],
+])('requires review for a hidden URL in %s', (_name, change) => expect(reasons(site(), site({ skills: [skill(change)] }))).not.toEqual([]));
+
+it('requires review for a new unknown key even with a plain value', () => expect(reasons(site(), site({ skills: [skill({ futureLink: 'plain' })] }))).toContain('url_changed'));
+it('marks URL-bearing new entities as added and ignores URL removal', () => {
+  expect(reasons(site({ skills: [] }), site())).toContain('url_added');
+  expect(reasons(site(), site({ skills: [skill({ homepageUrl: null })] }))).toEqual([]);
+});
+it('matches entities by id, not their position', () => {
+  const second = skill({ id: 'sk_11111111111111111111111111', displayName: 'Second' });
+  expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
+});
+it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
+it.each([['bad base', '{', site()], ['bad head', site(), '{'], ['missing list', site(), JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [] })]])('fails closed for %s', (_name, base, head) => expect(reasons(base, head)).not.toEqual([]));
+it('fails closed when items cannot be read', () => expect(reasons(site(), site(), '{', items)).toContain('items_unreadable'));
+it('prints only auto or review on the CLI', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cue cp review '));
+  try {
+    const artifact = join(root, 'artifact');
+    mkdirSync(join(artifact, 'cp'), { recursive: true });
+    writeFileSync(join(root, 'base-site.json'), site());
+    writeFileSync(join(root, 'base-items.json'), items);
+    writeFileSync(join(artifact, 'cp', 'site.json'), site());
+    const run = spawnSync(process.execPath, [join(process.cwd(), 'scripts', 'ci', 'cp-review.mjs'), join(root, 'base-site.json'), join(root, 'base-items.json'), artifact], { encoding: 'utf8' });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe('auto\n');
+    expect(run.stderr).toBe('');
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
