@@ -88,6 +88,14 @@ it('D-2: still scans a flex key for URLs after a number to string change', () =>
   expect(found).toContain('unknown_shape');
   expect(found).toContain('url_in_text');
 });
+it('D-1: scans a 200000-character changed description in linear time and still finds URL forms', () => {
+  const t = performance.now();
+  expect(reasons(site({ skills: [skill({ descriptionEn: 'plain' })] }), site({ skills: [skill({ descriptionEn: 'a'.repeat(200000) })] }))).toEqual([]);
+  expect(performance.now() - t).toBeLessThan(1000);
+  for (const text of ['https://x.example', 'HtTpS://x.example', '//x.example', 'www.x.example']) {
+    expect(reasons(site({ skills: [skill({ descriptionEn: 'plain' })] }), site({ skills: [skill({ descriptionEn: `see ${text}` })] })), text).toContain('url_in_text');
+  }
+});
 const URL_KEYS: Record<string, string[]> = { prompts: [], skills: ['repoOwner', 'repoName', 'homepageUrl', 'installCommand'], templates: ['previewUrl', 'downloadUrl', 'media'] };
 const rich = () => richSite({ desktop: `${'a'.repeat(64)}.png`, phone: `${'c'.repeat(64)}.png` }, false);
 it('keeps an added prompt automatic', () => expect(reasons(site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }] }), site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }, { id: 'item0000002', category: 'other', rev: 1 }] }))).toEqual([]));
