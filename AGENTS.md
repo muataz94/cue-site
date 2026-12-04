@@ -129,6 +129,8 @@ The Cloudflare Workers Builds check is informational; only `ci` is required (own
 
 Automated data PRs: branch `ingest/<run id>`, title `data: update prompts`, made only by `ingest.yml`.
 
+Bundle B follow-ups (security MED-1 and PR #30 lows in scripts/ and .github/) are authorised only on branch task-13b-followups-med1; after it merges, ingest bot PRs that add or change a URL in data/cp/site.json open without auto-merge and wait for owner review.
+
 Per task:
 1. `git switch main`, `git pull`, `git switch -c <branch>`.
 2. Work with TDD (section 5). Update `docs/HANDOFF.md` after every completed step and commit it with that step.

@@ -70,3 +70,4 @@ The owner clicks these settings; agents never change them. Each line is done (wi
 - Live headers: `/en/` sends the same CSP, nosniff, Referrer-Policy, X-Frame-Options, COOP, HSTS and Permissions-Policy as `public/_headers` and no `x-robots-tag`; `/robots.txt` and `/sitemap-index.xml` return 200.
 - Secrets: the PR diff holds no token, key, account ID, email address, `.env`, `.dev.vars` or `.wrangler/` file.
 - Popularity labels are phase 2; no new copy labels anything by popularity.
+- CP export URLs: ingest data PRs that add or change URL-bearing CP values require owner review and do not auto-merge.

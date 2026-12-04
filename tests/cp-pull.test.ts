@@ -148,6 +148,40 @@ describe('worker down (13h threat 10)', () => {
 describe('poisoned export is rejected and nothing is written', () => {
   const good = fixtureMedia();
   const goodText = richText(good.media);
+
+  it('rejects a site export with a non-JSON Content-Type', async () => {
+    const root = makeRoot();
+    const lines: string[] = [];
+    const result = await pullCpExport({
+      root,
+      log: (line) => lines.push(line),
+      fetchFn: (async () => new Response(goodText, { headers: { 'Content-Type': 'text/html' } })) as typeof fetch,
+    });
+    expect(result).toEqual({ status: 'rejected', code: 'invalid_site', media: 0 });
+    expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
+  });
+
+  it('rejects a site export with no Content-Type', async () => {
+    const root = makeRoot();
+    const lines: string[] = [];
+    const result = await pullCpExport({ root, log: (line) => lines.push(line), fetchFn: (async () => new Response(goodText)) as typeof fetch });
+    expect(result).toEqual({ status: 'rejected', code: 'invalid_site', media: 0 });
+    expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
+  });
+
+  it('accepts the exact export header application/json; charset=utf-8', async () => {
+    const root = makeRoot();
+    const media = good.files;
+    const fetchFn = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === SITE_URL) return new Response(goodText, { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      const found = media[url.slice(MEDIA_URL.length)];
+      return found === undefined ? new Response('', { status: 404 }) : new Response(new Uint8Array(found.bytes), { headers: { 'Content-Type': found.type ?? '' } });
+    }) as typeof fetch;
+    const result = await pullCpExport({ root, log: () => undefined, fetchFn });
+    expect(result).toEqual({ status: 'changed', media: 2 });
+  });
+
   const edit = (change: (site: any) => void): string => {
     const site = JSON.parse(goodText);
     change(site);
@@ -259,7 +293,7 @@ describe('poisoned export is rejected and nothing is written', () => {
     const big = new Uint8Array(409601);
     const fetchFn: typeof fetch = async (input) => {
       const url = String(input);
-      if (url === SITE_URL) return new Response(goodText);
+      if (url === SITE_URL) return new Response(goodText, { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(big.slice(0, 300000)); controller.enqueue(big.slice(300000)); controller.close(); } });
       return new Response(stream, { status: 200, headers: { 'Content-Type': 'image/png' } });
     };
@@ -330,6 +364,15 @@ describe('apply, prune and idempotence', () => {
     expect(snapshot(root)).toEqual(first);
   });
 
+  it('reuses verified local media without requesting it again', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    const server = { site: richText(good.media), media: good.files };
+    await run(root, server);
+    const second = await run(root, server);
+    expect(second.calls.map((call) => call.url)).toEqual([SITE_URL]);
+  });
+
   it('deletes unreferenced pattern files, keeps non-media sentinels outside, and stays inside public/media/cp', async () => {
     const good = fixtureMedia();
     const root = makeRoot();
@@ -374,6 +417,29 @@ describe('apply, prune and idempotence', () => {
     expect(result).toEqual({ status: 'changed', media: 2 });
   });
 
+  it('refetches a local media file whose bytes are tampered but still a valid PNG of the slot size', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    const tampered = png();
+    tampered[24] = 16;
+    expect(sha256(tampered)).not.toBe(good.desktopSha);
+    writeFileSync(join(root, 'public', 'media', 'cp', good.media.desktop), tampered);
+    const { result, calls } = await run(root, { site: richText(good.media), media: good.files });
+    expect(result).toEqual({ status: 'changed', media: 2 });
+    expect(calls.map((call) => call.url)).toContain(`${MEDIA_URL}${good.desktopSha}`);
+  });
+
+  it('refetches, then rejects with unexpected_files, when a directory sits at a media path', async () => {
+    const good = fixtureMedia();
+    const root = makeRoot();
+    mkdirSync(join(root, 'public', 'media', 'cp', good.media.desktop));
+    const before = snapshot(root);
+    const { result, calls } = await run(root, { site: richText(good.media), media: good.files });
+    expect(result).toEqual({ status: 'rejected', code: 'unexpected_files', media: 0 });
+    expect(calls.map((call) => call.url)).toContain(`${MEDIA_URL}${good.desktopSha}`);
+    expect(snapshot(root)).toEqual(before);
+  });
+
   it('stores the second template media too, with the second export replacing the first', async () => {
     const first = fixtureMedia();
     const root = makeRoot();
@@ -387,6 +453,15 @@ describe('apply, prune and idempotence', () => {
     const { result } = await run(root, { site: next, media: { [otherSha]: { bytes: other, type: 'image/webp' } } });
     expect(result).toEqual({ status: 'changed', media: 1 });
     expect(readdirSync(join(root, 'public', 'media', 'cp'))).toEqual([`${otherSha}.webp`]);
+  });
+});
+
+describe('total media byte cap (M12)', () => {
+  // 200 files x 409600 bytes stays under 80 MiB, so no input reaches the cap; pin the check in the source.
+  it('keeps the MAX_TOTAL_BYTES check on the running total, after every media file', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'cp-pull.ts'), 'utf8');
+    expect(source).toContain('const MAX_TOTAL_BYTES = 80 * 1024 * 1024;\n');
+    expect(source).toContain("    total += bytes.length;\n    if (total > MAX_TOTAL_BYTES) return rejected('too_large');\n");
   });
 });
 

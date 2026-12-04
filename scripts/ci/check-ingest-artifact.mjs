@@ -532,6 +532,12 @@ function readIfPresent(path) {
   }
 }
 
+function visibleCount(items, site) {
+  const seed = site.youtube.autoPublish === false && site.prompts.length === 0 && site.skills.length === 0 && site.templates.length === 0;
+  const approved = new Set(site.prompts.map((prompt) => prompt.id));
+  return items.filter((item) => item.hidden === false && (seed || site.youtube.autoPublish || approved.has(item.id))).length;
+}
+
 // Validates the artifact, copies it into the checkout at `root`, and writes the changed paths (NUL separated, sorted)
 // to `listFile`. Nothing is written when the artifact or public/media/cp is not acceptable.
 export function applyArtifact(artifactDir, root, listFile) {
@@ -580,6 +586,20 @@ export function applyArtifact(artifactDir, root, listFile) {
   if (changed.length > 0) {
     const allowed = checkChangedPaths(changed);
     if (!allowed.ok) return allowed;
+  }
+
+  try {
+    const next = (relative) => plan.find((entry) => entry.relative === relative)?.bytes ?? readIfPresent(absolute(relative));
+    const mainItems = readRegularFile(absolute('data/items.json'), maxItemsBytes);
+    const mainSite = readRegularFile(absolute('data/cp/site.json'), maxSiteBytes);
+    if (mainItems === null || mainItems.tooLarge || mainSite === null || mainSite.tooLarge) return rejected('would-empty-site');
+    const todayItems = JSON.parse(mainItems.bytes.toString('utf8'));
+    const todaySite = JSON.parse(mainSite.bytes.toString('utf8'));
+    const nextItems = JSON.parse(next('data/items.json').toString('utf8'));
+    const nextSite = JSON.parse(next('data/cp/site.json').toString('utf8'));
+    if (visibleCount(todayItems, todaySite) > 0 && visibleCount(nextItems, nextSite) === 0) return rejected('would-empty-site');
+  } catch {
+    return rejected('would-empty-site');
   }
 
   for (const { relative, bytes } of plan) {

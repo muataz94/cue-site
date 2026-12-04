@@ -253,6 +253,10 @@ jobs:
           fi
 
           node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"
+          merge_mode='review'
+          if node scripts/ci/cp-review.mjs data/cp/site.json data/items.json "$RUNNER_TEMP/ingest-in" > "$RUNNER_TEMP/review-state" && grep -qx 'auto' "$RUNNER_TEMP/review-state"; then
+            merge_mode='auto'
+          fi
           node scripts/ci/check-ingest-artifact.mjs --apply "$RUNNER_TEMP/ingest-in" "$RUNNER_TEMP/apply-paths"
           git ls-files --modified --deleted --others --exclude-standard | node scripts/ci/check-ingest-artifact.mjs --paths > "$RUNNER_TEMP/publish-change-state"
           grep -qx 'changed' "$RUNNER_TEMP/publish-change-state"
@@ -267,8 +271,16 @@ jobs:
             echo 'Automated Cue feed update.'
             echo
             echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            if [ "$merge_mode" = 'review' ]; then
+              echo
+              echo 'Owner review required: this data PR adds or changes a URL in data/cp/site.json, or could not be checked. Auto-merge is off.'
+            fi
           } > "$RUNNER_TEMP/pr-body.md"
           gh pr create --base main --head "ingest/${RUN_ID}" --title 'data: update prompts' --body-file "$RUNNER_TEMP/pr-body.md"
-          gh pr merge "ingest/${RUN_ID}" --auto --squash
+          if [ "$merge_mode" = 'auto' ]; then
+            gh pr merge "ingest/${RUN_ID}" --auto --squash
+          else
+            echo '::warning title=ingest::Data PR needs owner review; auto-merge is off'
+          fi
           run_required_ci "ingest/${RUN_ID}" "$head_sha"
           echo "data changed, PR opened" >> "$GITHUB_STEP_SUMMARY"
