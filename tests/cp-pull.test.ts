@@ -161,6 +161,14 @@ describe('poisoned export is rejected and nothing is written', () => {
     expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
   });
 
+  it('rejects a site export with no Content-Type', async () => {
+    const root = makeRoot();
+    const lines: string[] = [];
+    const result = await pullCpExport({ root, log: (line) => lines.push(line), fetchFn: (async () => new Response(goodText)) as typeof fetch });
+    expect(result).toEqual({ status: 'rejected', code: 'invalid_site', media: 0 });
+    expect(lines).toEqual(['WARN cp-pull: export rejected invalid_site']);
+  });
+
   const edit = (change: (site: any) => void): string => {
     const site = JSON.parse(goodText);
     change(site);
