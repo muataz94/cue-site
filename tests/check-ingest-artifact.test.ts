@@ -577,6 +577,40 @@ describe('--apply (13h)', () => {
     expect(tree(root)).toEqual(before);
   });
 
+  const gatedSite = (ids: string[]): string => serializeCpSite({ version: 1, youtube: { autoPublish: false }, prompts: ids.map((id) => ({ id, category: null, rev: 1 })), skills: [], templates: [] });
+  const fiveVisibleRoot = (): string => {
+    const root = makeRoot();
+    writeFileSync(join(root, 'data', 'items.json'), itemsText(parsedItems().slice(0, 5).map((item) => ({ ...item, hidden: false }))));
+    return root;
+  };
+
+  it('refuses a site.json that takes 5 visible items (seed rule) to 0 before writing', () => {
+    const root = fiveVisibleRoot();
+    const artifact = temporaryArtifactDirectory();
+    writeCpArtifact(artifact, gatedSite([parsedItems()[6].id]), {});
+    const before = tree(root);
+    const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
+    expect([run.status, run.stdout]).toEqual([1, 'would-empty-site\n']);
+    expect(tree(root)).toEqual(before);
+    expect(readFileSync(join(root, 'data', 'sentinel.txt'), 'utf8')).toBe('sentinel');
+  });
+
+  it('applies an all-hidden items artifact when nothing is visible today (0 to 0)', () => {
+    const root = makeRoot();
+    const artifact = temporaryArtifactDirectory();
+    writeFileSync(join(artifact, 'items.json'), itemsText(parsedItems().slice(0, 5).map((item) => ({ ...item, hidden: true }))));
+    const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
+    expect([run.status, run.stdout]).toEqual([0, 'ok\n']);
+  });
+
+  it('applies a site.json that takes 5 visible items to 1', () => {
+    const root = fiveVisibleRoot();
+    const artifact = temporaryArtifactDirectory();
+    writeCpArtifact(artifact, gatedSite([parsedItems()[0].id]), {});
+    const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
+    expect([run.status, run.stdout]).toEqual([0, 'ok\n']);
+  });
+
   it('rejects the run before any write when public/media/cp holds a non-pattern file', () => {
     const { media, files } = cpArtifactFiles();
     const root = makeRoot();
