@@ -37,6 +37,10 @@ it('matches entities by id, not their position', () => {
 it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
 it.each([['bad base', '{', site()], ['bad head', site(), '{'], ['missing list', site(), JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [] })]])('fails closed for %s', (_name, base, head) => expect(reasons(base, head)).not.toEqual([]));
 it('fails closed when items cannot be read', () => expect(reasons(site(), site(), '{', items)).toContain('items_unreadable'));
+it.each([[4, 1, true], [4, 2, false], [3, 1, false], [10, 4, true]])('marks %i visible items shrinking to %i for review only when below half', (today, next, review) => {
+  const makeItems = (count: number) => JSON.stringify(Array.from({ length: count }, (_, index) => ({ id: `item${String(index).padStart(7, '0')}`, hidden: false })));
+  expect(reasons(site({ youtube: { autoPublish: true } }), site({ youtube: { autoPublish: true } }), makeItems(today), makeItems(next)).includes('shrink')).toBe(review);
+});
 it('prints only auto or review on the CLI', () => {
   const root = mkdtempSync(join(tmpdir(), 'cue cp review '));
   try {
