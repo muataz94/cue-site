@@ -862,6 +862,17 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B29 | Audit PR #30 L11: `approveAnyway` was accepted silently on skill moves other than to `approved` | Stricter option: the key, `true` or `false`, on any other skill move answers 400 `approveAnyway: invalid` before any write or audit entry; approval is unchanged (B26) |
 | B30 | CodeQL `js/file-system-race` on PR #30 (`scripts/ci/check-ingest-artifact.mjs`, `lstatSync` then `readFileSync` on `cp/site.json` and each media file) | Fixed: each file is opened once and every check runs on that handle (`readRegularFile`: `O_NOFOLLOW` where the platform has it, `fstatSync` for type and size, bounded read from the same fd). Reasons and exit codes are unchanged; an unreadable media file now answers `invalid-cp` instead of throwing. The 13h reviewer must re-review this file |
 | F1 | MED-1 review workflow step summary | Dropped: `workflow-policy.ts` is frozen. The PR body line, warning annotation, no auto-merge and required CI remain. |
+| F2 | MED-1 detection | `scripts/ci/cp-review.mjs` uses per-URL detection and fail-closed review; counts and text-only updates remain automatic. |
+| F3 | Review signal | No label or draft; PR body line, workflow warning and absent auto-merge signal owner review. |
+| F4 | Review PR lifecycle | A review PR blocks later data PRs; the existing stale alarm remains the owner signal. |
+| F5 | LOW-2 | Large visible-set shrink is a review reason, not a rejection. |
+| F6 | LOW-1 | Refuse only visible-today to zero-visible-next; current archive is all hidden. |
+| F7 | Parallel work | C1 runs in parallel; shared files are append-only and rebase is forbidden. |
+| F8 | Deferred L7 and L8 | Templates meta description and breadcrumbs are in `src/`, outside this scripts/workflow PR. |
+| F9 | Deferred L10 | Daily skill-import cap is in Worker route code, outside this PR. |
+| F10 | L9 | Not done; needs owner `OK L9`. |
+| F11 | L12 | PR #30 process deviations and trailer note recorded only. |
+| F12 | PR #31 | Untouched: owner decides whether to close PR #31 and delete `ingest/46616120082`; stale alarm continues until then. |
 
 PR #30 audit patch behaviour notes:
 - M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.
