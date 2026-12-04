@@ -47,6 +47,10 @@ it('matches entities by id, not their position', () => {
 it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
 it('requires review when youtube.autoPublish changes', () => expect(reasons(site(), site({ youtube: { autoPublish: true } }))).toContain('gate_changed'));
 it.each([['bad base', '{', site()], ['bad head', site(), '{'], ['missing list', site(), JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [] })]])('fails closed for %s', (_name, base, head) => expect(reasons(base, head)).not.toEqual([]));
+it.each(['[]', 'null', '"text"'])('fails closed for invalid head root %s', (head) => expect(reasons(site(), head)).toContain('unknown_shape'));
+it.each([{}, { id: 1 }])('fails closed for invalid entity ids', (entry) => expect(reasons(site(), site({ skills: [entry] }))).toContain('unknown_shape'));
+it('fails closed for duplicate ids', () => expect(reasons(site(), site({ skills: [skill(), skill()] }))).toContain('duplicate_id'));
+it('fails closed for an unknown top-level key', () => expect(reasons(site(), JSON.stringify({ ...JSON.parse(site()), unknown: true }))).toContain('unknown_shape'));
 it('fails closed when items cannot be read', () => expect(reasons(site(), site(), '{', items)).toContain('items_unreadable'));
 it.each([[4, 1, true], [4, 2, false], [3, 1, false], [10, 4, true]])('marks %i visible items shrinking to %i for review only when below half', (today, next, review) => {
   const makeItems = (count: number) => JSON.stringify(Array.from({ length: count }, (_, index) => ({ id: `item${String(index).padStart(7, '0')}`, hidden: false })));
