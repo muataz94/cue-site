@@ -10,7 +10,7 @@ export const NON_URL_KEYS = Object.freeze({
   templates: new Set(['id', 'slug', 'kind', 'nameEn', 'nameAr', 'descEn', 'descAr', 'category', 'tags', 'downloadBytes', 'licenseSpdx', 'placeTemplatesPage', 'placeHome', 'placeCategory', 'placeSearch', 'language', 'pinned', 'sortOrder', 'rev']),
 });
 
-// Non-URL keys whose JSON type may change (null to value): dates, counts, ordering and category.
+// Non-URL keys whose JSON type may change, only null <-> number|string: dates, counts, ordering and category.
 export const TYPE_FLEX_KEYS = Object.freeze(new Set(['stars', 'forks', 'pushedAt', 'downloadBytes', 'sortOrder', 'rev', 'category']));
 
 const kinds = ['prompts', 'skills', 'templates'];
@@ -56,6 +56,7 @@ function urlChanged(kind, base, head) {
 }
 
 const typeOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+const flexOk = (a, b) => (a === 'null' || b === 'null') && ['null', 'number', 'string'].includes(a) && ['null', 'number', 'string'].includes(b);
 
 // Per field: a URL counts only in a new or changed non-URL value; a type change outside TYPE_FLEX_KEYS fails closed.
 function textReasons(kind, base, head) {
@@ -64,7 +65,7 @@ function textReasons(kind, base, head) {
     if (!NON_URL_KEYS[kind].has(key)) continue;
     const had = base !== undefined && Object.hasOwn(base, key);
     if (had && JSON.stringify(base[key]) === JSON.stringify(value)) continue;
-    if (had && typeOf(base[key]) !== typeOf(value) && !TYPE_FLEX_KEYS.has(key)) found.push('unknown_shape');
+    if (had && typeOf(base[key]) !== typeOf(value) && !(TYPE_FLEX_KEYS.has(key) && flexOk(typeOf(base[key]), typeOf(value)))) found.push('unknown_shape');
     if (hasTextUrl(value)) found.push('url_in_text');
   }
   return found;
