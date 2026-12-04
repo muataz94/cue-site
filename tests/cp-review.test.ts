@@ -36,6 +36,9 @@ it.each([
 it.each([
   ['homepageUrl', { homepageUrl: null }], ['installCommand', { installCommand: null }],
 ])('does not flag removed URL values: %s', (_name, change) => expect(reasons(site({ skills: [skill({ homepageUrl: 'https://x.example/', installCommand: 'https://x.example/' })] }), site({ skills: [skill(change)] }))).toEqual([]));
+it.each([
+  ['previewUrl', { previewUrl: null }], ['downloadUrl', { downloadUrl: null }], ['media', { media: null }],
+])('does not flag removed template URL values: %s', (_name, change) => expect(reasons(site({ templates: [template()] }), site({ templates: [template(change)] }))).toEqual([]));
 it('matches entities by id, not their position', () => {
   const second = skill({ id: 'sk_11111111111111111111111111', displayName: 'Second' });
   expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
