@@ -130,9 +130,12 @@ export function cliMain(args = process.argv.slice(2), log = console) {
   const baseItemsText = readText(baseItems);
   const headSiteText = readText(join(artifact, 'cp', 'site.json'), true);
   const headItemsText = readText(join(artifact, 'items.json'), true);
-  const reasons = baseSiteText === null || baseItemsText === null || headSiteText === null || headItemsText === null
-    ? ['parse_failed']
-    : reviewReasons({ baseSiteText, headSiteText: headSiteText ?? baseSiteText, baseItemsText, headItemsText: headItemsText ?? baseItemsText });
+  let reasons;
+  try {
+    reasons = baseSiteText === null || baseItemsText === null || headSiteText === null || headItemsText === null
+      ? ['parse_failed']
+      : reviewReasons({ baseSiteText, headSiteText: headSiteText ?? baseSiteText, baseItemsText, headItemsText: headItemsText ?? baseItemsText });
+  } catch { reasons = ['internal_error']; }
   for (const reason of reasons) log.error(`REVIEW cp-review: ${reason}`);
   log.log(reasons.length === 0 ? 'auto' : 'review');
   return 0;
