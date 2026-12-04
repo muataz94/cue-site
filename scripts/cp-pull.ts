@@ -73,7 +73,7 @@ const asItems = (value: unknown): ItemLike[] | null =>
 
 // The spec rule: !hidden && (autoPublish || the id is in prompts). Mirrors visibleItems(items, cp) in src/lib/visible-items.ts;
 // tests/visible-items-cp.test.ts asserts that the two agree.
-function visibleCount(items: ItemLike[], cp: CpSite): number {
+export function visibleCount(items: ItemLike[], cp: CpSite): number {
   const approved = new Set(cp.prompts.map((prompt) => prompt.id));
   return items.filter((item) => item.hidden === false && (cp.youtube.autoPublish || approved.has(String(item.id)))).length;
 }
@@ -117,6 +117,7 @@ export async function pullCpExport(deps: PullDeps): Promise<PullResult> {
 
   const fetchedSite = await get(fetchFn, SITE_URL, 'application/json', CP_SITE_MAX_BYTES, deadline);
   if (!fetchedSite.ok) return fetchedSite.why === 'too_large' ? rejected('too_large') : unavailable();
+  if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(fetchedSite.type ?? '')) return rejected('invalid_site');
   let text: string;
   let site: CpSite;
   try {

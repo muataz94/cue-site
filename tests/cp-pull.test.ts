@@ -272,7 +272,7 @@ describe('poisoned export is rejected and nothing is written', () => {
     const big = new Uint8Array(409601);
     const fetchFn: typeof fetch = async (input) => {
       const url = String(input);
-      if (url === SITE_URL) return new Response(goodText);
+      if (url === SITE_URL) return new Response(goodText, { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(big.slice(0, 300000)); controller.enqueue(big.slice(300000)); controller.close(); } });
       return new Response(stream, { status: 200, headers: { 'Content-Type': 'image/png' } });
     };
