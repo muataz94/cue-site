@@ -52,7 +52,7 @@ function itemsText(items: ItemRecord[]): string {
 function expectRejected(result: ReturnType<typeof checkItemsText>): string {
   expect(result.ok).toBe(false);
   if (result.ok) throw new Error('expected rejection');
-  return result.reason;
+  return 'reason' in result ? result.reason : '';
 }
 
 afterEach(() => {
@@ -587,7 +587,7 @@ describe('--apply (13h)', () => {
   it('refuses a site.json that takes 5 visible items (seed rule) to 0 before writing', () => {
     const root = fiveVisibleRoot();
     const artifact = temporaryArtifactDirectory();
-    writeCpArtifact(artifact, gatedSite([parsedItems()[6].id]), {});
+    writeCpArtifact(artifact, gatedSite([String(parsedItems()[6].id)]), {});
     const before = tree(root);
     const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
     expect([run.status, run.stdout]).toEqual([1, 'would-empty-site\n']);
@@ -606,7 +606,7 @@ describe('--apply (13h)', () => {
   it('applies a site.json that takes 5 visible items to 1', () => {
     const root = fiveVisibleRoot();
     const artifact = temporaryArtifactDirectory();
-    writeCpArtifact(artifact, gatedSite([parsedItems()[0].id]), {});
+    writeCpArtifact(artifact, gatedSite([String(parsedItems()[0].id)]), {});
     const run = apply(root, artifact, join(temporaryArtifactDirectory(), 'apply-paths'));
     expect([run.status, run.stdout]).toEqual([0, 'ok\n']);
   });
