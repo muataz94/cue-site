@@ -324,6 +324,7 @@ Last updated: 2026-11-30 (UTC+3) by Claude Code (Task 13 bundle B: 13h, 13i, 13k
 - [x] PR #30 audit patch (`AUDIT-PR30.md`): `test(13l): red PR #30 audit M1, L5, L6, L11` showed 6 failing tests (2 M1 retry-queue tests, the L5 202 warnings in `skill-import.test.ts` and `skills-import-route.test.ts`, L6 supplied draft, L11 approveAnyway on reject); `fix(13l): retry queue, warnings, supplied draft and approveAnyway (PR #30 audit)` makes them green. M1 mutations killed: old `ORDER BY created_at`; no stamp on a non-ok fetch, on unparsable facts, or on the UNIQUE catch; a stamp that bumps `rev`. Worker suite 32 files / 836 tests expected.
 - [x] Verification: see the PR body (`docs/pr-body.md`, not committed). Worker suite 32 files / 832 tests; full suite 79 files / 1925 tests; `npm run build` ends `Complete!`; `npm audit --audit-level=high` 0.
 - [ ] Deferred: 13m stale-facts refresh and Skills pages; 13n `import_skill` MCP with tool drafts; the prototype download follow-gate (task to be named by the owner); the site-search effect of `place_search` (spec D11); a CI typecheck step (needs a dev dependency and an owner decision).
+- [x] LOW-D: three visibleCount rules (cp-pull.ts exported, seed via visibleToday; check-ingest-artifact.mjs built-in seed rule; cp-review.mjs visible() no seed rule). They agree today: all 15 items in data/items.json are hidden, and a first pull adding any skill or template gets url_added. Unify in a later PR. (PR #32 Stage 2: `check-ingest-artifact.mjs` does not export its `visibleCount`, so no parity test was added; no export added.)
 
 ## 4. Exact next command
 
@@ -879,7 +880,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [x] Bundle B follow-ups mutation table: killed and restored cleanly: fail-open parse (`tests/cp-review.test.ts`), `repoOwner` non-URL (`tests/cp-review.test.ts`), text URL detection removed (`tests/cp-review.test.ts`), review auto-merge (`tests/workflows.test.ts`), detector after apply (`tests/workflows.test.ts`), LOW-1 guard removed (`tests/check-ingest-artifact.test.ts`), LOW-3 Content-Type check removed (`tests/cp-pull.test.ts`).
 - [x] PR #32 audit-patch Stage 1: MED-B workflow tests (`3e82290`), LOW-A own `__proto__` fail-closed (`7f8bde0`), `autoPublish` `gate_changed` (`3a12772`), and LOW-E open-once reads (`fd335f7`). `SECURITY.md` is part of this PR file list.
 - [deferred by stage split] Stage 2: LOW-B cp-pull gap tests and two-way parity corpus; missing 7.1-7.3 matrix cases and stronger match-by-id test; the other 6 of 13 planned mutations; LOW-D visibleCount note; and remaining HANDOFF rows.
-- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C10, M (13/13 killed); next LD; head = the commit after `68ff132` that carries this line.
+- PROGRESS (PR #32 Stage 2): done S0, D1, C1-C10, M (13/13 killed), LD (note only); next H; head = the commit after `3f4be6a` that carries this line.
 
 PR #30 audit patch behaviour notes:
 - M1: a failed cron retry (403/429, GitHub down, unparsable facts, or a repository id another row owns) now stamps only `facts_fetched_at`; the queue orders by `COALESCE(facts_fetched_at, created_at)`, so one failing row no longer blocks newer ones. `facts_fetched_at` on a non-ok row means "last attempt"; 13m reads it only for ok rows.
