@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CP_SITE_MAX_BYTES, EMPTY_CP_SITE, parseCpSite, serializeCpSite, type CpSite } from '../src/lib/cp/site-data';
@@ -97,6 +97,18 @@ function readIfPresent(path: string): Buffer | null {
   }
 }
 
+function readLocalMedia(path: string): Uint8Array<ArrayBuffer> | null {
+  let fd: number;
+  try { fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)); } catch { return null; }
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.size < 1 || info.size > MAX_MEDIA_BYTES) return null;
+    const bytes = Buffer.alloc(info.size);
+    if (readSync(fd, bytes, 0, bytes.length, 0) !== bytes.length) return null;
+    return new Uint8Array(bytes);
+  } catch { return null; } finally { closeSync(fd); }
+}
+
 function writeAtomic(path: string, data: Uint8Array | string): void {
   const temporary = `${path}.tmp`;
   writeFileSync(temporary, data);
@@ -146,17 +158,27 @@ export async function pullCpExport(deps: PullDeps): Promise<PullResult> {
     const sha = match?.[1];
     const extension = match?.[2];
     if (sha === undefined || extension === undefined) return rejected('invalid_site');
-    const fetched = await get(fetchFn, `${MEDIA_URL}${sha}`, 'image/webp,image/png,image/jpeg', MAX_MEDIA_BYTES, deadline);
-    if (!fetched.ok) return fetched.why === 'too_large' ? rejected('too_large') : unavailable();
-    total += fetched.bytes.length;
-    if (fetched.bytes.length < 1) return rejected('bad_media');
+    const local = readLocalMedia(join(root, 'public', 'media', 'cp', file));
+    let bytes = local;
+    if (bytes !== null) {
+      const type = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`;
+      const sniffed = sniffImage(bytes, type);
+      if (sha256(bytes) !== sha || !sniffed.ok || EXTENSION[sniffed.mime] !== extension || sniffed.width !== slot.width || sniffed.height !== slot.height) bytes = null;
+    }
+    if (bytes === null) {
+      const fetched = await get(fetchFn, `${MEDIA_URL}${sha}`, 'image/webp,image/png,image/jpeg', MAX_MEDIA_BYTES, deadline);
+      if (!fetched.ok) return fetched.why === 'too_large' ? rejected('too_large') : unavailable();
+      bytes = fetched.bytes;
+      if (bytes.length < 1) return rejected('bad_media');
+      // The declared Content-Type must equal the sniffed mime; sniffImage refuses a mismatch, markup and trailing data.
+      const sniffed = sniffImage(bytes, fetched.type ?? '');
+      if (!sniffed.ok || EXTENSION[sniffed.mime] !== extension) return rejected('bad_media');
+      if (sniffed.width !== slot.width || sniffed.height !== slot.height) return rejected('bad_media');
+    }
+    total += bytes.length;
     if (total > MAX_TOTAL_BYTES) return rejected('too_large');
-    if (sha256(fetched.bytes) !== sha) return rejected('bad_media');
-    // The declared Content-Type must equal the sniffed mime; sniffImage refuses a mismatch, markup and trailing data.
-    const sniffed = sniffImage(fetched.bytes, fetched.type ?? '');
-    if (!sniffed.ok || EXTENSION[sniffed.mime] !== extension) return rejected('bad_media');
-    if (sniffed.width !== slot.width || sniffed.height !== slot.height) return rejected('bad_media');
-    media.set(file, fetched.bytes);
+    if (sha256(bytes) !== sha) return rejected('bad_media');
+    media.set(file, bytes);
   }
 
   // Counts guard (P1): never let a pull empty a site that shows items today.
