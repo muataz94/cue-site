@@ -45,6 +45,7 @@ it('matches entities by id, not their position', () => {
   expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
 });
 it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
+it('requires review when youtube.autoPublish changes', () => expect(reasons(site(), site({ youtube: { autoPublish: true } }))).toContain('gate_changed'));
 it.each([['bad base', '{', site()], ['bad head', site(), '{'], ['missing list', site(), JSON.stringify({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [] })]])('fails closed for %s', (_name, base, head) => expect(reasons(base, head)).not.toEqual([]));
 it('fails closed when items cannot be read', () => expect(reasons(site(), site(), '{', items)).toContain('items_unreadable'));
 it.each([[4, 1, true], [4, 2, false], [3, 1, false], [10, 4, true]])('marks %i visible items shrinking to %i for review only when below half', (today, next, review) => {
