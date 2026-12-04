@@ -1,5 +1,7 @@
 # Control panel setup
 
+**MED-1 review guard (bundle B follow-ups PR).** Until that PR is merged: do not deploy or use `cue-ai` `/mcp` or `cue-cp` live, do not create AI tokens, keep every `auto_publish` at 0. After it is merged, you may do these as the Bundle C steps describe; data PRs that add or change a URL then wait for your review (see `docs/data-pr-review.md`).
+
 1. Owner: Create the free D1 database named `cue-cp` in the Cloudflare dashboard. Give its database ID to Claude for a one-line placeholder replacement PR. The ID is not a secret.
 2. Owner: Create Workers Builds projects for `muataz94/cue-site`, with the repository root as the root directory and non-production branch builds off [verify].
    - `cue-cp`: `npx --yes wrangler@4.168.0 d1 migrations apply cue-cp --remote -c worker/wrangler.cp.jsonc && npx --yes wrangler@4.168.0 deploy -c worker/wrangler.cp.jsonc`
