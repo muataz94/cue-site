@@ -456,6 +456,15 @@ describe('apply, prune and idempotence', () => {
   });
 });
 
+describe('total media byte cap (M12)', () => {
+  // 200 files x 409600 bytes stays under 80 MiB, so no input reaches the cap; pin the check in the source.
+  it('keeps the MAX_TOTAL_BYTES check on the running total, after every media file', () => {
+    const source = readFileSync(join(process.cwd(), 'scripts', 'cp-pull.ts'), 'utf8');
+    expect(source).toContain('const MAX_TOTAL_BYTES = 80 * 1024 * 1024;\n');
+    expect(source).toContain("    total += bytes.length;\n    if (total > MAX_TOTAL_BYTES) return rejected('too_large');\n");
+  });
+});
+
 describe('requests', () => {
   it('fetches only the two constant URL forms, with redirect error, a signal and only an Accept header', async () => {
     const good = fixtureMedia();
