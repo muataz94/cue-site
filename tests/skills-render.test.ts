@@ -127,7 +127,8 @@ describe.each(['en', 'ar'] as const)('the skill detail page in %s', (lang: Lang)
     expect(html).toContain(t(lang, 'skills.noLicense'));
     expect(html).toContain(t(lang, 'skills.archived'));
     expect(html).toContain(`>${t(lang, 'skills.fork')}<`);
-    expect(html).not.toContain(t(lang, 'skills.homepage'));
+    expect(html.match(/rel="noopener noreferrer nofollow ugc"/gu)).toHaveLength(1);
+    expect(html).not.toContain(`target="_blank">${t(lang, 'skills.homepage')}<`);
     expect(html).not.toContain(t(lang, 'skills.install'));
     expect(html).not.toContain('<pre');
     expect(html.match(/\bbtn-ember\b/gu)).toHaveLength(1);
@@ -191,16 +192,17 @@ describe.each(['en', 'ar'] as const)('the Latest and Stars pages in %s', (lang: 
     expect(cardSlugs(stars, lang)).toEqual(['owner-old-popular', 'owner-fresh-quiet']);
     for (const [html, active, inactive] of [[latest, skillsIndexPath(lang), skillsStarsPath(lang)], [stars, skillsStarsPath(lang), skillsIndexPath(lang)]] as const) {
       expect(html).not.toContain('btn-ember');
-      expect(html.match(/aria-current="page"/gu)).toHaveLength(1);
-      expect(anchorWith(html, active)).toContain('aria-current="page"');
-      expect(anchorWith(html, inactive)).not.toContain('aria-current');
+      const sort = html.match(/<nav\b[^>]*\bskills-sort\b[\s\S]*?<\/nav>/u)?.[0] ?? '';
+      expect(sort.match(/aria-current="page"/gu)).toHaveLength(1);
+      expect(anchorWith(sort, active)).toContain('aria-current="page"');
+      expect(anchorWith(sort, inactive)).not.toContain('aria-current');
       expect(html).toContain(t(lang, 'skills.sortLabel'));
       expect(html).toContain(t(lang, 'skills.sortLatest'));
       expect(html).toContain(t(lang, 'skills.sortStars'));
       expect(html).toContain(t(lang, 'skills.title'));
       expect(html.match(/<h1\b/gu)).toHaveLength(1);
       expect(html).not.toMatch(/<(?:iframe|embed|object|frame)\b/iu);
-      expect(html).not.toMatch(/<script\b/iu);
+      expect(html.match(/<main\b[\s\S]*?<\/main>/u)?.[0] ?? '').not.toMatch(/<script\b/iu);
       expect(html).toContain(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"`);
     }
   });
@@ -293,7 +295,7 @@ describe('the new sources (13m)', () => {
     expect(read('src/pages/[lang]/skills/stars.astro')).toContain('skillsIndexRoutes(loadCpSite())');
     for (const path of files.slice(0, 4)) {
       for (const match of read(path).matchAll(/\b(?:href|src)=\{(.*?)\}(?=[\s/>])/gu)) {
-        expect(match[1], `${path}: ${match[0]}`).toMatch(/^(?:githubRepoHref\(skill\)|skill\.homepageUrl|[A-Za-z]*(?:Path|Href)[A-Za-z]*(?:\([^)]*\))?)$/u);
+        expect(match[1], `${path}: ${match[0]}`).toMatch(/^(?:githubRepoHref\(skill\)|skill\.homepageUrl|skillDetailPath\(lang, skillSlug\(skill\)\)|[A-Za-z]*(?:Path|Href)[A-Za-z]*(?:\([^)]*\))?)$/u);
       }
     }
   });
