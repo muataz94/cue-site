@@ -63,6 +63,15 @@ it.each([[4, 1, true], [4, 2, false], [3, 1, false], [10, 4, true]])('marks %i v
   const makeItems = (count: number) => JSON.stringify(Array.from({ length: count }, (_, index) => ({ id: `item${String(index).padStart(7, '0')}`, hidden: false })));
   expect(reasons(site({ youtube: { autoPublish: true } }), site({ youtube: { autoPublish: true } }), makeItems(today), makeItems(next)).includes('shrink')).toBe(review);
 });
+it('flags a URL in a changed text field', () => expect(reasons(site({ skills: [skill({ descriptionEn: 'plain' })] }), site({ skills: [skill({ descriptionEn: 'see https://x.example/' })] }))).toContain('url_in_text'));
+it('keeps a pushedAt null to date change automatic', () => expect(reasons(site(), site({ skills: [skill({ pushedAt: '2026-12-04T00:00:00Z' })] }))).toEqual([]));
+it('reviews a type change on an unlisted non-URL key', () => expect(reasons(site(), site({ skills: [skill({ displayName: 5 })] }))).toContain('unknown_shape'));
+it('reviews a new text field holding a URL', () => {
+  const { descriptionEn: _dropped, ...withoutDescription } = skill();
+  expect(reasons(site({ skills: [withoutDescription] }), site({ skills: [skill({ descriptionEn: 'https://x.example/' })] }))).toContain('url_in_text');
+});
+it('keeps a plain category slug change automatic', () => expect(reasons(site(), site({ skills: [skill({ category: 'tools' })] }))).toEqual([]));
+it('flags a category changed to a URL', () => expect(reasons(site(), site({ skills: [skill({ category: 'https://x.example/' })] }))).toContain('url_in_text'));
 it('prints only auto or review on the CLI', () => {
   const root = mkdtempSync(join(tmpdir(), 'cue cp review '));
   try {
