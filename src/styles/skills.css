@@ -1,0 +1,60 @@
+/* Skills pages (Task 13m), copied from templates.css. Existing tokens only; no new colour, font or spacing value. */
+
+.skill-page .prompt-main {
+  gap: var(--s-4);
+}
+
+.skill-desc {
+  margin: 0;
+  max-inline-size: 60ch;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.skill-chips,
+.skill-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-chips li,
+.skill-badges li {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-label);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.skill-install {
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-box);
+  background: var(--raise);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.skill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.skills-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.skills-sort p {
+  margin: 0;
+  color: var(--muted);
+}

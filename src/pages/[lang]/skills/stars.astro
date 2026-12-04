@@ -1,0 +1,50 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import SkillCard from '../../../components/SkillCard.astro';
+import { isLang, t } from '../../../i18n';
+import { loadCpSite } from '../../../lib/cp/load';
+import { skillsIndexPath, skillsIndexRoutes, skillsStarsPath, type SkillsIndexRoute } from '../../../lib/cp/skill-routes';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+import '../../../styles/skills.css';
+
+// Copied from templates/index.astro. The same set as index.astro, ordered by stars.
+export function getStaticPaths() {
+  return skillsIndexRoutes(loadCpSite());
+}
+
+type Props = SkillsIndexRoute['props'];
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { stars, languages, switchHref } = Astro.props;
+---
+
+<Base
+  lang={lang}
+  title={`${t(lang, 'skills.sortStars')} | ${t(lang, 'skills.title')} | ${t(lang, 'brand.name')}`}
+  description={t(lang, 'skills.lead')}
+  path={skillsStarsPath(lang)}
+  languages={languages}
+  switchHref={switchHref}
+>
+  <section class="category-page wrap" aria-labelledby="skills-heading">
+    <Breadcrumbs lang={lang} items={[{ label: t(lang, 'brand.name'), href: `/${lang}/` }, { label: t(lang, 'skills.title'), href: skillsIndexPath(lang) }, { label: t(lang, 'skills.sortStars') }]} />
+    <div class="category-head">
+      <h1 id="skills-heading">{t(lang, 'skills.title')}</h1>
+      <p class="category-intro">{t(lang, 'skills.lead')}</p>
+    </div>
+    <nav class="category-nav skills-sort" aria-label={t(lang, 'skills.sortLabel')}>
+      <p>{t(lang, 'skills.sortLabel')}</p>
+      <ul>
+        <li><a href={skillsIndexPath(lang)}>{t(lang, 'skills.sortLatest')}</a></li>
+        <li><a href={skillsStarsPath(lang)} aria-current="page">{t(lang, 'skills.sortStars')}</a></li>
+      </ul>
+    </nav>
+    <ul class="card-grid">
+      {stars.map((skill) => <SkillCard lang={lang} skill={skill} />)}
+    </ul>
+  </section>
+</Base>

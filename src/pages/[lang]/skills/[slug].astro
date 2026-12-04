@@ -1,0 +1,100 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { isLang, t } from '../../../i18n';
+import { formatViews } from '../../../lib/format';
+import { loadCpSite } from '../../../lib/cp/load';
+import {
+  formatSkillDate,
+  githubRepoHref,
+  skillDescription,
+  skillDetailPath,
+  skillDetailRoutes,
+  skillSlug,
+  type SkillDetailRoute,
+} from '../../../lib/cp/skill-routes';
+import '../../../styles/home.css';
+import '../../../styles/prompt.css';
+import '../../../styles/skills.css';
+
+// Copied from templates/[slug].astro. One ember: the GitHub link, rebuilt from the exported names.
+export function getStaticPaths() {
+  return skillDetailRoutes(loadCpSite());
+}
+
+type Props = SkillDetailRoute['props'];
+
+const value = Astro.params.lang ?? '';
+if (!isLang(value)) throw new Error(`Unsupported language: ${value}`);
+const lang = value;
+const { skill, indexHref, languages, switchHref } = Astro.props;
+const description = skillDescription(skill, lang);
+const facts = [
+  ...(skill.stars === null ? [] : [{ label: t(lang, 'skills.stars'), value: formatViews(skill.stars, lang) }]),
+  ...(skill.forks === null ? [] : [{ label: t(lang, 'skills.forks'), value: formatViews(skill.forks, lang) }]),
+  ...(skill.pushedAt === null ? [] : [{ label: t(lang, 'skills.updated'), value: formatSkillDate(skill.pushedAt, lang) }]),
+];
+const badges = [...(skill.archived ? [t(lang, 'skills.archived')] : []), ...(skill.isFork ? [t(lang, 'skills.fork')] : [])];
+---
+
+<Base
+  lang={lang}
+  title={`${skill.displayName} | ${t(lang, 'brand.name')}`}
+  description={t(lang, 'skills.lead')}
+  path={skillDetailPath(lang, skillSlug(skill))}
+  languages={languages}
+  switchHref={switchHref}
+>
+  <article class="prompt-page skill-page wrap">
+    <Breadcrumbs lang={lang} items={[{ label: t(lang, 'skills.title'), href: indexHref }, { label: skill.displayName }]} />
+    <div class="prompt-main">
+      <h1 class="video-title user-text" dir="auto">{skill.displayName}</h1>
+      {badges.length > 0 && (
+        <ul class="skill-badges">
+          {badges.map((badge) => <li>{badge}</li>)}
+        </ul>
+      )}
+      {description !== '' && <p class="skill-desc user-text" dir="auto">{description}</p>}
+      <dl class="prompt-facts">
+        <div>
+          <dt>{t(lang, 'skills.license')}</dt>
+          <dd dir="auto">{skill.licenseSpdx ?? t(lang, 'skills.noLicense')}</dd>
+        </div>
+        {facts.map((fact) => (
+          <div>
+            <dt>{fact.label}</dt>
+            <dd><span dir="ltr">{fact.value}</span></dd>
+          </div>
+        ))}
+        <div>
+          <dt>{t(lang, 'skills.category')}</dt>
+          <dd>
+            <ul class="skill-chips"><li dir="ltr">{skill.category}</li></ul>
+          </dd>
+        </div>
+        {skill.tags.length > 0 && (
+          <div>
+            <dt>{t(lang, 'skills.tags')}</dt>
+            <dd>
+              <ul class="skill-chips">
+                {skill.tags.map((tag) => <li dir="auto">{tag}</li>)}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+      {skill.installCommand !== null && (
+        <section aria-labelledby="skill-install-heading">
+          <h2 id="skill-install-heading">{t(lang, 'skills.install')}</h2>
+          <pre class="skill-install" dir="ltr"><code>{skill.installCommand}</code></pre>
+        </section>
+      )}
+      <div class="skill-actions">
+        <a class="btn btn-ember" href={githubRepoHref(skill)} rel="noopener noreferrer nofollow ugc" target="_blank">{t(lang, 'skills.github')}</a>
+        {skill.homepageUrl !== null && (
+          <a class="btn btn-quiet" href={skill.homepageUrl} rel="noopener noreferrer nofollow ugc" target="_blank">{t(lang, 'skills.homepage')}</a>
+        )}
+      </div>
+    </div>
+  </article>
+</Base>
