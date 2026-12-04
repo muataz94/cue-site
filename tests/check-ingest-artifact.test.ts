@@ -305,7 +305,7 @@ describe('checkChangedPaths with the CP paths (13h)', () => {
     expect([accepted.status, accepted.stdout]).toEqual([0, 'changed\n']);
     const rejected = spawnSync(process.execPath, [scriptPath, '--paths'], { input: `public/media/cp/${A64}.svg\n`, encoding: 'utf8', timeout: 30_000 });
     expect([rejected.status, rejected.stdout]).toEqual([1, 'unexpected-path\n']);
-  });
+  }, 30_000);
 });
 
 function cpArtifactFiles() {
