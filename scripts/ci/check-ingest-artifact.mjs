@@ -590,8 +590,11 @@ export function applyArtifact(artifactDir, root, listFile) {
 
   try {
     const next = (relative) => plan.find((entry) => entry.relative === relative)?.bytes ?? readIfPresent(absolute(relative));
-    const todayItems = JSON.parse(readIfPresent(absolute('data/items.json')).toString('utf8'));
-    const todaySite = JSON.parse(readIfPresent(absolute('data/cp/site.json')).toString('utf8'));
+    const mainItems = readRegularFile(absolute('data/items.json'), maxItemsBytes);
+    const mainSite = readRegularFile(absolute('data/cp/site.json'), maxSiteBytes);
+    if (mainItems === null || mainItems.tooLarge || mainSite === null || mainSite.tooLarge) return rejected('would-empty-site');
+    const todayItems = JSON.parse(mainItems.bytes.toString('utf8'));
+    const todaySite = JSON.parse(mainSite.bytes.toString('utf8'));
     const nextItems = JSON.parse(next('data/items.json').toString('utf8'));
     const nextSite = JSON.parse(next('data/cp/site.json').toString('utf8'));
     if (visibleCount(todayItems, todaySite) > 0 && visibleCount(nextItems, nextSite) === 0) return rejected('would-empty-site');
