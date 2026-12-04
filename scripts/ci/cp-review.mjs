@@ -10,6 +10,9 @@ export const NON_URL_KEYS = Object.freeze({
   templates: new Set(['id', 'slug', 'kind', 'nameEn', 'nameAr', 'descEn', 'descAr', 'category', 'tags', 'downloadBytes', 'licenseSpdx', 'placeTemplatesPage', 'placeHome', 'placeCategory', 'placeSearch', 'language', 'pinned', 'sortOrder', 'rev']),
 });
 
+// Non-URL keys whose JSON type may change (null to value): dates, counts, ordering and category.
+export const TYPE_FLEX_KEYS = Object.freeze(new Set(['stars', 'forks', 'pushedAt', 'downloadBytes', 'sortOrder', 'rev', 'category']));
+
 const kinds = ['prompts', 'skills', 'templates'];
 const topKeys = ['version', 'youtube', ...kinds];
 const textUrl = /[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\/\//i;
@@ -52,9 +55,19 @@ function urlChanged(kind, base, head) {
   return false;
 }
 
-function textChanged(kind, base, head) {
-  if (base !== undefined && JSON.stringify(base) === JSON.stringify(head)) return false;
-  return Object.entries(head).some(([key, value]) => NON_URL_KEYS[kind].has(key) && hasTextUrl(value));
+const typeOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+
+// Per field: a URL counts only in a new or changed non-URL value; a type change outside TYPE_FLEX_KEYS fails closed.
+function textReasons(kind, base, head) {
+  const found = [];
+  for (const [key, value] of Object.entries(head)) {
+    if (!NON_URL_KEYS[kind].has(key)) continue;
+    const had = base !== undefined && Object.hasOwn(base, key);
+    if (had && JSON.stringify(base[key]) === JSON.stringify(value)) continue;
+    if (had && typeOf(base[key]) !== typeOf(value) && !TYPE_FLEX_KEYS.has(key)) found.push('unknown_shape');
+    if (hasTextUrl(value)) found.push('url_in_text');
+  }
+  return found;
 }
 
 function visible(items, site) {
@@ -78,7 +91,7 @@ export function reviewReasons({ baseSiteText, headSiteText, baseItemsText, headI
     for (const [id, head] of headEntities.found) {
       const base = baseEntities.found.get(id);
       if (urlChanged(kind, base, head)) reasons.add(base === undefined ? 'url_added' : 'url_changed');
-      if (textChanged(kind, base, head)) reasons.add('url_in_text');
+      for (const reason of textReasons(kind, base, head)) reasons.add(reason);
     }
   }
   let baseItems;

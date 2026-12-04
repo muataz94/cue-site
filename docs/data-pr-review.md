@@ -13,3 +13,5 @@ Review codes are `parse_failed`, `unknown_shape`, `duplicate_id`, `url_added`, `
 LOW-1 refuses an artifact only when it would take a site with visible items to zero visible items. LOW-2 sends a large visible-set shrink to review rather than rejecting it.
 
 A data PR with the body line `Owner review required` does not merge by itself. Open the diff of `data/cp/site.json`, check every new or changed link, then merge with squash (title `data: update prompts`) or close it and fix the CP. While it is open, later runs skip for 3 h and then fail on the stale alarm until you act.
+
+Per-field text rule (PR #32 Stage 2): `url_in_text` compares each non-URL field's old and new value separately and flags only a new or changed field whose new value (nested strings included) contains a URL or media-like path, so an old URL in an unchanged field next to a stars or date change stays automatic. A JSON type change (null, boolean, number, string, array, object) on a non-URL field gives `unknown_shape` unless the key is in `TYPE_FLEX_KEYS`: stars, forks, pushedAt, downloadBytes, sortOrder, rev, category; those keys are still scanned for URLs.
