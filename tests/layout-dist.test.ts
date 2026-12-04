@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import itemsData from '../data/items.json';
 import { LANGS, otherLang, t } from '../src/i18n';
 import { loadCpSite } from '../src/lib/cp/load';
+import { skillDetailRoutes, skillsIndexRoutes } from '../src/lib/cp/skill-routes';
 import { presentCategories } from '../src/lib/routes';
 import { slugFor } from '../src/lib/slug';
 import { SOCIAL_LINKS } from '../src/lib/site';
@@ -289,6 +290,38 @@ describe('CSP-safe and self-contained output', () => {
     expect(text).not.toMatch(/most used|most copied|fonts\.googleapis|fonts\.gstatic/iu);
     expect(files.filter((path) => extname(path) === '.woff2')).toHaveLength(4);
     expect(files.filter((path) => extname(path) === '.map')).toHaveLength(0);
+  });
+});
+
+describe('the Skills pages in the build (13m)', () => {
+  const cp = loadCpSite();
+  const built = (): string[] => filesBelow(distRoot)
+    .map((path) => relative(distRoot, path).replaceAll('\\', '/'))
+    .filter((path) => /^(?:en|ar)\/skills\/.*\.html$/u.test(path))
+    .sort();
+
+  it('builds exactly the routed Skills pages and nothing for unplaced or missing skills', () => {
+    const expected = [
+      ...skillsIndexRoutes(cp).flatMap((route) => [`${route.params.lang}/skills/index.html`, `${route.params.lang}/skills/stars/index.html`]),
+      ...skillDetailRoutes(cp).map((route) => `${route.params.lang}/skills/${route.params.slug}/index.html`),
+    ].sort();
+    expect(built()).toEqual(expected);
+  });
+
+  it('keeps Skills pages indexable, frame free and to one ember on a detail page and none on a list', () => {
+    for (const path of built()) {
+      const page = html(path);
+      expect(page, path).not.toMatch(/noindex/iu);
+      expect(page, path).not.toMatch(/<(?:iframe|embed|object|frame)\b/iu);
+      const embers = page.match(/\bbtn-ember\b/gu)?.length ?? 0;
+      expect(embers, path).toBe(/^(?:en|ar)\/skills\/(?:stars\/)?index\.html$/u.test(path) ? 0 : 1);
+    }
+  });
+
+  it.each(LANGS)('keeps the %s home page at one ember and adds a teaser only for placed skills', (lang) => {
+    const page = html(`${lang}/index.html`);
+    expect(page.match(/\bbtn-ember\b/gu)?.length ?? 0).toBe(1);
+    expect(page.includes('skill-card')).toBe(cp.skills.some((entry) => entry.placeHome && (entry.language === 'en_ar' || entry.language === lang)));
   });
 });
 

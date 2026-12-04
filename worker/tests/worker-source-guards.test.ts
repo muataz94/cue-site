@@ -89,6 +89,20 @@ it('calls Workers AI once, with no tools, from ai-draft.ts only (13l threat 7)',
   }
 });
 
+it('lets skill-facts.ts update only facts columns of skills, guarded by rev, and never insert or change a status (13m P16)', () => {
+  const source = readFileSync(new URL('skill-facts.ts', root), 'utf8');
+  expect(source).not.toMatch(/INSERT INTO skills|DELETE FROM skills/);
+  expect(source).not.toMatch(/\\?'(?:draft|pending_review|approved|published|rejected|hidden)\\?'/);
+  const updates = [...source.matchAll(/UPDATE skills SET (.*?) WHERE (.*?)'/g)];
+  expect(updates.length).toBeGreaterThan(0);
+  for (const [, set, where] of updates) {
+    expect(where).toMatch(/id = \? AND rev = \?/);
+    for (const column of (set ?? '').split(/,\s*(?![^(]*\))/).map((part) => part.split('=')[0]?.trim())) {
+      expect(['rev', 'updated_at', 'stars', 'forks', 'pushed_at', 'archived', 'is_fork', 'repo_id', 'facts_status', 'facts_fetched_at'], column).toContain(column);
+    }
+  }
+});
+
 it('lets only skill-import.ts write skills rows outside db.ts, with a fixed pending_review status', () => {
   const source = readFileSync(new URL('skill-import.ts', root), 'utf8');
   expect(source).toMatch(/INSERT INTO skills/);
