@@ -15,7 +15,8 @@ export const TYPE_FLEX_KEYS = Object.freeze(new Set(['stars', 'forks', 'pushedAt
 
 const kinds = ['prompts', 'skills', 'templates'];
 const topKeys = ['version', 'youtube', ...kinds];
-const textUrl = /[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\/\//i;
+// Every scheme:// match contains //, so the scheme part is dropped: it made the scan quadratic (D-1).
+const textUrl = /\/\/|\bwww\./i;
 const mediaPath = /(?:^|[\s"'(])(?:[\w.-]+\/)+[\w.-]+\.(?:avif|gif|jpe?g|png|svg|webp|mp4|webm)(?:$|[?#\s"')])/i;
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const nonEmpty = (value) => value !== null && value !== '' && value !== undefined;
