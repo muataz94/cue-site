@@ -41,7 +41,7 @@ it.each([
   ['previewUrl', { previewUrl: null }], ['downloadUrl', { downloadUrl: null }], ['media', { media: null }],
 ])('does not flag removed template URL values: %s', (_name, change) => expect(reasons(site({ templates: [template()] }), site({ templates: [template(change)] }))).toEqual([]));
 it('matches entities by id, not their position', () => {
-  const second = skill({ id: 'sk_11111111111111111111111111', displayName: 'Second' });
+  const second = skill({ id: 'sk_11111111111111111111111111', repoName: 'other' });
   expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
 });
 it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
