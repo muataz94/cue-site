@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
+// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
 import Library from '../src/components/Library.astro';
+// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
 import SkillCard from '../src/components/SkillCard.astro';
 import { t, type Lang } from '../src/i18n';
 import type { CpLanguage, CpSite, CpSkill } from '../src/lib/cp/site-data';
@@ -17,8 +19,11 @@ import {
 import { formatViews } from '../src/lib/format';
 import type { Item } from '../src/lib/types';
 import { siteUrl } from '../src/lib/site-url.mjs';
+// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
 import DetailPage from '../src/pages/[lang]/skills/[slug].astro';
+// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
 import IndexPage from '../src/pages/[lang]/skills/index.astro';
+// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
 import StarsPage from '../src/pages/[lang]/skills/stars.astro';
 import fixture from './fixtures/items.sample.json';
 
