@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
@@ -123,4 +123,45 @@ it('prints only auto or review on the CLI', () => {
     expect(missing.stdout).toBe('review\n');
     expect(missing.stderr).toBe('REVIEW cp-review: parse_failed\n');
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+const cliPath = () => join(process.cwd(), 'scripts', 'ci', 'cp-review.mjs');
+function withCliRoot(run: (root: string, artifact: string) => void) {
+  const root = mkdtempSync(join(tmpdir(), 'cue cp review cli '));
+  try {
+    const artifact = join(root, 'artifact');
+    mkdirSync(artifact, { recursive: true });
+    writeFileSync(join(root, 'base-site.json'), site());
+    writeFileSync(join(root, 'base-items.json'), items);
+    run(root, artifact);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+const cli = (args: string[]) => spawnSync(process.execPath, [cliPath(), ...args], { encoding: 'utf8' });
+it('prints auto for an items-only artifact without cp/', () => withCliRoot((root, artifact) => {
+  writeFileSync(join(artifact, 'items.json'), JSON.stringify([{ id: 'item0000001', hidden: false }, { id: 'item0000002', hidden: false }]));
+  const run = cli([join(root, 'base-site.json'), join(root, 'base-items.json'), artifact]);
+  expect([run.status, run.stdout, run.stderr]).toEqual([0, 'auto\n', '']);
+}));
+it('prints auto for a heartbeat-only artifact', () => withCliRoot((root, artifact) => {
+  writeFileSync(join(artifact, 'heartbeat.txt'), '2026-12-04T00:00:00Z\n');
+  const run = cli([join(root, 'base-site.json'), join(root, 'base-items.json'), artifact]);
+  expect([run.status, run.stdout, run.stderr]).toEqual([0, 'auto\n', '']);
+}));
+it('prints review when the base site path is a directory', () => withCliRoot((root, artifact) => {
+  mkdirSync(join(root, 'dir-site.json'));
+  const run = cli([join(root, 'dir-site.json'), join(root, 'base-items.json'), artifact]);
+  expect([run.status, run.stdout, run.stderr]).toEqual([0, 'review\n', 'REVIEW cp-review: parse_failed\n']);
+}));
+it('prints review when the base site is a symlink', (context) => withCliRoot((root, artifact) => {
+  try { symlinkSync(join(root, 'base-site.json'), join(root, 'link-site.json'), 'file'); } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'EPERM' || code === 'EACCES') { context.skip(); return; }
+    throw error;
+  }
+  const run = cli([join(root, 'link-site.json'), join(root, 'base-items.json'), artifact]);
+  expect([run.status, run.stdout]).toEqual([0, 'review\n']);
+}));
+it.each([[[]], [['one']], [['one', 'two', 'three', 'four']]])('exits 2 on bad arguments %j', (args) => {
+  const run = cli(args);
+  expect(run.status).toBe(2);
+  expect(run.stdout).toBe('');
 });
