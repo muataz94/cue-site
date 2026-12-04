@@ -988,6 +988,33 @@ describe('ingest workflow CP pull (13h)', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it('fails closed to owner review before applying a CP artifact', () => {
+    const publish = jobBlocks(ingestText)[1].text;
+    const validate = publish.indexOf('node scripts/ci/check-ingest-artifact.mjs "$RUNNER_TEMP/ingest-in"');
+    const review = publish.indexOf("merge_mode='review'");
+    const apply = publish.indexOf('node scripts/ci/check-ingest-artifact.mjs --apply');
+    expect(review).toBeGreaterThan(validate);
+    expect(review).toBeLessThan(apply);
+    expect(publish).toContain('node scripts/ci/cp-review.mjs data/cp/site.json data/items.json "$RUNNER_TEMP/ingest-in" > "$RUNNER_TEMP/review-state"');
+    expect(publish).toContain('Owner review required: this data PR adds or changes a URL in data/cp/site.json, or could not be checked. Auto-merge is off.');
+    expect(publish).toContain('if [ "$merge_mode" = \'auto\' ]; then\n            gh pr merge "ingest/${RUN_ID}" --auto --squash');
+    expect(publish).toContain('::warning title=ingest::Data PR needs owner review; auto-merge is off');
+    expect((publish.match(/gh pr merge/gu) ?? [])).toHaveLength(1);
+  });
+
+  it('switches to auto only on the exact detector output and only before --apply', () => {
+    const publish = jobBlocks(ingestText)[1].text;
+    const gate = "          merge_mode='review'\n" + '          if node scripts/ci/cp-review.mjs data/cp/site.json data/items.json "$RUNNER_TEMP/ingest-in" > "$RUNNER_TEMP/review-state" && grep -qx \'auto\' "$RUNNER_TEMP/review-state"; then\n' + "            merge_mode='auto'\n" + '          fi\n' + '          node scripts/ci/check-ingest-artifact.mjs --apply "$RUNNER_TEMP/ingest-in" "$RUNNER_TEMP/apply-paths"\n';
+    expect(publish).toContain(gate);
+    expect((publish.match(/merge_mode='auto'/gu) ?? [])).toHaveLength(1);
+    expect((publish.match(/cp-review\.mjs/gu) ?? [])).toHaveLength(1);
+  });
+
+  it('runs the bridged ci for the new data PR in both merge modes', () => {
+    const publish = jobBlocks(ingestText)[1].text;
+    expect(publish).toContain('          if [ "$merge_mode" = \'auto\' ]; then\n' + '            gh pr merge "ingest/${RUN_ID}" --auto --squash\n' + '          else\n' + "            echo '::warning title=ingest::Data PR needs owner review; auto-merge is off'\n" + '          fi\n' + '          run_required_ci "ingest/${RUN_ID}" "$head_sha"\n');
+  });
+
   it('keeps the network out of publish and the export fetch in the ingest job', () => {
     const [ingest, publish] = jobBlocks(ingestText);
     expect(publish.text).not.toMatch(/cp-pull|\bcurl\b|\bwget\b|\bfetch\b|cue-ai|workers\.dev/u);
