@@ -45,7 +45,11 @@ it('matches entities by id, not their position', () => {
   expect(reasons(site({ skills: [skill(), second] }), site({ skills: [second, skill()] }))).toEqual([]);
 });
 it('keeps non-URL changes automatic', () => expect(reasons(site(), site({ skills: [skill({ stars: 1, forks: 2, pushedAt: '2026-12-04T00:00:00Z', category: 'tools', pinned: true, sortOrder: 2, rev: 2 })] }))).toEqual([]));
-it('reviews a media phone-only change', () => expect(reasons(site({ templates: [template()] }), site({ templates: [template({ media: { desktop: template().media.desktop, phone: { file: `${'b'.repeat(64)}.png`, width: 1, height: 1 } })] }))).toContain('url_changed'));
+it('reviews a media phone-only change', () => {
+  const base = template();
+  const head = template({ media: { desktop: base.media.desktop, phone: { file: `${'b'.repeat(64)}.png`, width: 1, height: 1 } } });
+  expect(reasons(site({ templates: [base] }), site({ templates: [head] }))).toContain('url_changed');
+});
 it('keeps prompt and template non-URL changes automatic', () => expect(reasons(site({ prompts: [{ id: 'item0000001', category: null, rev: 1 }], templates: [template()] }), site({ prompts: [{ id: 'item0000001', category: 'other', rev: 2 }], templates: [template({ slug: 'other', kind: 'curated', placeHome: true })] }))).toEqual([]));
 it('does not review an unchanged old text URL', () => expect(reasons(site({ skills: [skill({ descriptionEn: 'https://old.example/' })] }), site({ skills: [skill({ descriptionEn: 'https://old.example/', stars: 1 })] }))).toEqual([]));
 it('requires review when youtube.autoPublish changes', () => expect(reasons(site(), site({ youtube: { autoPublish: true } }))).toContain('gate_changed'));
