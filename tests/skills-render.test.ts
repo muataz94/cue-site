@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
-// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
+// .astro imports: tsc may or may not resolve .astro modules (with or without .astro/types.d.ts or astro check), so @ts-ignore, which never reports TS2578 when unused (PR #33 L-6).
+// @ts-ignore
 import Library from '../src/components/Library.astro';
-// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
+// @ts-ignore
 import SkillCard from '../src/components/SkillCard.astro';
 import { t, type Lang } from '../src/i18n';
 import type { CpLanguage, CpSite, CpSkill } from '../src/lib/cp/site-data';
@@ -19,11 +20,11 @@ import {
 import { formatViews } from '../src/lib/format';
 import type { Item } from '../src/lib/types';
 import { siteUrl } from '../src/lib/site-url.mjs';
-// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
+// @ts-ignore
 import DetailPage from '../src/pages/[lang]/skills/[slug].astro';
-// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
+// @ts-ignore
 import IndexPage from '../src/pages/[lang]/skills/index.astro';
-// @ts-expect-error .astro modules have no type declarations in tsconfig.json (deferred class, see HANDOFF N5); vitest loads them.
+// @ts-ignore
 import StarsPage from '../src/pages/[lang]/skills/stars.astro';
 import fixture from './fixtures/items.sample.json';
 
