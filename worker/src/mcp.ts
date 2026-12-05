@@ -2,10 +2,17 @@ import type { D1Database } from './db';
 import { errorResponse, jsonResponse, readBytesBody } from './http';
 import { hitRateLimit } from './ratelimit';
 import { authenticateToken, hashToken } from './tokens';
+import type { PublicToken } from './tokens';
+import { isoNow } from './clock';
+import { validateDraft } from './ai-draft';
+import { importSkill } from './skill-import';
+import { auditTokenWrite, createProposal, getTokenItem, listMyProposals, liveTokenItems, withdrawProposal } from './proposals';
 
 type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array; fetchFn: typeof fetch };
 const SQL = {
   failed: 'SELECT count FROM rate_limits WHERE bucket = ? AND window_start = ?',
+  skills: 'SELECT id FROM skills WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT 51',
+  templates: 'SELECT id FROM templates WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT 51',
 };
 const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const input = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -32,6 +39,72 @@ const tools = [
 const rpcError = (id: unknown, code: number, message: string) => jsonResponse(200, { jsonrpc: '2.0', id, error: { code, message } });
 const rpcResult = (id: unknown, result: unknown) => jsonResponse(200, { jsonrpc: '2.0', id, result });
 const badParams = (id: unknown) => rpcError(id, -32602, 'Invalid params');
+const toolResult = (value: unknown, isError = false) => ({ content: [{ type: 'text', text: JSON.stringify(value) }], ...(isError ? { isError: true } : {}) });
+const toolError = (error: { code: string; fields?: Record<string, string>; current_rev?: number }) => toolResult({
+  error: error.code, ...(error.fields === undefined ? {} : { fields: error.fields }), ...(error.current_rev === undefined ? {} : { current_rev: error.current_rev }),
+}, true);
+const invalidTool = (field: string, rule = 'invalid') => toolError({ code: 'validation_failed', fields: { [field]: rule } });
+const isKind = (value: unknown): value is 'prompt' | 'skill' | 'template' => value === 'prompt' || value === 'skill' || value === 'template';
+const parameters: Record<string, string[]> = {
+  list_items: ['kind', 'status', 'cursor'], get_item: ['kind', 'id'], import_skill: ['url', 'draft'],
+  propose_create: ['kind', 'fields'], propose_update: ['kind', 'id', 'base_rev', 'fields'], propose_delete: ['kind', 'id', 'reason'],
+  list_my_proposals: ['status', 'cursor'], withdraw_proposal: ['id'],
+};
+
+async function callTool(name: string, args: Record<string, unknown>, token: PublicToken, deps: Deps) {
+  const allowed = parameters[name];
+  if (allowed === undefined || Object.keys(args).some((key) => !allowed.includes(key))) return invalidTool('body', 'unknown_key');
+  if (name === 'get_item' || name === 'list_items') {
+    if (!isKind(args.kind)) return invalidTool('kind');
+    if (name === 'get_item') {
+      if (typeof args.id !== 'string') return invalidTool('id');
+      const item = await getTokenItem(deps.db, deps.clock, token.id, args.kind, args.id);
+      return item === null ? toolError({ code: 'not_found' }) : toolResult(item);
+    }
+    if (args.status !== 'live' && args.status !== 'mine') return invalidTool('status');
+    const cursor = args.cursor === undefined ? null : args.cursor;
+    if (cursor !== null && (typeof cursor !== 'string' || (args.kind === 'prompt'
+      ? cursor.length !== 11 || !/^[A-Za-z0-9_-]{11}$/.test(cursor)
+      : cursor.length !== 29 || !(args.kind === 'skill' ? /^sk_[0-9A-HJKMNP-TV-Z]{26}$/ : /^tp_[0-9A-HJKMNP-TV-Z]{26}$/).test(cursor)))) return invalidTool('cursor');
+    let items: Record<string, unknown>[] = [];
+    if (args.status === 'live') {
+      items = (await liveTokenItems(deps.db, isoNow(deps.clock()), args.kind)).filter((row) => typeof row.id === 'string' && (cursor === null || row.id > cursor));
+      items.sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+    } else if (args.kind !== 'prompt') {
+      const rows = args.kind === 'skill'
+        ? await deps.db.prepare(SQL.skills).bind(`token:${token.id}`, cursor, cursor).all<{ id: string }>()
+        : await deps.db.prepare(SQL.templates).bind(`token:${token.id}`, cursor, cursor).all<{ id: string }>();
+      for (const row of rows.results) {
+        const item = await getTokenItem(deps.db, deps.clock, token.id, args.kind, row.id);
+        if (item !== null) items.push(item);
+      }
+    }
+    const last = items[49]?.id;
+    return toolResult({ items: items.slice(0, 50), nextCursor: items.length > 50 && typeof last === 'string' ? last : null });
+  }
+  if (name === 'import_skill') {
+    if (typeof args.url !== 'string') return invalidTool('url');
+    const limited = await hitRateLimit(deps.db, `imp:${token.id}`, 20, 86400, Math.floor(deps.clock() / 1000));
+    if (!limited.ok) return toolError({ code: 'rate_limited' });
+    const draft = args.draft === undefined ? null : validateDraft(args.draft);
+    const result = await importSkill({ ...deps, ai: undefined, settings: { aiDrafting: 'off' }, createdBy: `token:${token.id}` }, args.url, draft ?? undefined);
+    if (!result.ok) return result.code === 'validation_failed' ? invalidTool('url', result.reason) : toolError({ code: result.code });
+    await auditTokenWrite(deps.db, isoNow(deps.clock()), token.id, 'mcp_import', result.skill.id, 'skill');
+    const skill = await getTokenItem(deps.db, deps.clock, token.id, 'skill', result.skill.id);
+    if (skill === null) throw new Error('internal');
+    return toolResult({ skill, warnings: result.warnings });
+  }
+  if (name === 'list_my_proposals') {
+    const result = await listMyProposals(deps.db, token.id, args);
+    return result.ok ? toolResult(result.value) : toolError(result);
+  }
+  if (name === 'withdraw_proposal') {
+    const result = await withdrawProposal(deps, token.id, args.id);
+    return result.ok ? toolResult(result.value) : toolError(result);
+  }
+  const result = await createProposal(deps, token.id, { ...args, action: name === 'propose_create' ? 'create' : name === 'propose_update' ? 'update' : 'delete' });
+  return result.ok ? toolResult(result.value) : toolError(result);
+}
 
 export async function handleMcp(request: Request, deps: Deps): Promise<Response> {
   try {
@@ -91,6 +164,7 @@ export async function handleMcp(request: Request, deps: Deps): Promise<Response>
       const index = tools.findIndex((tool) => tool.name === params.name);
       if (index < 0) return badParams(body.id);
       if (token.scope === 'read' && index >= 2) return errorResponse('forbidden');
+      return rpcResult(body.id, await callTool(params.name, params.arguments, token, deps));
     }
     return rpcError(body.id, -32601, 'Method not found');
   } catch {
