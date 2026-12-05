@@ -11,7 +11,7 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 | Phase | Task 13 bundle C, group C1 (13m) |
 | Current task | `feat: public Skills pages and facts refresh (task 13m)` |
 | Branch | `task-13m-skills-pages` (from `main` at `6917b2e`; `main` at `ff41c7a` merged in normally as `1ed7bfa`) |
-| Step | AGENTS commit, red, test correction, feat, mutation check 8 of 8, docs done; PR #33 audit patch (M-1, L-1..L-7) applied, head after the fixes `85ec440` |
+| Step | AGENTS commit, red, test correction, feat, mutation check 8 of 8, docs done; PR #33 audit patch (M-1, L-1..L-7) applied, final head `5639479` (fixes `ba83b3c` to `85ec440`, `7f8d010`, then the ASCII escapes) |
 | Status | PR #33 open (https://github.com/muataz94/cue-site/pull/33); audit patch applied; waiting for re-audit |
 | PR | #33, open |
 | Agent | Claude Code |
@@ -372,10 +372,10 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 - [ ] Deferred: skills category pages; the PR #30 follow-ups (CORE K5), unchanged.
 - [ ] Deferred (PR #33 audit L-INFO-1): Skills detail pages share one meta description (`skills.lead`); using each skill's own description changes SEO output and needs the owner's OK.
 - [ ] Deferred (PR #33 audit L-INFO-2): zero-width marks U+200E, U+200F and U+061C are allowed in skill names (pre-existing, from the 13l validation in the frozen `src/lib/cp/validate.ts`); names render as text only.
-- [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, waiting for the owner to open the PR (section 4).
+- [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, PR #33 open (section 4).
 ## 4. Exact next command
 
-Owner: paste the PR body from Claude Code's report into PR #33 and ask Claude to re-audit it. Say 'merge PR #33' only after the audit; squash with `cue-squash-13m.txt`. Do not use the new features live until the MED-1 follow-up merges.
+Owner: PR #33 is open with a current body; the re-audit found two small items (L-A raw Arabic in `tests/skill-routes.test.ts`, L-B stale HANDOFF lines), both fixed. Say 'merge PR #33' to squash with `cue-squash-13m.txt`. MED-1 is merged (`ff41c7a`); keep every `auto_publish` at 0 and do not use the new features live until the owner has reviewed what each bundle C PR adds.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -955,7 +955,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B60 | PR #33 audit M-1: a deleted and re-created repository at the same owner/name would pass its facts to the approved skill (13m) | M-1: a 200 whose repository id differs from the stored `repo_id` stamps only and logs `repo_changed`; facts are never copied from a different repository; the owner resolves it in the CP |
 | B61 | PR #33 audit L-3/L-4: a failed facts write starved the queue; a rev-guarded write that changed nothing was logged as success (13m) | L-3/L-4: a failed facts write stamps the row and logs `write_failed` (no queue stall); a guarded UPDATE that changes 0 rows logs `rev_conflict`, never `ok` or `no_change` |
 | B62 | PR #33 audit L-7 needs a status filter, but the 13m guard banned every status literal in `skill-facts.ts` (13m) | Stricter option: the guard still bans every status literal there except the exact stale SELECT filter `status IN ('approved', 'published')`, which must appear exactly once; the "never sets a status" rule is unchanged |
-| B63 | PR #33 final check 9.6 found raw non-ASCII in `tests/skills-render.test.ts` (Arabic fixture text, U+202E, U+00A0), written in 13m when the Write tool turned `\u` escapes into raw characters; the patch allows that file for the L-6 directives only (13m) | Stricter option: the ASCII rule for every changed file wins; the three characters are `\u` escapes again (same strings at runtime, 26/26). `tests/skill-routes.test.ts` has the same defect (lines 36, 157, 159: Arabic fixture text) but is not on the patch's allowed-file list, so it is unchanged and reported for the re-audit |
+| B63 | PR #33 final check 9.6 found raw non-ASCII in `tests/skills-render.test.ts` (Arabic fixture text, U+202E, U+00A0), written in 13m when the Write tool turned `\u` escapes into raw characters; the patch allows that file for the L-6 directives only (13m) | Stricter option: the ASCII rule for every changed file wins; the three characters are `\u` escapes again (same strings at runtime, 26/26). `tests/skill-routes.test.ts` has the same defect (lines 36, 157, 159: Arabic fixture text) but was not on the patch's allowed-file list; its three lines were escaped in the PR #33 re-audit commit |
 
 - [verify] Bundle B follow-ups final `npm test`: Codex shell captured only the Vitest banner, not a completion summary. Owner must run `npm test` in PowerShell and paste the last 15 lines; record that actual result here.
 - [x] Bundle B follow-ups mutation table: killed and restored cleanly: fail-open parse (`tests/cp-review.test.ts`), `repoOwner` non-URL (`tests/cp-review.test.ts`), text URL detection removed (`tests/cp-review.test.ts`), review auto-merge (`tests/workflows.test.ts`), detector after apply (`tests/workflows.test.ts`), LOW-1 guard removed (`tests/check-ingest-artifact.test.ts`), LOW-3 Content-Type check removed (`tests/cp-pull.test.ts`).
