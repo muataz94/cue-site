@@ -19,7 +19,8 @@ const SQL = {
 } as const;
 
 const DAY_MS = 86_400_000;
-const PUSHED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+// Exactly the skills.pushed_at column GLOB (0001_init.sql), field by field.
+const PUSHED = /^[0-9]{4}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z$/;
 
 type Facts = { repoId: number; stars: number | null; forks: number | null; pushedAt: string | null; archived: boolean; isFork: boolean };
 
@@ -35,7 +36,9 @@ function parseFacts(body: string): Facts | null {
     return null;
   }
   if (!plain(value) || typeof value.id !== 'number' || !Number.isSafeInteger(value.id) || value.id < 1) return null;
-  const pushed = typeof value.pushed_at === 'string' && PUSHED.test(value.pushed_at) ? value.pushed_at : null;
+  // A pushed_at string the column would refuse is a bad payload, not a missing date.
+  if (typeof value.pushed_at === 'string' && !PUSHED.test(value.pushed_at)) return null;
+  const pushed = typeof value.pushed_at === 'string' ? value.pushed_at : null;
   return { repoId: value.id, stars: count(value.stargazers_count), forks: count(value.forks_count), pushedAt: pushed, archived: value.archived === true, isFork: value.fork === true };
 }
 
@@ -89,9 +92,14 @@ export async function refreshStaleSkill(deps: RefreshDeps): Promise<RefreshResul
     dateMoved(typeof row.pushed_at === 'string' ? row.pushed_at : null, facts.pushedAt);
   if (!moved) return stampOnly('no_change', null);
 
-  await deps.db.prepare(SQL.facts).bind(
-    now, facts.stars, facts.forks, facts.pushedAt, Number(facts.archived), Number(facts.isFork), facts.repoId, id, facts.repoId, now, id, rev,
-  ).run();
+  try {
+    await deps.db.prepare(SQL.facts).bind(
+      now, facts.stars, facts.forks, facts.pushedAt, Number(facts.archived), Number(facts.isFork), facts.repoId, id, facts.repoId, now, id, rev,
+    ).run();
+  } catch {
+    // Stamp so the row goes to the back of the queue; if the stamp also throws, cp.ts's catch takes it.
+    return stampOnly('error', 'write_failed');
+  }
   await record('ok', 1, null);
   return { refreshed: 1, id, outcome: 'ok' };
 }
