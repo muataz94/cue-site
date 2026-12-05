@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m code, tests and docs done)
+Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m; PR #33 audit patch applied)
 
 ## 1. Where we are
 
@@ -11,9 +11,9 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 | Phase | Task 13 bundle C, group C1 (13m) |
 | Current task | `feat: public Skills pages and facts refresh (task 13m)` |
 | Branch | `task-13m-skills-pages` (from `main` at `6917b2e`; `main` at `ff41c7a` merged in normally as `1ed7bfa`) |
-| Step | AGENTS commit, red, test correction, feat, mutation check 8 of 8, docs done |
-| Status | branch pushed, waiting for the owner to open the PR |
-| PR | not opened yet |
+| Step | AGENTS commit, red, test correction, feat, mutation check 8 of 8, docs done; PR #33 audit patch (M-1, L-1..L-7) applied, head after the fixes `85ec440` |
+| Status | PR #33 open (https://github.com/muataz94/cue-site/pull/33); audit patch applied; waiting for re-audit |
+| PR | #33, open |
 | Agent | Claude Code |
 | PR body and squash message | `docs/pr-body.md` (git-ignored, never committed) and `cue-squash-13m.txt` in the temp folder; replace `#<n>` in the subject with the PR number |
 | Task prompt | `CLAUDE-CODE-TASK-13-C-CORE.md` and `CLAUDE-CODE-TASK-13-C1-13M.md` (attachments, not committed) |
@@ -205,7 +205,7 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Tasks 13a-13m authorised; 13n-13p only by their bundle C PRs; PR #30 audit follow-ups not authorised.
+- [ ] Tasks 13a-13m authorised; 13n-13p, PR #30 audit follow-ups and OAuth MCP not authorised without a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
@@ -370,10 +370,12 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 
 - [x] Verification (head `43545bd`): `npx vitest run worker/tests` 33 files / 854 tests passed; `npm test` 83 files / 2096 tests: 2094 passed, 1 skipped, 1 timed out (existing `tests/ingest.test.ts` "exits 1 and preserves items.json with duplicate id", 10.3 s under load); rerun once with `--testTimeout=30000`: 48/48 passed. `npm run build` `Complete!` (0 Skills pages: the seed site has no skills); `npm audit --audit-level=high` 0; strict tsc 53 (baseline 53), 0 in changed files; frozen-path diff empty.
 - [ ] Deferred: skills category pages; the PR #30 follow-ups (CORE K5), unchanged.
+- [ ] Deferred (PR #33 audit L-INFO-1): Skills detail pages share one meta description (`skills.lead`); using each skill's own description changes SEO output and needs the owner's OK.
+- [ ] Deferred (PR #33 audit L-INFO-2): zero-width marks U+200E, U+200F and U+061C are allowed in skill names (pre-existing, from the 13l validation in the frozen `src/lib/cp/validate.ts`); names render as text only.
 - [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, waiting for the owner to open the PR (section 4).
 ## 4. Exact next command
 
-Owner: open the PR from `task-13m-skills-pages` with the body in Claude Code's final report (`gh pr create --base main --head task-13m-skills-pages --title "feat: public Skills pages and facts refresh (task 13m)" --body-file docs/pr-body.md`); ask Claude to audit it (no separate security review for 13m); after the audit say 'merge PR #<n>' and squash-merge with `cue-squash-13m.txt`; the MED-1 follow-up is merged (`ff41c7a`), so the new features may be used as `docs/cp-setup.md` Bundle C describes; then tell Claude Code AUDIT DONE. Tasks 13n-13p are authorised only by their own bundle C PRs.
+Owner: paste the PR body from Claude Code's report into PR #33 and ask Claude to re-audit it. Say 'merge PR #33' only after the audit; squash with `cue-squash-13m.txt`. Do not use the new features live until the MED-1 follow-up merges.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -758,7 +760,8 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - Security MED-1 follow-up: MED-1 follow-up PR #32 pushed on `task-13b-followups-med1`, not merged (Stage 1 + Stage 2 audit patch pushed; re-audit pending).
 - MED-1 follow-up merged as `ff41c7a` (PR #32, 2026-12-05); every B50 warning stays in `docs/cp-setup.md` Bundle C step 1.
 - [verify] 13m: GitHub unauthenticated limits with the facts refresh (one extra request per `cue-cp` cron run, with the cached ETag). Result: pending.
-- [verify] 13m: real GitHub refresh responses (304 accounting, rename redirect during a refresh), browser rendering and RTL fonts of the Skills pages, Workers CPU of the cron with the refresh. Result: pending.- [verify] PR #32 symlink base case in `tests/cp-review.test.ts` ("prints review when the base site is a symlink"): skipped on the owner's Windows machine (EPERM); runs in CI. Result: pending CI.
+- [verify] 13m: real GitHub refresh responses (304 accounting, rename redirect during a refresh), browser rendering and RTL fonts of the Skills pages, Workers CPU of the cron with the refresh. Result: pending.
+- [verify] PR #32 symlink base case in `tests/cp-review.test.ts` ("prints review when the base site is a symlink"): skipped on the owner's Windows machine (EPERM); runs in CI. Result: pending CI.
 - [verify] PR #32 final local `npm test`: owner runs it in `cue-site-pr32` and pastes the last 15 lines. Result: pending.
 
 ## 7. Known issues and deviations
@@ -948,6 +951,10 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B56 | No date helper exists in `src/lib/format.ts`, which is not on the 13m file list (13m) | A pure `formatSkillDate` in `src/lib/cp/skill-routes.ts`: UTC calendar date, `en` or `ar-u-nu-latn`, the locale rule of `formatViews` |
 | B57 | P16 sets `not_found` on a 404; the 13l retry also bumps `rev` there (13m) | The refresh does not bump `rev` on `not_found` (`facts_status` is not exported, so no bot PR is needed and an owner edit in progress is not refused); stamps `facts_fetched_at` |
 | B58 | The 13m session was interrupted after a one-test red commit (`1fb2909`) (13m) | A second red commit (`8f2f03e`) completed the red set before any code; one `test(13m): correct` commit (`a3b332f`) fixed four wrong red assertions (subject says three); listed in the PR body |
+| B59 | PR #33 audit L-7: the stale SELECT also picked draft, rejected or hidden rows (13m) | P16 narrowed: the facts refresh only picks skills whose status is exported (approved, published, as in `worker/src/export.ts`); draft, pending_review, rejected and hidden rows no longer spend the one-per-run slot or GitHub quota (PR #33 audit L-7) |
+| B60 | PR #33 audit M-1: a deleted and re-created repository at the same owner/name would pass its facts to the approved skill (13m) | M-1: a 200 whose repository id differs from the stored `repo_id` stamps only and logs `repo_changed`; facts are never copied from a different repository; the owner resolves it in the CP |
+| B61 | PR #33 audit L-3/L-4: a failed facts write starved the queue; a rev-guarded write that changed nothing was logged as success (13m) | L-3/L-4: a failed facts write stamps the row and logs `write_failed` (no queue stall); a guarded UPDATE that changes 0 rows logs `rev_conflict`, never `ok` or `no_change` |
+| B62 | PR #33 audit L-7 needs a status filter, but the 13m guard banned every status literal in `skill-facts.ts` (13m) | Stricter option: the guard still bans every status literal there except the exact stale SELECT filter `status IN ('approved', 'published')`, which must appear exactly once; the "never sets a status" rule is unchanged |
 
 - [verify] Bundle B follow-ups final `npm test`: Codex shell captured only the Vitest banner, not a completion summary. Owner must run `npm test` in PowerShell and paste the last 15 lines; record that actual result here.
 - [x] Bundle B follow-ups mutation table: killed and restored cleanly: fail-open parse (`tests/cp-review.test.ts`), `repoOwner` non-URL (`tests/cp-review.test.ts`), text URL detection removed (`tests/cp-review.test.ts`), review auto-merge (`tests/workflows.test.ts`), detector after apply (`tests/workflows.test.ts`), LOW-1 guard removed (`tests/check-ingest-artifact.test.ts`), LOW-3 Content-Type check removed (`tests/cp-pull.test.ts`).
@@ -1371,3 +1378,33 @@ Merged as `ff41c7a` (PR #32).
 ### Task 13m: feat: public Skills pages and facts refresh (task 13m)
 
 Audit: pending; a separate Opus agent fills this block.
+
+#### PR #33 audit patch (2026-12-05)
+
+- M-1 (`worker/src/skill-facts.ts`): the stale SELECT reads `repo_id`; a 200 with a different repository id stamps only and logs `repo_changed` (B60). `github_cache` is written by the frozen `worker/src/github.ts`, not by `skill-facts.ts`, so it is left as is; a later 304 returns the new repository's cached body, whose id still differs, so the mismatch is reported again, never hidden as `no_change`.
+- L-1 (`docs/HANDOFF.md`): section 6 joined bullets split; section 1 status set to PR #33 open, audit patch applied, waiting for re-audit.
+- L-2 (`AGENTS.md`): 13n-13p no longer "authorised only by their own bundle C PRs"; not authorised without a new owner prompt (section 3 row too). No test pins the line.
+- L-3 (`worker/src/skill-facts.ts`): a throwing facts UPDATE stamps and logs `write_failed`; `PUSHED` copies the column GLOB, and a refused `pushed_at` string is `bad_json` (B61). `worker/src/cp.ts` unchanged: the fix fits inside `skill-facts.ts`.
+- L-4 (`worker/src/skill-facts.ts`): `meta.changes` 0 on the stamp, not_found or facts UPDATE logs `rev_conflict` (B61).
+- L-5 (`worker/tests/worker-source-guards.test.ts`): the facts UPDATE column guard strips parenthesised groups before reading the SET list.
+- L-6 (`tests/skills-render.test.ts`): option A, `@ts-ignore` on the five `.astro` imports with one reason line.
+- L-7 (`worker/src/skill-facts.ts`): the refresh picks only approved and published skills (B59, guard B62).
+- Deferred: L-INFO-1 (one shared meta description), L-INFO-2 (zero-width marks in names); section 3.
+- Commits: red `9e58842`; correct `9430b0f` (L-5); fixes `ba83b3c` (M-1), `4147ba8` (L-7), `09bbae3` (L-3), `85ec440` (L-4); `7f8d010` (L-6); `711368f` (L-2 AGENTS); this handoff commit.
+- Counts: worker suite 33 files / 854 tests before, 33 / 864 after; skills-render 26/26 before and after; `npm test` before the patch: not re-run in this patch (13m hand-off: 2094 passed, 1 skipped, 1 timeout in `tests/ingest.test.ts`); after: 83 files / 2106 tests, 2104 passed, 1 skipped, 1 failed only on time (existing `tests/deploy-config.test.ts` "wires the guard into the Astro config ...", 32.1 s against its own 30 s `ASTRO_CONFIG_IMPORT_TIMEOUT_MS`); rerun once with `--testTimeout=30000`: 6/7, the same test timed out again at 35.7 s (its per-test value overrides the flag; no timeout edited; the file, `src/` and `astro.config.mjs` have no diff in this patch).
+- Strict tsc (typescript 5.9.3): state B (`.astro/types.d.ts` present, as after `npm run build` or `npx astro sync`) 53 before and after; state A (no `.astro`) 54 before and after, the extra one being the pre-existing `src/lib/cp/load.ts` `?raw` import; `tests/skills-render.test.ts` 0 errors in both. The baseline of 53 is state B.
+- Mutations, 11 of 11 killed (one at a time in `worker/src/skill-facts.ts`, restored, clean):
+
+| # | Mutation | Killed by |
+|---|---|---|
+| 1 | remove the stored vs parsed `repo_id` comparison | R-M1a |
+| 2 | compare ids but still write facts on mismatch | R-M1a |
+| 3 | never fill a null `repo_id` | R-M1b (and the 7 existing write cases) |
+| 4 | remove the status filter from the stale SELECT | R-L7 (and the B62 guard) |
+| 5 | remove the try/catch around the facts UPDATE | R-L3a |
+| 6 | restore `\d{2}` for month and day in `PUSHED` | R-L3b |
+| 7 | ignore `meta.changes` (always ok/no_change) | R-L4 (all four cases) |
+| 8 | facts UPDATE also sets `description_en` after the subquery | worker-source-guards (L-5) and the owner-field write cases |
+| 9 | C1 mutation 6: facts refresh writes `description_en` | existing 13m write cases |
+| 10 | C1 mutation 7: no stamp on 429 | existing 13m stamp-only tests |
+| 11 | C1 mutation 8: no churn guard | existing 13m threshold tests |
