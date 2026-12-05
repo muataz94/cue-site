@@ -12,6 +12,7 @@ import { createItem, deleteItem, getItem, listItems, patchItem, transitionItem }
 import { readMediaPreview } from './routes/admin-media-preview';
 import { readOverview } from './routes/admin-overview';
 import { readReview } from './routes/admin-review';
+import { adminTokens } from './routes/admin-tokens';
 import { postSkillImport } from './routes/admin-skills-import';
 import { patchSettings, readSettings } from './routes/admin-settings';
 import { makeFetchText, readSyncRuns, runSync } from './routes/admin-sync';
@@ -65,6 +66,9 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
         return sha === undefined ? errorResponse('not_found') : readMediaPreview(deps.env.DB, sha, req.method === 'HEAD');
       }
       if (segments[0] !== 'api' || segments[1] !== 'admin') return errorResponse('not_found');
+      if (segments[2] === 'tokens' && (segments.length === 3 || segments.length === 4 || (segments.length === 5 && segments[4] === 'revoke'))) {
+        return adminTokens(req, segments[3], segments[4] === 'revoke', { db: deps.env.DB, clock: deps.clock, random: deps.random });
+      }
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'overview') return readOverview(deps.env.DB);
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'settings') return readSettings(deps.env.DB);
       if (req.method === 'GET' && segments.length === 3 && segments[2] === 'audit') return readAudit(deps.env.DB, url);
