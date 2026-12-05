@@ -93,11 +93,15 @@ it('lets skill-facts.ts update only facts columns of skills, guarded by rev, and
   const source = readFileSync(new URL('skill-facts.ts', root), 'utf8');
   expect(source).not.toMatch(/INSERT INTO skills|DELETE FROM skills/);
   expect(source).not.toMatch(/\\?'(?:draft|pending_review|approved|published|rejected|hidden)\\?'/);
-  const updates = [...source.matchAll(/UPDATE skills SET (.*?) WHERE (.*?)'/g)];
-  expect(updates.length).toBeGreaterThan(0);
-  for (const [, set, where] of updates) {
-    expect(where).toMatch(/id = \? AND rev = \?/);
-    for (const column of (set ?? '').split(/,\s*(?![^(]*\))/).map((part) => part.split('=')[0]?.trim())) {
+  // PR #33 L-5: drop every parenthesised group (innermost first) so a subquery WHERE cannot end the SET list early.
+  const statements = [...source.matchAll(/'(UPDATE skills SET (?:[^'\\]|\\.)*)'/g)].map((match) => match[1] ?? '');
+  expect(statements.length).toBeGreaterThan(0);
+  for (const statement of statements) {
+    let flat = statement;
+    while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, '');
+    const outer = /^UPDATE skills SET (.*) WHERE id = \? AND rev = \?/.exec(flat);
+    expect(outer, statement).not.toBeNull();
+    for (const column of (outer?.[1] ?? '').split(',').map((part) => part.split('=')[0]?.trim())) {
       expect(['rev', 'updated_at', 'stars', 'forks', 'pushed_at', 'archived', 'is_fork', 'repo_id', 'facts_status', 'facts_fetched_at'], column).toContain(column);
     }
   }
