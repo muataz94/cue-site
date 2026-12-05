@@ -1318,7 +1318,6 @@ Built by Claude Opus 5.5 from `CODEX-TASK-13B-PROMPT.md` (Opus) while Codex was 
 
 Built by Codex from CODEX-TASK-13C-PROMPT.md (Opus). Questions 1-12: owner approved all defaults (rows 151-162). Audit by Opus: patch then merge; setTemplateMedia now writes the media slot only when the template rev still matches (stale writes changed media before), strict TypeScript errors fixed, the test migration loader accepts wrangler-style names and rejects any other .sql file, AGENTS backticks restored, audit test block added (licence shape, ID cases, single FKs, putMedia idempotency, media rev, live-edit guards, null export mapping, list filters, error mapping); deferred notes in section 3. Merged as `34f9a26`.
 
-
 ### Task 13d: feat: CP Access auth and CSRF (task 13d)
 
 Built by Claude Opus 5.5 from `CODEX-TASK-13D-PROMPT.md` (Opus) because Codex is not building Task 13d; the build sandbox cannot push, so the files are published through the GitHub web editor. Questions 1-12: recommended defaults applied by owner delegation (rows 163-174).
