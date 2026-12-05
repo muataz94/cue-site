@@ -182,6 +182,12 @@ it('leaves the 13m to 13p routes as the generic 404', async () => {
     ['GET', '/mcp'], ['POST', '/mcp'], ['GET', '/api/admin/tokens'], ['POST', '/api/admin/tokens'], ['DELETE', '/api/admin/tokens/tk_x'],
     ['POST', '/api/admin/proposals/abc/approve'], ['POST', '/api/admin/proposals/abc/reject'], ['GET', IMPORT],
   ] as const) {
+    if (path === '/api/admin/tokens' && (method === 'GET' || method === 'POST')) {
+      const denied = request(method, path, method === 'GET' ? undefined : {});
+      denied.headers.delete('Cf-Access-Jwt-Assertion');
+      expect((await app.fetch(denied)).status, `${method} ${path}`).toBe(401);
+      continue;
+    }
     const response = await app.fetch(request(method, path, method === 'GET' ? undefined : {}));
     expect(response.status, `${method} ${path}`).toBe(404);
     expect(await response.json(), `${method} ${path}`).toEqual({ error: { code: 'not_found', message: 'Not found.' } });
