@@ -64,8 +64,14 @@ export async function refreshStaleSkill(deps: RefreshDeps): Promise<RefreshResul
   const record = async (status: 'ok' | 'no_change' | 'error', updated: number, code: string | null): Promise<void> => {
     await deps.db.prepare(SQL.run).bind(now, now, status, updated, code).run();
   };
+  // Every write is guarded by rev: 0 changed rows means the owner edited the row meanwhile; report it, never ok or no_change.
+  const conflict = async (): Promise<RefreshResult> => {
+    await record('error', 0, 'rev_conflict');
+    return { refreshed: 1, id, outcome: 'error' };
+  };
   const stampOnly = async (status: 'no_change' | 'error', code: string | null): Promise<RefreshResult> => {
-    await deps.db.prepare(SQL.stamp).bind(now, id, rev).run();
+    const stamped = await deps.db.prepare(SQL.stamp).bind(now, id, rev).run();
+    if (stamped.meta.changes === 0) return conflict();
     await record(status, 0, code);
     return { refreshed: 1, id, outcome: status };
   };
@@ -73,7 +79,8 @@ export async function refreshStaleSkill(deps: RefreshDeps): Promise<RefreshResul
   const repo = await fetchRepo(deps.fetchFn, createGithubCache(deps.db, now), { owner: String(row.repo_owner), repo: String(row.repo_name) });
   if (repo.kind === 'not_found') {
     // Shown in the CP; only the owner hides a skill.
-    await deps.db.prepare(SQL.gone).bind(now, id, rev).run();
+    const gone = await deps.db.prepare(SQL.gone).bind(now, id, rev).run();
+    if (gone.meta.changes === 0) return conflict();
     await record('error', 0, 'not_found');
     return { refreshed: 1, id, outcome: 'error' };
   }
@@ -92,14 +99,16 @@ export async function refreshStaleSkill(deps: RefreshDeps): Promise<RefreshResul
     dateMoved(typeof row.pushed_at === 'string' ? row.pushed_at : null, facts.pushedAt);
   if (!moved) return stampOnly('no_change', null);
 
+  let written: number;
   try {
-    await deps.db.prepare(SQL.facts).bind(
+    written = (await deps.db.prepare(SQL.facts).bind(
       now, facts.stars, facts.forks, facts.pushedAt, Number(facts.archived), Number(facts.isFork), facts.repoId, id, facts.repoId, now, id, rev,
-    ).run();
+    ).run()).meta.changes;
   } catch {
     // Stamp so the row goes to the back of the queue; if the stamp also throws, cp.ts's catch takes it.
     return stampOnly('error', 'write_failed');
   }
+  if (written === 0) return conflict();
   await record('ok', 1, null);
   return { refreshed: 1, id, outcome: 'ok' };
 }
