@@ -29,10 +29,10 @@ import StarsPage from '../src/pages/[lang]/skills/stars.astro';
 import fixture from './fixtures/items.sample.json';
 
 const items = fixture as Item[];
-const AR_TEXT = 'وصف عربي';
+const AR_TEXT = '\u0648\u0635\u0641 \u0639\u0631\u0628\u064A';
 const SCRIPT = '<script>alert(1)</script>';
 const IMG = '<img src=x onerror=alert(1)>';
-const BIDI = '‮';
+const BIDI = '\u202E';
 const REL = 'rel="noopener noreferrer nofollow ugc"';
 
 let container: Awaited<ReturnType<typeof AstroContainer.create>>;
@@ -172,7 +172,7 @@ describe.each(['en', 'ar'] as const)('the skill detail page in %s', (lang: Lang)
   });
 
   it('never says most used or most copied', async () => {
-    expect(await detail(cp, lang, 'owner-repo')).not.toMatch(/most[\s -]*(?:used|copied)/iu);
+    expect(await detail(cp, lang, 'owner-repo')).not.toMatch(/most[\s\u00A0-]*(?:used|copied)/iu);
   });
 });
 
