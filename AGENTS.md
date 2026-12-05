@@ -124,7 +124,7 @@ Branch per task: `task-NN-<short-name>`. Small commits while working, message `w
 | 14 | `task-14-admin-panel` | `feat: admin control panel` |
 | 15 | `task-15-mcp` | `feat: MCP access with draft approvals` |
 
-Tasks 1-12 and 13a-13m are authorised. Tasks 13a-13m follow the draft spec `docs/specs/task-13-cp.md`. Tasks 13n-13p are authorised only by their own bundle C PRs. Follow-ups from the PR #30 audits, OAuth MCP and any other task are not authorised; do not start them without a new prompt from the owner.
+Tasks 1-12 and 13a-13m are authorised. Tasks 13a-13m follow the draft spec `docs/specs/task-13-cp.md`. Tasks 13n-13p, follow-ups from the PR #30 audits, OAuth MCP and any other task are not authorised; do not start them without a new prompt from the owner.
 
 The Cloudflare Workers Builds check is informational; only `ci` is required (owner decision 83).
 
