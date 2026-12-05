@@ -11,7 +11,7 @@ export type RefreshDeps = { db: D1Database; fetchFn: typeof fetch; clock: () => 
 export type RefreshResult = { refreshed: 0 | 1; id: string | null; outcome: 'none' | 'ok' | 'no_change' | 'error' };
 
 const SQL = {
-  stale: 'SELECT id, rev, repo_owner, repo_name, repo_id, stars, forks, pushed_at, archived, is_fork FROM skills WHERE facts_status = \'ok\' AND deleted_at IS NULL AND (facts_fetched_at IS NULL OR facts_fetched_at < ?) ORDER BY facts_fetched_at IS NOT NULL, facts_fetched_at ASC, id ASC LIMIT 1',
+  stale: 'SELECT id, rev, repo_owner, repo_name, repo_id, stars, forks, pushed_at, archived, is_fork FROM skills WHERE status IN (\'approved\', \'published\') AND facts_status = \'ok\' AND deleted_at IS NULL AND (facts_fetched_at IS NULL OR facts_fetched_at < ?) ORDER BY facts_fetched_at IS NOT NULL, facts_fetched_at ASC, id ASC LIMIT 1',
   stamp: 'UPDATE skills SET facts_fetched_at = ? WHERE id = ? AND rev = ? AND deleted_at IS NULL',
   gone: 'UPDATE skills SET facts_status = \'not_found\', facts_fetched_at = ? WHERE id = ? AND rev = ? AND deleted_at IS NULL',
   facts: 'UPDATE skills SET rev = rev + 1, updated_at = ?, stars = ?, forks = ?, pushed_at = ?, archived = ?, is_fork = ?, repo_id = CASE WHEN repo_id IS NULL AND NOT EXISTS (SELECT 1 FROM skills AS other WHERE other.repo_id = ? AND other.deleted_at IS NULL AND other.id <> ?) THEN ? ELSE repo_id END, facts_fetched_at = ? WHERE id = ? AND rev = ? AND deleted_at IS NULL',

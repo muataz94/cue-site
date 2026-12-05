@@ -92,7 +92,10 @@ it('calls Workers AI once, with no tools, from ai-draft.ts only (13l threat 7)',
 it('lets skill-facts.ts update only facts columns of skills, guarded by rev, and never insert or change a status (13m P16)', () => {
   const source = readFileSync(new URL('skill-facts.ts', root), 'utf8');
   expect(source).not.toMatch(/INSERT INTO skills|DELETE FROM skills/);
-  expect(source).not.toMatch(/\\?'(?:draft|pending_review|approved|published|rejected|hidden)\\?'/);
+  // PR #33 L-7 (B62): the only status literal allowed is the stale SELECT's exported-status filter, exactly once.
+  const filter = "stale: 'SELECT id, rev, repo_owner, repo_name, repo_id, stars, forks, pushed_at, archived, is_fork FROM skills WHERE status IN (\\'approved\\', \\'published\\') AND ";
+  expect(source.split(filter)).toHaveLength(2);
+  expect(source.replace(filter, '')).not.toMatch(/\\?'(?:draft|pending_review|approved|published|rejected|hidden)\\?'/);
   // PR #33 L-5: drop every parenthesised group (innermost first) so a subquery WHERE cannot end the SET list early.
   const statements = [...source.matchAll(/'(UPDATE skills SET (?:[^'\\]|\\.)*)'/g)].map((match) => match[1] ?? '');
   expect(statements.length).toBeGreaterThan(0);
