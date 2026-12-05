@@ -35,3 +35,18 @@ Every step below is an owner step. Merging bundle B changes nothing visible on i
    - [verify] Workers AI Arabic quality for `descriptionAr`. Result: pending.
 5. Owner: Skill import is `POST /api/admin/skills/import` with `{ "url": "https://github.com/<owner>/<repo>" }`. It creates a `pending_review` skill with facts from GitHub and drafted text. It needs no GitHub token and never runs the install command it extracts. A skill with no known licence is approved only with `approveAnyway: true` in the transition request. There is no CP screen for this yet (that is 13o).
 6. Owner: Rollback. Revert the bundle B pull request and the build gate goes back to "visible unless hidden". Setting `youtube.auto_publish = 1` restores today's visibility with no deploy. Turn off `cue-ai` to stop the export from changing.
+
+## Bundle C
+
+Every step below is an owner step.
+
+1. Owner: **Before anything live:** the MED-1 follow-up PR (no auto-merge for bot PRs that add or change a URL in `data/cp/site.json`) must be merged first. Status: merged as `ff41c7a` (PR #32, 2026-12-05). Data PRs that add or change a URL now wait for your review (see `docs/data-pr-review.md`); keep every `auto_publish` at 0 until you have reviewed what each bundle C PR adds.
+
+### 13m (public Skills pages and facts refresh)
+
+Merging 13m changes nothing visible while `data/cp/site.json` has no skills: the Skills pages are built only for exported skills, the index and Stars pages only when a skill is placed on the Skills page, and the home row only for `place_home` skills (at most 4).
+
+1. Owner: After the merge, approve a skill in the CP and set its placements; the next ingest exports it and the next build adds `/en/skills/`, `/en/skills/stars/` and `/en/skills/<owner>-<repo>/` (and the Arabic pages when the skill's language allows).
+2. Owner: The `cue-cp` cron now also refreshes the GitHub facts (stars, forks, last update, archived, fork) of at most one skill per run, the one checked longest ago (24 h or more). It writes them only when they moved enough (archived or fork changed, stars or forks by at least max(10, 10%), last update by 7 days or more), so a small change does not open a bot PR. A repository that is gone shows `not_found` in the CP; nothing is hidden automatically. Each refresh adds one `skill_facts` row to `sync_runs`.
+   - [verify] GitHub unauthenticated limits with the facts refresh (one extra request per cron run, with the cached ETag). Result: pending.
+3. Owner: Rollback: revert the PR.

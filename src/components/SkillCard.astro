@@ -1,0 +1,22 @@
+---
+import { type Lang } from '../i18n';
+import type { CpSkill } from '../lib/cp/site-data';
+import { skillDetailPath, skillSlug } from '../lib/cp/skill-routes';
+
+interface Props {
+  lang: Lang;
+  skill: CpSkill;
+}
+
+// Copied from TemplateCard.astro (compact form): text only, so the home page never needs the Skills stylesheet.
+const { lang, skill } = Astro.props;
+---
+
+<li class="card skill-card">
+  <div class="card-copy">
+    <h3 class="video-title user-text" dir="auto">
+      <a class="card-title" href={skillDetailPath(lang, skillSlug(skill))}>{skill.displayName}</a>
+    </h3>
+    <p class="card-category" dir="ltr">{skill.category}</p>
+  </div>
+</li>

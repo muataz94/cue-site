@@ -7,6 +7,7 @@ import itemsData from '../../../data/items.json';
 import { LANGS, isLang, t } from '../../i18n';
 import { homeFeatured, templatesIndexPath, templatesPage } from '../../lib/cp/template-routes';
 import { loadCpSite } from '../../lib/cp/load';
+import { homeSkills, skillsIndexPath, skillsPage } from '../../lib/cp/skill-routes';
 import type { Item } from '../../lib/types';
 import { visibleItems } from '../../lib/visible-items';
 import { filterAndSort } from '../../scripts/library';
@@ -22,11 +23,13 @@ const lang = value;
 const items = filterAndSort(visibleItems(itemsData as Item[], loadCpSite()), { category: 'all', sort: 'latest' });
 const templates = homeFeatured(lang, loadCpSite());
 const templatesHref = templatesPage(lang, loadCpSite()).length > 0 ? templatesIndexPath(lang) : undefined;
+const skills = homeSkills(lang, loadCpSite());
+const skillsHref = skillsPage(lang, loadCpSite()).length > 0 ? skillsIndexPath(lang) : undefined;
 ---
 
 <Base lang={lang} title={t(lang, 'home.title')} description={t(lang, 'home.description')} path={`/${lang}/`}>
   <Hero lang={lang} demo={items} />
-  <Library lang={lang} items={items} templates={templates} templatesHref={templatesHref} />
+  <Library lang={lang} items={items} templates={templates} templatesHref={templatesHref} skills={skills} skillsHref={skillsHref} />
   <Faq lang={lang} />
 </Base>
 

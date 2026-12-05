@@ -4,6 +4,7 @@ import type { CpEnv, ExecutionContextLike, ScheduledControllerLike } from './env
 import { errorResponse, readJsonBody } from './http';
 import { hitRateLimit, pruneRateLimits } from './ratelimit';
 import { getSettings } from './db';
+import { refreshStaleSkill } from './skill-facts';
 import { retryPendingFacts } from './skill-import';
 import { syncFromMain } from './sync';
 import { readAudit } from './routes/admin-audit';
@@ -141,6 +142,12 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
         random: deps.random,
         settings: settings.ok ? settings.value : { aiDrafting: 'off' },
       });
+    } catch {
+      // retried on the next run
+    }
+    // 13m: then refresh at most one stale ok skill; a failure here never stops the pruning either.
+    try {
+      await refreshStaleSkill({ db: deps.env.DB, fetchFn: deps.fetchFn, clock: deps.clock });
     } catch {
       // retried on the next run
     }
