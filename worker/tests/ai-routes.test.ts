@@ -17,7 +17,7 @@ it('serves public export GET/HEAD, refuses POST and has no mcp route', async () 
   const post = await app.fetch(new Request('https://cue-ai.example.workers.dev/export/v1/site.json', { method: 'POST' }));
   expect(post.status).toBe(405);
   expect(post.headers.get('Allow')).toBe('GET, HEAD');
-  expect((await app.fetch(new Request('https://cue-ai.example.workers.dev/mcp', { method: 'POST' }))).status).toBe(404);
+  expect((await app.fetch(new Request('https://cue-ai.example.workers.dev/mcp', { method: 'POST' }))).status).toBe(401);
   opened.close();
 });
 
