@@ -1,6 +1,6 @@
 import { parseGithubRepoUrl, TEMPLATE_CATEGORIES, validateHttpsUrl, validateReleaseUrl, validateSpdx, validateTags, validateText } from '../../src/lib/cp/validate';
 import { parseCpSite } from '../../src/lib/cp/site-data';
-import { getSkill, getTemplate, getTemplateMedia, toCpSkill, toCpTemplate, type D1Database } from './db';
+import { createSkill, createTemplate, deleteSkill, deleteTemplate, getSkill, getTemplate, getTemplateMedia, toCpSkill, toCpTemplate, updateSkill, updateTemplate, type D1Database, type DbErrorCode, type DbResult, type SkillRow, type TemplateRow } from './db';
 import { buildExport } from './export';
 import { isoNow } from './clock';
 import { newId } from './ids';
@@ -24,6 +24,10 @@ const SQL = {
   withdraw: 'UPDATE proposals SET status = \'withdrawn\', decided_at = ? WHERE id = ? AND token_id = ? AND status = \'pending\'',
   audit: 'INSERT INTO audit_log(at, actor, action, kind, target_id, detail) VALUES(?, ?, ?, ?, ?, ?)',
   auditWithdraw: 'INSERT INTO audit_log(at, actor, action, kind, target_id, detail) SELECT ?, ?, \'proposal_withdraw\', kind, id, json_object(\'id\', id, \'kind\', kind, \'action\', \'withdraw\') FROM proposals WHERE id = ? AND token_id = ? AND changes() = 1',
+  claim: 'UPDATE proposals SET status = \'approved\', decided_at = ? WHERE id = ? AND status = \'pending\' RETURNING *',
+  restore: 'UPDATE proposals SET status = \'pending\', decided_at = NULL WHERE id = ? AND status = \'approved\' AND decided_at = ?',
+  conflict: 'UPDATE proposals SET status = \'conflict\' WHERE id = ? AND status = \'approved\' AND decided_at = ?',
+  reject: 'UPDATE proposals SET status = \'rejected\', decided_at = ? WHERE id = ? AND status = \'pending\' RETURNING *',
 };
 const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const skillFields = ['displayName', 'descriptionEn', 'descriptionAr', 'category', 'tags'];
@@ -193,5 +197,71 @@ export async function withdrawProposal(deps: Deps, tokenId: string, id: unknown)
   if (writes[0]?.meta.changes !== 1) return { ok: false, code: 'not_found' };
   const row = await deps.db.prepare(SQL.own).bind(id, tokenId).first<ProposalRow>();
   if (row === null) throw new Error('internal');
+  return { ok: true, value: { proposal: publicProposal(row) } };
+}
+
+const applyError = (result: { code: DbErrorCode; field?: string; currentRev?: number }): ProposalResult<never> => {
+  if (result.code === 'duplicate') return { ok: false, code: 'conflict' };
+  if (result.code === 'conflict') return { ok: false, code: 'conflict', current_rev: result.currentRev };
+  if (result.code === 'not_found') return { ok: false, code: 'not_found' };
+  return invalid(result.field ?? 'body', result.code === 'guard_failed' ? 'required' : 'invalid');
+};
+
+async function auditDecision(db: D1Database, now: string, row: ProposalRow, action: 'proposal_approve' | 'proposal_reject', target: string | null, noteLength: number | undefined): Promise<void> {
+  const detail = { id: row.id, kind: row.kind, action: row.action, target_id: target, ...(noteLength === undefined ? {} : { noteLength }) };
+  await db.prepare(SQL.audit).bind(now, 'owner', action, row.kind, target, JSON.stringify(detail)).run();
+}
+
+export async function approveProposal(deps: Deps, id: string, noteLength?: number): Promise<ProposalResult<{ proposal: ReturnType<typeof publicProposal>; item: unknown }>> {
+  const epoch = deps.clock();
+  const now = isoNow(epoch);
+  const row = await deps.db.prepare(SQL.claim).bind(now, id).first<ProposalRow>();
+  if (row === null) return { ok: false, code: 'conflict' };
+  const restore = async () => { await deps.db.prepare(SQL.restore).bind(id, now).run(); };
+  let target = row.target_id;
+  let applied: DbResult<SkillRow | TemplateRow | { rev: number }>;
+  try {
+    if (row.kind !== 'skill' && row.kind !== 'template') { await restore(); return invalid('kind'); }
+    const payload: unknown = JSON.parse(row.payload);
+    if (!plain(payload)) { await restore(); return invalid('fields'); }
+    if (row.action === 'create') {
+      const checked = validateFields(row.kind, 'create', payload, null);
+      if (!checked.ok) { await restore(); return checked; }
+      target = newId(row.kind === 'skill' ? 'sk' : 'tp', epoch, deps.random);
+      applied = row.kind === 'skill'
+        ? await createSkill(deps.db, { ...checked.value, id: target }, `token:${row.token_id}`, now)
+        : await createTemplate(deps.db, { ...checked.value, id: target }, `token:${row.token_id}`, now);
+    } else {
+      const current = row.kind === 'skill' ? await getSkill(deps.db, target) : await getTemplate(deps.db, target);
+      if (!current.ok) { await restore(); return applyError(current); }
+      const baseRev = row.base_rev;
+      if (row.action === 'update') {
+        const checked = validateFields(row.kind, 'update', payload, { ...current.value });
+        if (!checked.ok) { await restore(); return checked; }
+        applied = row.kind === 'skill' ? await updateSkill(deps.db, target, baseRev, checked.value, now) : await updateTemplate(deps.db, target, baseRev, checked.value, now);
+      } else {
+        applied = row.kind === 'skill' ? await deleteSkill(deps.db, target, baseRev, now) : await deleteTemplate(deps.db, target, baseRev, now);
+      }
+    }
+  } catch {
+    await restore();
+    throw new Error('internal');
+  }
+  if (!applied.ok) {
+    if (applied.code === 'conflict') {
+      await deps.db.prepare(SQL.conflict).bind(id, now).run();
+      await auditDecision(deps.db, now, row, 'proposal_approve', target, noteLength);
+    } else await restore();
+    return applyError(applied);
+  }
+  await auditDecision(deps.db, now, row, 'proposal_approve', target, noteLength);
+  return { ok: true, value: { proposal: publicProposal(row), item: applied.value } };
+}
+
+export async function rejectProposal(deps: Deps, id: string, noteLength?: number): Promise<ProposalResult<{ proposal: ReturnType<typeof publicProposal> }>> {
+  const now = isoNow(deps.clock());
+  const row = await deps.db.prepare(SQL.reject).bind(now, id).first<ProposalRow>();
+  if (row === null) return { ok: false, code: 'conflict' };
+  await auditDecision(deps.db, now, row, 'proposal_reject', row.target_id, noteLength);
   return { ok: true, value: { proposal: publicProposal(row) } };
 }

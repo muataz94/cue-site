@@ -32,7 +32,7 @@ export async function readReview(db: D1Database): Promise<Response> {
       field, current: target !== null && target.ok && Object.hasOwn(target.value, field)
         ? (target.value as unknown as Record<string, unknown>)[field] ?? null : null,
       proposed: Object.hasOwn(payload, field) ? payload[field] : null,
-    })) : [];
+    })).filter((entry) => row.action === 'create' || JSON.stringify(entry.current) !== JSON.stringify(entry.proposed)) : [];
     proposals.push({
       id: String(row.id), kind: String(row.kind), action: String(row.action),
       targetId, baseRev: row.base_rev === null ? null : Number(row.base_rev),
