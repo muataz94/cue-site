@@ -207,3 +207,115 @@ it('runs after the 13l retry in the scheduled handler, one request each', async 
   expect(await facts(opened, SK('A'))).toMatchObject({ archived: 1, rev: 4 });
   opened.close();
 });
+
+// ---- PR #33 audit patch (M-1, L-3, L-4, L-7) ----
+
+it('R-M1a: stamps only and logs repo_changed when GitHub answers a different repository id', async () => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { repoId: 111, fetchedAt: at(72) });
+  await seed(opened, SK('B'), 'other', { fetchedAt: at(48) });
+  const ownerBefore = await owner(opened, SK('A'));
+  const before = await facts(opened, SK('A'));
+  const result = await refresh(opened, okRepo('repo', { id: 999, stargazers_count: 1012, archived: true, fork: true, pushed_at: '2026-12-01T00:00:00Z' }).fetchFn);
+  expect(result).toEqual({ refreshed: 1, id: SK('A'), outcome: 'error' });
+  expect(await facts(opened, SK('A'))).toEqual({ ...before, facts_fetched_at: isoNow(NOW_MS) });
+  expect(await owner(opened, SK('A'))).toEqual(ownerBefore);
+  expect(await runs(opened)).toEqual([{ source: 'skill_facts', status: 'error', found: 1, added: 0, updated: 0, error_code: 'repo_changed' }]);
+  expect((await refresh(opened, recorder(() => new Response('', { status: 500 })).fetchFn)).id).toBe(SK('B'));
+  opened.close();
+});
+
+it('R-M1b: fills a null repo_id that no other row owns', async () => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { repoId: null });
+  await refresh(opened, okRepo('repo', { id: 999, archived: true }).fetchFn);
+  expect(await facts(opened, SK('A'))).toMatchObject({ repo_id: 999, archived: 1, rev: 4 });
+  opened.close();
+});
+
+it('R-M1c: writes the facts when the stored and returned repository ids are equal', async () => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { repoId: 111 });
+  expect((await refresh(opened, okRepo('repo', { id: 111, archived: true }).fetchFn)).outcome).toBe('ok');
+  expect(await facts(opened, SK('A'))).toMatchObject({ repo_id: 111, archived: 1, rev: 4 });
+  opened.close();
+});
+
+// Only the facts UPDATE fails; every other statement goes to the real test database.
+function failingFactsDb(opened: Opened): Opened['db'] {
+  const db = opened.db;
+  const wrapped = {
+    prepare: (sql: string) => (sql.startsWith('UPDATE skills SET rev = rev + 1')
+      ? { bind: () => ({ run: () => { throw new Error('D1 write failed'); } }) }
+      : db.prepare(sql)),
+    batch: (statements: Parameters<typeof db.batch>[0]) => db.batch(statements),
+  };
+  return wrapped as unknown as Opened['db'];
+}
+
+it('R-L3a: stamps the row and logs write_failed when the facts write throws, so the queue moves on', async () => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { fetchedAt: at(72) });
+  await seed(opened, SK('B'), 'other', { fetchedAt: at(48) });
+  const before = await facts(opened, SK('A'));
+  const run = refreshStaleSkill({ db: failingFactsDb(opened), fetchFn: okRepo('repo', { archived: true }).fetchFn, clock: () => NOW_MS });
+  await expect(run).resolves.toEqual({ refreshed: 1, id: SK('A'), outcome: 'error' });
+  expect(await facts(opened, SK('A'))).toEqual({ ...before, facts_fetched_at: isoNow(NOW_MS) });
+  expect(await runs(opened)).toEqual([{ source: 'skill_facts', status: 'error', found: 1, added: 0, updated: 0, error_code: 'write_failed' }]);
+  expect((await refresh(opened, recorder(() => new Response('', { status: 500 })).fetchFn)).id).toBe(SK('B'));
+  opened.close();
+});
+
+it('R-L3b: treats a pushed_at outside the column format as a bad payload, and keeps valid dates', async () => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { fetchedAt: at(72) });
+  const before = await facts(opened, SK('A'));
+  await expect(refresh(opened, okRepo('repo', { archived: true, pushed_at: '2026-19-40T00:00:00Z' }).fetchFn)).resolves.toEqual({ refreshed: 1, id: SK('A'), outcome: 'error' });
+  expect(await facts(opened, SK('A'))).toEqual({ ...before, facts_fetched_at: isoNow(NOW_MS) });
+  expect(await runs(opened)).toEqual([{ source: 'skill_facts', status: 'error', found: 1, added: 0, updated: 0, error_code: 'bad_json' }]);
+  opened.close();
+  const good = open();
+  await seed(good, SK('A'), 'repo');
+  expect((await refresh(good, okRepo('repo', { pushed_at: '2026-01-31T23:59:59Z' }).fetchFn)).outcome).toBe('ok');
+  expect(await facts(good, SK('A'))).toMatchObject({ pushed_at: '2026-01-31T23:59:59Z', rev: 4 });
+  good.close();
+});
+
+it.each([
+  ['a 200 above the churn threshold', () => Response.json(repoJson({ name: 'repo', archived: true }))],
+  ['a 200 below the churn threshold', () => Response.json(repoJson({ name: 'repo' }))],
+  ['a 304', () => new Response(null, { status: 304 })],
+  ['a 404', () => new Response('', { status: 404 })],
+] as const)('R-L4: logs rev_conflict and keeps the owner edit made during %s', async (_name, respond) => {
+  const opened = open();
+  await seed(opened, SK('A'), 'repo', { fetchedAt: at(72) });
+  await opened.db.prepare("INSERT INTO github_cache(key, etag, body, http_status, fetched_at) VALUES('repo:owner/repo', '\"e\"', ?, 200, '2026-11-01T00:00:00Z')").bind(JSON.stringify(repoJson())).run();
+  const github = recorder(async () => {
+    await opened.db.prepare("UPDATE skills SET rev = rev + 1, display_name = 'Owner edit' WHERE id = ?").bind(SK('A')).run();
+    return respond();
+  });
+  const result = await refresh(opened, github.fetchFn);
+  expect(result).toEqual({ refreshed: 1, id: SK('A'), outcome: 'error' });
+  expect(await opened.db.prepare('SELECT display_name, rev, archived, facts_status, facts_fetched_at FROM skills WHERE id = ?').bind(SK('A')).first())
+    .toEqual({ display_name: 'Owner edit', rev: 4, archived: 0, facts_status: 'ok', facts_fetched_at: at(72) });
+  expect(await runs(opened)).toEqual([{ source: 'skill_facts', status: 'error', found: 1, added: 0, updated: 0, error_code: 'rev_conflict' }]);
+  opened.close();
+});
+
+it('R-L7: refreshes only skills whose status is exported (approved, published)', async () => {
+  const opened = open();
+  for (const [letter, status] of [['C', 'draft'], ['D', 'pending_review'], ['E', 'rejected'], ['F', 'hidden']] as const) {
+    await seed(opened, SK(letter), `skip-${status}`, { status, fetchedAt: null });
+  }
+  await seed(opened, SK('A'), 'approved-one', { status: 'approved', fetchedAt: at(30) });
+  await seed(opened, SK('B'), 'published-one', { status: 'published', fetchedAt: at(60) });
+  const first = recorder(() => new Response('', { status: 500 }));
+  expect((await refresh(opened, first.fetchFn)).id).toBe(SK('B'));
+  expect(first.calls.map((call) => call.url)).toEqual([repoUrl('published-one')]);
+  expect((await refresh(opened, recorder(() => new Response('', { status: 500 })).fetchFn)).id).toBe(SK('A'));
+  const none = recorder(() => new Response('', { status: 500 }));
+  expect(await refresh(opened, none.fetchFn)).toEqual({ refreshed: 0, id: null, outcome: 'none' });
+  expect(none.calls).toHaveLength(0);
+  expect((await runs(opened)).length).toBe(2);
+  opened.close();
+});
