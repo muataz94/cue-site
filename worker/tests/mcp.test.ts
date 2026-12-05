@@ -3,6 +3,10 @@ import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
 import { createAiApp } from '../src/ai';
 import { handleMcp } from '../src/mcp';
 import { createToken, generateToken } from '../src/tokens';
+import { createSkill } from '../src/db';
+import { isoNow } from '../src/clock';
+import { newId } from '../src/ids';
+import { GOOD_DRAFT, README, repoJson } from '../../tests/fixtures/cp/github-fake';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 let opened: ReturnType<typeof openTestD1>;
@@ -152,4 +156,86 @@ it('lists exactly eight draft tools or two read tools, with strict input schemas
   const denied = await invoke(rpc('tools/call', { name: 'propose_create', arguments: { kind: 'template', fields: {} } }));
   expect(denied.status).toBe(403);
   expect(await denied.json()).toHaveProperty('error.code', 'forbidden');
+});
+
+async function tool(name: string, args: unknown, suppliedFetch = fetchFn) {
+  const response = await handleMcp(request(rpc('tools/call', { name, arguments: args }), secret, { 'CF-Connecting-IP': '198.51.100.42' }), { db: opened.db, clock, random, fetchFn: suppliedFetch });
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body).toHaveProperty('result.content.0.text');
+  return { ...body.result, value: JSON.parse(body.result.content[0].text) };
+}
+
+it('keeps every entity row byte-unchanged for proposal create/update/delete/withdraw and audits only ids', async () => {
+  const id = newId('sk', now, random);
+  expect((await createSkill(opened.db, { id, repoOwner: 'owner', repoName: 'existing', displayName: 'Name' }, `token:${tokenId}`, isoNow(now))).ok).toBe(true);
+  const snapshot = async () => JSON.stringify(await Promise.all(['skills', 'templates', 'prompts'].map(async (table) => (await opened.db.prepare(`SELECT * FROM ${table} ORDER BY 1`).all()).results)));
+  const before = await snapshot();
+  const created = await tool('propose_create', { kind: 'template', fields: { slug: 'sample', kind: 'curated', category: 'other', nameEn: 'PAYLOAD_SENTINEL', previewUrl: 'https://example.com/URL_SENTINEL' } });
+  expect(created.value.proposal.status).toBe('pending');
+  expect((await tool('propose_create', { kind: 'skill', fields: { repoOwner: 'owner', repoName: 'new', displayName: 'PAYLOAD_SENTINEL' } })).value.proposal.status).toBe('pending');
+  expect((await tool('propose_update', { kind: 'skill', id, base_rev: 1, fields: { displayName: 'PAYLOAD_SENTINEL' } })).value.proposal.status).toBe('pending');
+  expect((await tool('propose_delete', { kind: 'skill', id, reason: 'REASON_SENTINEL' })).value.proposal.status).toBe('pending');
+  expect((await tool('withdraw_proposal', { id: created.value.proposal.id })).value.proposal.status).toBe('withdrawn');
+  expect(await snapshot()).toBe(before);
+  const audit = (await opened.db.prepare("SELECT actor, action, detail FROM audit_log WHERE actor <> 'owner' ORDER BY id").all<{ actor: string; action: string; detail: string }>()).results;
+  expect(audit).toHaveLength(5);
+  expect(audit.every((row) => row.actor === `token:${tokenId}`)).toBe(true);
+  const prefix = (await opened.db.prepare('SELECT prefix FROM tool_tokens').first<{ prefix: string }>())?.prefix;
+  const detail = JSON.stringify(audit);
+  for (const sentinel of ['PAYLOAD_SENTINEL', 'URL_SENTINEL', 'REASON_SENTINEL', 'https://', secret, secret.slice(-43), prefix ?? 'missing', '198.51.100.42']) expect(detail).not.toContain(sentinel);
+});
+
+it('refuses stale proposal revisions, prompts, unknown keys and oversized reasons without a proposal', async () => {
+  const id = newId('sk', now, random);
+  await createSkill(opened.db, { id, repoOwner: 'owner', repoName: 'existing', displayName: 'Name' }, `token:${tokenId}`, isoNow(now));
+  expect(await tool('propose_update', { kind: 'skill', id, base_rev: 2, fields: { displayName: 'New' } })).toMatchObject({ isError: true, value: { error: 'conflict', current_rev: 1 } });
+  expect(await tool('propose_create', { kind: 'prompt', fields: {} })).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+  expect(await tool('propose_delete', { kind: 'skill', id, reason: 'x'.repeat(501) })).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+  expect(await tool('propose_create', { kind: 'template', fields: { slug: 'sample', kind: 'curated', category: 'other' }, status: 'approved' })).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+  expect((await opened.db.prepare('SELECT COUNT(*) AS n FROM proposals').first<{ n: number }>())?.n).toBe(0);
+});
+
+it('limits proposals to 30 per UTC day and resets with the injected clock', async () => {
+  for (let index = 0; index < 30; index += 1) expect((await tool('propose_create', { kind: 'template', fields: { slug: `sample-${index}`, kind: 'curated', category: 'other' } })).isError).not.toBe(true);
+  expect(await tool('propose_create', { kind: 'template', fields: { slug: 'blocked', kind: 'curated', category: 'other' } })).toMatchObject({ isError: true, value: { error: 'rate_limited' } });
+  now += 86400000;
+  expect((await tool('propose_create', { kind: 'template', fields: { slug: 'tomorrow', kind: 'curated', category: 'other' } })).isError).not.toBe(true);
+  expect((await opened.db.prepare('SELECT COUNT(*) AS n FROM proposals').first<{ n: number }>())?.n).toBe(31);
+});
+
+const github: typeof fetch = async (input, init) => {
+  expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+  expect(init?.redirect).toBe('manual');
+  const path = new URL(String(input)).pathname;
+  if (path.endsWith('/readme')) return new Response(README);
+  const name = path.split('/')[3] ?? 'repo';
+  return Response.json(repoJson({ id: name === 'repo' ? 4242 : 5000 + Number(name.replace('repo-', '')), name, owner: { login: 'owner' } }));
+};
+
+it('imports one token-owned pending-review skill without AI and rejects URL-bearing drafts', async () => {
+  const response = await tool('import_skill', { url: 'https://github.com/owner/repo', draft: { ...GOOD_DRAFT, descriptionEn: 'https://example.com/DRAFT_SENTINEL' } }, github);
+  expect(response.isError).not.toBe(true);
+  expect(response.value.skill).toMatchObject({ status: 'pending_review', descriptionEn: null, descriptionAr: null, category: 'other', tags: [] });
+  expect(response.value.skill.needsCheck).toContain('description_en');
+  expect((await opened.db.prepare('SELECT created_by, status FROM skills').all()).results).toEqual([{ created_by: `token:${tokenId}`, status: 'pending_review' }]);
+  const audit = (await opened.db.prepare("SELECT actor, action, detail FROM audit_log WHERE action = 'mcp_import'").all<{ actor: string; action: string; detail: string }>()).results;
+  expect(audit).toHaveLength(1);
+  expect(audit[0]?.actor).toBe(`token:${tokenId}`);
+  expect(JSON.stringify(audit)).not.toMatch(/DRAFT_SENTINEL|https:/);
+});
+
+it('limits imports to 20 per UTC day, preserves no-draft blanks and resets the day', async () => {
+  const ai = vi.fn(() => { throw new Error('AI must not run'); });
+  vi.stubGlobal('AI', { run: ai });
+  for (let index = 0; index < 20; index += 1) {
+    const result = await tool('import_skill', { url: `https://github.com/owner/repo-${index}` }, github);
+    expect(result.isError).not.toBe(true);
+    expect(result.value.skill.descriptionEn).toBeNull();
+  }
+  expect(await tool('import_skill', { url: 'https://github.com/owner/repo-20' }, github)).toMatchObject({ isError: true, value: { error: 'rate_limited' } });
+  now += 86400000;
+  expect((await tool('import_skill', { url: 'https://github.com/owner/repo-20' }, github)).isError).not.toBe(true);
+  expect(ai).not.toHaveBeenCalled();
+  expect((await opened.db.prepare('SELECT COUNT(*) AS n FROM skills').first<{ n: number }>())?.n).toBe(21);
 });

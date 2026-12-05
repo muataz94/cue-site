@@ -1,5 +1,11 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { openCpApp } from '../../tests/helpers/cp-app';
+import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
+import { createSkill } from '../src/db';
+import { isoNow } from '../src/clock';
+import { newId } from '../src/ids';
+import { handleMcp } from '../src/mcp';
+import { createToken } from '../src/tokens';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -14,4 +20,90 @@ it('rejects unknown create fields without echoing their names', async () => {
   expect(response.status).toBe(400);
   expect(await response.text()).not.toContain('factsStatus');
   opened.close();
+});
+
+async function tokenContext() {
+  const opened = openTestD1(); applyMigrations(opened.db);
+  const now = 1_800_000_000_000;
+  let seed = 0;
+  const random = (length: number) => new Uint8Array(length).fill(++seed);
+  const clock = () => now;
+  const created = await createToken(opened.db, clock, random, { tool: 'codex', label: 'Client', scope: 'draft' });
+  if (!created.ok) throw new Error('create failed');
+  const id = newId('sk', now, random);
+  const seeded = await createSkill(opened.db, { id, repoOwner: 'owner', repoName: 'existing', displayName: 'Name' }, `token:${created.value.token.id}`, isoNow(now));
+  if (!seeded.ok) throw new Error('seed failed');
+  const call = async (name: string, args: unknown) => {
+    const response = await handleMcp(new Request('https://cue-ai.example.workers.dev/mcp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${created.value.secret}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+    }), { db: opened.db, clock, random, fetchFn: async () => { throw new Error('network disabled'); } });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toHaveProperty('result.content.0.text');
+    return { ...body.result, value: JSON.parse(body.result.content[0].text) };
+  };
+  return { ...opened, id, call };
+}
+
+it.each(['status', 'placeHome', 'place_home', 'language', 'pinned', 'sortOrder', 'showFrom', 'hideAfter', 'autoPublish', 'media', 'installCommand', 'homepageUrl', 'repoOwner', 'repoName', 'id', 'repoId', 'factsStatus', 'needsCheck', 'createdBy'])(
+  'refuses token update field %s without any proposal or entity change', async (key) => {
+    const ctx = await tokenContext();
+    try {
+      const before = (await ctx.db.prepare('SELECT * FROM skills').all()).results;
+      const result = await ctx.call('propose_update', { kind: 'skill', id: ctx.id, base_rev: 1, fields: { [key]: 'hostile' } });
+      expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed', fields: { [key]: 'unknown_key' } } });
+      expect((await ctx.db.prepare('SELECT COUNT(*) AS n FROM proposals').first<{ n: number }>())?.n).toBe(0);
+      expect((await ctx.db.prepare('SELECT * FROM skills').all()).results).toEqual(before);
+    } finally { ctx.close(); }
+  },
+);
+
+it.each(['repoOwner', 'repoName', 'displayName'])('requires %s on skill creation (A1)', async (key) => {
+  const ctx = await tokenContext();
+  try {
+    const fields: Record<string, unknown> = { repoOwner: 'owner', repoName: 'new', displayName: 'Name' };
+    delete fields[key];
+    expect(await ctx.call('propose_create', { kind: 'skill', fields })).toMatchObject({ isError: true, value: { error: 'validation_failed', fields: { [key]: 'required' } } });
+  } finally { ctx.close(); }
+});
+
+it.each([
+  ['repoOwner', 'https://github.com/a'], ['repoOwner', 'a/b'], ['repoName', 'b.git'], ['repoName', 'b?x=1'], ['repoOwner', 'a'.repeat(40)],
+])('rejects non-round-trip %s %s on skill creation (A1)', async (key, value) => {
+  const ctx = await tokenContext();
+  try {
+    const result = await ctx.call('propose_create', { kind: 'skill', fields: { repoOwner: 'owner', repoName: 'new', displayName: 'Name', [key]: value } });
+    expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+    expect(Object.values(result.value.fields)).toContain('invalid');
+    expect((await ctx.db.prepare('SELECT COUNT(*) AS n FROM proposals').first<{ n: number }>())?.n).toBe(0);
+  } finally { ctx.close(); }
+});
+
+it('refuses existing repository names and repository fields on templates (A1)', async () => {
+  const ctx = await tokenContext();
+  try {
+    const taken = await ctx.call('propose_create', { kind: 'skill', fields: { repoOwner: 'OWNER', repoName: 'Existing', displayName: 'Name' } });
+    expect(taken).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+    expect(Object.values(taken.value.fields)).toContain('taken');
+    for (const key of ['repoOwner', 'repoName']) expect(await ctx.call('propose_create', { kind: 'template', fields: { slug: 'sample', kind: 'curated', category: 'other', [key]: 'owner' } })).toMatchObject({ isError: true, value: { fields: { [key]: 'unknown_key' } } });
+  } finally { ctx.close(); }
+});
+
+it.each([
+  { displayName: '<script>' }, { displayName: 'x'.repeat(81) }, { descriptionEn: 'x'.repeat(281) },
+  { tags: ['duplicate', 'duplicate'] }, { category: 'Bad Category' },
+])('uses the owner skill validators for proposed content %j', async (fields) => {
+  const ctx = await tokenContext();
+  try {
+    expect(await ctx.call('propose_update', { kind: 'skill', id: ctx.id, base_rev: 1, fields })).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+  } finally { ctx.close(); }
+});
+
+it('keeps owner status mass assignment forbidden', async () => {
+  const ctx = await openCpApp();
+  try {
+    const created = await (await ctx.app.fetch(ctx.ownerRequest('POST', '/api/admin/skills', { repoOwner: 'owner', repoName: 'repo', displayName: 'Name' }))).json();
+    for (const body of [{ status: 'approved' }, { rev: 1, fields: { status: 'approved' } }]) expect((await ctx.app.fetch(ctx.ownerRequest('PATCH', `/api/admin/skills/${created.item.id}`, body))).status).toBe(400);
+  } finally { ctx.close(); }
 });
