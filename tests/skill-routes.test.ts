@@ -33,7 +33,7 @@ function skill(name: string, over: Partial<CpSkill> = {}): CpSkill {
     repoName: name,
     displayName: `Skill ${name}`,
     descriptionEn: language === 'ar' ? null : `About ${name}.`,
-    descriptionAr: language === 'en' ? null : 'وصف',
+    descriptionAr: language === 'en' ? null : '\u0648\u0635\u0641',
     category: 'agents',
     tags: ['claude'],
     licenseSpdx: 'MIT',
@@ -154,9 +154,9 @@ describe('languages, switch and text', () => {
   });
 
   it('uses only the page language description and treats empty as absent', () => {
-    const entry = skill('text', { descriptionEn: 'English', descriptionAr: 'عربي' });
+    const entry = skill('text', { descriptionEn: 'English', descriptionAr: '\u0639\u0631\u0628\u064a' });
     expect(skillDescription(entry, 'en')).toBe('English');
-    expect(skillDescription(entry, 'ar')).toBe('عربي');
+    expect(skillDescription(entry, 'ar')).toBe('\u0639\u0631\u0628\u064a');
     expect(skillDescription(skill('none', { descriptionAr: '' }), 'ar')).toBe('');
     expect(skillDescription(skill('null', { language: 'en' }), 'ar')).toBe('');
   });
