@@ -2,8 +2,9 @@ import type { AiEnv } from './env';
 import { buildExport, createExportMemo, type ExportResult } from './export';
 import { getMediaBytes } from './media-store';
 import { isoNow } from './clock';
+import { handleMcp } from './mcp';
 
-type AiDeps = { env: AiEnv; clock: () => number };
+type AiDeps = { env: AiEnv; clock: () => number; random?: (length: number) => Uint8Array; fetchFn?: typeof fetch };
 
 const jsonError = (status: number, code: string): Response => new Response(JSON.stringify({ error: { code, message: code === 'internal' ? 'Internal server error.' : code === 'not_found' ? 'Not found.' : 'Method not allowed.' } }), {
   status,
@@ -21,6 +22,11 @@ export function createAiApp(deps: AiDeps): { fetch(req: Request): Promise<Respon
   };
   const fetchRequest = async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
+    if (url.pathname === '/mcp') return handleMcp(req, {
+      db: deps.env.DB, clock: deps.clock,
+      random: deps.random ?? ((length) => crypto.getRandomValues(new Uint8Array(length))),
+      fetchFn: deps.fetchFn ?? fetch,
+    });
     const segments = url.pathname.split('/').filter((segment) => segment !== '');
     const siteRoute = segments.length === 3 && segments[0] === 'export' && segments[1] === 'v1' && segments[2] === 'site.json';
     const mediaRoute = segments.length === 4 && segments[0] === 'export' && segments[1] === 'v1' && segments[2] === 'media';
