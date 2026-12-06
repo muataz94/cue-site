@@ -410,7 +410,9 @@ Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 
 ## 4. Exact next command
 
-Owner: paste Codex's final report to Claude; Claude opens the PR and audits it (13n separately for security); after the audits say 'merge PR #<n>' (squash with the reported message); no live use until the MED-1 follow-up merges; then tell Codex AUDIT DONE.
+PR #35 audit patch pushed to `task-13n-tokens-mcp` (Claude Code, Opus 5.5). Owner: paste the patch report's PR body block into PR #35, then ask Claude to re-audit the delta `0c61f74..<new head>`. Merge only after that re-audit; issue no live token before it. Open owner decision: L-3 (B94).
+
+Earlier (done): Owner: paste Codex's final report to Claude; Claude opens the PR and audits it (13n separately for security); after the audits say 'merge PR #<n>' (squash with the reported message); no live use until the MED-1 follow-up merges; then tell Codex AUDIT DONE.
 
 Run the PR command in `E:\Cue Clips Website\cue-site-c2`: `gh pr create --base main --head task-13n-tokens-mcp --title "feat: AI tokens and MCP on cue-ai (task 13n)" --body-file docs/pr-body.md`. Codex never runs it. MED-1 is already merged (`ff41c7a`); owner review, separate security audit and every `auto_publish` at 0 still apply.
 
@@ -845,6 +847,12 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B86 | Amendment A1 | Required round-trip repository names only on skill create, case-insensitive taken check; no repointing; approval creates with newId and token author without changing db.ts |
 | B87 | Read-selector status vs forbidden entity status | Read tools retain status selectors; entity-write schemas/allowlists exclude status and all placement/language/scheduling fields |
 | B88 | Incoming HTTP spellings and method ordering | Lowercase case-insensitive auth spellings preserve existing guards; added credential-name ban outside MCP/tokens. Every non-POST method returns 405 before POST auth checks |
+| B89 | PR #35 M-1: review query budget (D1 Free: 50 queries per invocation) | Review loads skill/template targets in bulk and returns at most 200 pending proposals (SQL LIMIT 201) with the additive key `proposalsTruncated`. listSkills/listTemplates return at most 50 rows, so `allRows` (proposals.ts) pages them with their own `after` cursor: one query per 50 live rows. Prompt targets keep getPrompt (no prompt proposals in v1) |
+| B90 | PR #35 M-2: `list_items mine` query budget | One paged allRows read, filtered by `token:<id>` and cursor in memory, sorted by id. Skills page 50; templates page 40 (owner decision via the patch prompt). getTemplateMedia runs two queries per id (81 per page), so page media comes from one `json_each` query in mcp.ts that mirrors the private db.ts mediaMeta (owner chose this over a smaller page, 2026-12-06); the test compares listed items with get_item |
+| B91 | PR #35 L-1, decision A2 | Review proposals carry `reason`, `tokenId`, `tokenLabel`, `tokenTool`, `tokenActive` (enabled and not revoked) and `tokenExpiresAt`. readReview has no clock (frozen cp.ts calls `readReview(db)`), so expiry is shown, not compared. The approve claim requires a not-revoked token: 409 conflict, nothing changes, reject still works. Disabled tokens stay approvable |
+| B92 | PR #35 L-2: MCP `_meta` and `tools/list` cursor | Every method accepts `_meta` only as a plain object and never reads, stores, logs or echoes it; `tools/list` accepts a string `cursor` and ignores it (single page). Other params and error order unchanged |
+| B93 | PR #35 L-5: token field limits re-implemented | Accepted deviation: db.ts validators are private and frozen, so proposals.ts repeats the limits. A parity test pins displayName/descriptionEn/nameEn/descEn at max and max+1 code points (ASCII and astral) against owner PATCH, and slug 64/65 against owner template create |
+| B94 | PR #35 L-3 and I-4 (docs only) | L-3 open owner decision: failed-auth buckets per hashed IP cost one D1 write each; IPv6 rotation and shared NAT remain (options: /64 bucketing, WAF rule with a custom domain). I-4: token-imported skills with empty text are drafted by the cue-cp cron with Workers AI when aiDrafting is on. Both in cp-setup 13n |
 
 Ten pre-existing Unicode characters in historical HANDOFF text are preserved as ASCII Unicode escapes; no history removed. CodeQL result for the new branch remains pending PR security checks; no alert was suppressed.
 
@@ -1503,3 +1511,4 @@ Audit: pending; a separate Opus agent fills this block. 13n (tokens, auth, MCP) 
 - 15/15 requested mutations killed and restored, plus source/SQL/unsafe-HTML guard proofs; see section 3. No red assertion was edited in a green commit and no test was weakened.
 - Local code checks: worker 38 files / 964. T4 full 88 files / 2206 (2205 passed, 1 existing skip); final full same total with 1 existing owner-cap timeout, followed by one unchanged affected-file rerun at 30 seconds (1 / 8 passed). Final build Complete!, audit 0; tsc 5.9.3 at 53 baseline errors, zero in touched files. Monitor PASS, no fixes needed; the separate Opus security audit remains pending.
 - MED-1 merged as `ff41c7a` (PR #32). No live token, Worker, AI, deployment or settings action. Real-client/header/CPU checks and PR security checks remain pending. Codex does not open or merge the PR.
+- PR #35 separate security audit (Claude Opus 5.5): MERGE AFTER FIXES; H0 M2 L5 I9; patched by red `086961b`, fixes `ce9d821` (M-1), `121e47e` (M-2), `95f7998` (L-1, A2), `9882233` (L-2), tests `feb2095` (L-4), `136574a` (L-5), and the docs commit (L-3, I-4). Rows B89-B94. Base stays `3eb6ed6` (owner: main's `0ebc375` is data-only and not merged). Re-audit of the delta pending.
