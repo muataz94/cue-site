@@ -1,4 +1,4 @@
-import type { D1Database } from './db';
+import { listSkills, listTemplates, toCpSkill, toCpTemplate, type D1Database, type MediaMeta } from './db';
 import { errorResponse, jsonResponse, readBytesBody } from './http';
 import { hitRateLimit } from './ratelimit';
 import { authenticateToken, hashToken } from './tokens';
@@ -6,13 +6,12 @@ import type { PublicToken } from './tokens';
 import { isoNow } from './clock';
 import { validateDraft } from './ai-draft';
 import { importSkill } from './skill-import';
-import { auditTokenWrite, createProposal, getTokenItem, listMyProposals, liveTokenItems, withdrawProposal } from './proposals';
+import { allRows, auditTokenWrite, createProposal, getTokenItem, listMyProposals, liveTokenItems, withdrawProposal } from './proposals';
 
 type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array; fetchFn: typeof fetch };
 const SQL = {
   failed: 'SELECT count FROM rate_limits WHERE bucket = ? AND window_start = ?',
-  skills: 'SELECT id FROM skills WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT 51',
-  templates: 'SELECT id FROM templates WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT 51',
+  media: 'SELECT tm.template_id, tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 WHERE tm.template_id IN (SELECT value FROM json_each(?)) ORDER BY tm.template_id, tm.slot',
 };
 const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const input = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -51,6 +50,22 @@ const parameters: Record<string, string[]> = {
   list_my_proposals: ['status', 'cursor'], withdraw_proposal: ['id'],
 };
 
+type Media = { desktop: MediaMeta | null; phone: MediaMeta | null };
+// One query for a page of templates; mirrors db.ts getTemplateMedia, whose mapper is private (PR #35 M-2, B90).
+async function templateMedia(db: D1Database, ids: string[]): Promise<Map<string, Media>> {
+  const result = new Map<string, Media>();
+  if (ids.length === 0) return result;
+  for (const row of (await db.prepare(SQL.media).bind(JSON.stringify(ids)).all<Record<string, unknown>>()).results) {
+    const mime = row.mime === 'image/webp' || row.mime === 'image/png' || row.mime === 'image/jpeg' ? row.mime : null;
+    const slot = row.slot;
+    if (mime === null || (slot !== 'desktop' && slot !== 'phone')) throw new Error('internal');
+    const entry = result.get(String(row.template_id)) ?? { desktop: null, phone: null };
+    entry[slot] = { sha256: String(row.sha256), mime, bytes: Number(row.bytes), width: Number(row.width), height: Number(row.height), createdAt: String(row.created_at) };
+    result.set(String(row.template_id), entry);
+  }
+  return result;
+}
+
 async function callTool(name: string, args: Record<string, unknown>, token: PublicToken, deps: Deps) {
   const allowed = parameters[name];
   if (allowed === undefined || Object.keys(args).some((key) => !allowed.includes(key))) return invalidTool('body', 'unknown_key');
@@ -71,16 +86,20 @@ async function callTool(name: string, args: Record<string, unknown>, token: Publ
       items = (await liveTokenItems(deps.db, isoNow(deps.clock()), args.kind)).filter((row) => typeof row.id === 'string' && (cursor === null || row.id > cursor));
       items.sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
     } else if (args.kind !== 'prompt') {
-      const rows = args.kind === 'skill'
-        ? await deps.db.prepare(SQL.skills).bind(`token:${token.id}`, cursor, cursor).all<{ id: string }>()
-        : await deps.db.prepare(SQL.templates).bind(`token:${token.id}`, cursor, cursor).all<{ id: string }>();
-      for (const row of rows.results) {
-        const item = await getTokenItem(deps.db, deps.clock, token.id, args.kind, row.id);
-        if (item !== null) items.push(item);
+      const own = <T extends { id: string; createdBy: string }>(rows: T[], limit: number) => rows
+        .filter((row) => row.createdBy === `token:${token.id}` && (cursor === null || row.id > cursor))
+        .sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0).slice(0, limit);
+      if (args.kind === 'skill') {
+        items = own(await allRows(listSkills, deps.db), 51).map((row) => ({ ...toCpSkill(row), status: row.status, needsCheck: row.needsCheck }));
+      } else {
+        const rows = own(await allRows(listTemplates, deps.db), 41);
+        const media = await templateMedia(deps.db, rows.slice(0, 40).map((row) => row.id));
+        items = rows.map((row) => ({ ...toCpTemplate(row, media.get(row.id) ?? { desktop: null, phone: null }), status: row.status, needsCheck: row.needsCheck }));
       }
     }
-    const last = items[49]?.id;
-    return toolResult({ items: items.slice(0, 50), nextCursor: items.length > 50 && typeof last === 'string' ? last : null });
+    const size = args.status === 'mine' && args.kind === 'template' ? 40 : 50;
+    const last = items[size - 1]?.id;
+    return toolResult({ items: items.slice(0, size), nextCursor: items.length > size && typeof last === 'string' ? last : null });
   }
   if (name === 'import_skill') {
     if (typeof args.url !== 'string') return invalidTool('url');

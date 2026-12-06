@@ -134,13 +134,13 @@ it.each(['skill', 'template'] as const)('lists own %s items in a bounded number 
   let cursor: string | null = null;
   do {
     const spy = vi.spyOn(opened.db, 'prepare');
-    const page = (await call(a.secret, 'list_items', { kind, status: 'mine', ...(cursor === null ? {} : { cursor }) })).value;
+    const page: { items: Record<string, unknown>[]; nextCursor: string | null } = (await call(a.secret, 'list_items', { kind, status: 'mine', ...(cursor === null ? {} : { cursor }) })).value;
     expect(spy.mock.calls.length).toBeLessThan(50);
     spy.mockRestore();
     sizes.push(page.items.length);
     for (const item of page.items) {
       for (const key of ['id', 'rev', 'status', 'needsCheck']) expect(item).toHaveProperty(key);
-      seen.push(item.id);
+      seen.push(String(item.id));
       listed.push(item);
     }
     cursor = page.nextCursor;
