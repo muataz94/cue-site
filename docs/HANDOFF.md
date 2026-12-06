@@ -11,8 +11,8 @@ Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 | Phase | Task 13 bundle C, group C2 (13n) |
 | Current task | `feat: AI tokens and MCP on cue-ai (task 13n)` |
 | Branch | `task-13n-tokens-mcp`, BASE `3eb6ed6` |
-| Step | T1-T4 green and pushed; 15/15 mutations killed and restored; docs complete; final verification and monitor pending |
-| Status | Branch pushed; final verification before owner/Claude PR handoff |
+| Step | T1-T4 green; 15/15 mutations killed and restored; final verification complete; monitor PASS, no fixes; handoff committed and worker-gated push |
+| Status | branch pushed, waiting for the owner's Claude to open the PR |
 | PR | Not opened; the owner's Claude opens it after this handoff |
 | Agent | Codex |
 | PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13n.txt`; final report carries the full text |
@@ -373,7 +373,7 @@ Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 - [ ] Deferred (PR #33 audit L-INFO-1): Skills detail pages share one meta description (`skills.lead`); using each skill's own description changes SEO output and needs the owner's OK.
 - [ ] Deferred (PR #33 audit L-INFO-2): zero-width marks U+200E, U+200F and U+061C are allowed in skill names (pre-existing, from the 13l validation in the frozen `src/lib/cp/validate.ts`); names render as text only.
 - [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, PR #33 open (section 4).
-+### Task 13 bundle C, group C2 (13n)
+### Task 13 bundle C, group C2 (13n)
 
 - [x] Step 0: BASE `3eb6ed6` (PR #33); MED-1 merged as `ff41c7a` (PR #32); BASE ci, security and Workers Builds success. Main folder and new worktree clean. Node v22.23.5; no Codex trailer rule found, so no trailers on Codex commits. PR #30 audit markers present. Two existing stashes were reported and left untouched.
 - [x] Baseline: npm ci 227 packages, audit 0 vulnerabilities; worker 33 files / 864 passed; npm test 83 files / 2106 tests, 2103 passed, 1 existing skipped, 2 existing timeouts (workflows age classification and cp-routes owner cap). One affected-file rerun with --testTimeout=30000: 2 files / 80 passed. Build Complete!; TypeScript 5.9.3 baseline 53 errors; package files unchanged.
@@ -403,11 +403,15 @@ Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 | 23 | Accept repoOwner in propose_update (A1) | mass-assign.test.ts: refuses token update field repoOwner without any proposal or entity change | killed; restored clean |
 
 - [x] Guard proofs: lower-case credential header outside MCP failed the added source guard; a template-literal SQL constant failed the SQL guard; a Worker innerHTML assignment failed no-unsafe-html. Each restored clean. Restored focused checks: 13 files / 161 passed.
-- [ ] Final verification and monitor review: pending section 13/14. Separate security audit and owner review are required before live use. Real clients, Cloudflare header/settings and Workers CPU have not been checked.
+- [x] Final verification: full 88 files / 2206 tests (2204 passed, 1 existing skip, 1 existing cp-routes.test.ts:84 5000ms timeout); one unchanged affected-file rerun --testTimeout=30000 passed 1 file / 8 tests. Build Complete!, 4 pages, dist/index.html True; audit found 0 vulnerabilities. TypeScript 5.9.3: 53 errors versus baseline 53, zero in touched files; package diff exit 0. Final handoff push uses the worker/tests gate; last completed worker count 38 files / 964 passed.
+- [x] Final monitor: PASS, no fixes needed. P12-P15/A1, threat coverage, owner JWT/CSRF, frozen scope, hash-only secrets, hashed IPs, safe audits and tool permissions checked. Evidence: tokens.ts:32/52/70; mcp.ts:19/24/130/139/165; proposals.ts:72/130/215; tests tokens:45, mcp:169, mass-assign:49/62/71/83, proposals:52/81/101/158. This local review does not replace the separate Opus security audit.
+- [ ] Separate security audit and owner live review pending. Real clients, Cloudflare header/settings and Workers CPU have not been checked.
 
 ## 4. Exact next command
 
-Codex: run `npx vitest run worker/tests` in `E:\Cue Clips Website\cue-site-c2`, then finish section 13 verification and section 14 monitor review, prepare the full PR body and squash message, commit the final handoff and gated-push. Owner/Claude opens the PR; Codex never opens, merges, approves or comments on it. MED-1 is merged (`ff41c7a`); keep every `auto_publish` at 0 until owner review and the separate 13n security audit.
+Owner: paste Codex's final report to Claude; Claude opens the PR and audits it (13n separately for security); after the audits say 'merge PR #<n>' (squash with the reported message); no live use until the MED-1 follow-up merges; then tell Codex AUDIT DONE.
+
+Run the PR command in `E:\Cue Clips Website\cue-site-c2`: `gh pr create --base main --head task-13n-tokens-mcp --title "feat: AI tokens and MCP on cue-ai (task 13n)" --body-file docs/pr-body.md`. Codex never runs it. MED-1 is already merged (`ff41c7a`); owner review, separate security audit and every `auto_publish` at 0 still apply.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -1496,5 +1500,5 @@ Audit: pending; a separate Opus agent fills this block. 13n (tokens, auth, MCP) 
 - Built by Codex on `task-13n-tokens-mcp`, BASE `3eb6ed6`, with owner Amendment A1. Four red/green pairs are listed in section 3. Security diff: `git diff bfac692^ 5de87e8`.
 - Tokens, MCP transport/auth, eight tools and owner proposal decisions are complete. Frozen repository/state/auth/CSRF/export/GitHub/draft/facts modules and all configs/migrations remain unchanged; skill-import changes only its createdBy option.
 - 15/15 requested mutations killed and restored, plus source/SQL/unsafe-HTML guard proofs; see section 3. No red assertion was edited in a green commit and no test was weakened.
-- Local code checks: worker 38 files / 964; full 88 files / 2206 (2205 passed, 1 existing skip); build Complete!; tsc 5.9.3 at 53 baseline errors, zero in touched files. Final verification and monitor results will be recorded in the handoff commit.
+- Local code checks: worker 38 files / 964. T4 full 88 files / 2206 (2205 passed, 1 existing skip); final full same total with 1 existing owner-cap timeout, followed by one unchanged affected-file rerun at 30 seconds (1 / 8 passed). Final build Complete!, audit 0; tsc 5.9.3 at 53 baseline errors, zero in touched files. Monitor PASS, no fixes needed; the separate Opus security audit remains pending.
 - MED-1 merged as `ff41c7a` (PR #32). No live token, Worker, AI, deployment or settings action. Real-client/header/CPU checks and PR security checks remain pending. Codex does not open or merge the PR.
