@@ -166,8 +166,11 @@ export async function handleMcp(request: Request, deps: Deps): Promise<Response>
     if (!Object.hasOwn(body, 'id')) return new Response(null, { status: 202, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     const params = body.params === undefined ? {} : body.params;
     if (!plain(params)) return badParams(body.id);
+    // MCP reserves _meta on every request: accept a plain object, never read, store or echo it (PR #35 L-2).
+    const only = (keys: string[]) => Object.keys(params).every((key) => key === '_meta' || keys.includes(key)) &&
+      (!Object.hasOwn(params, '_meta') || plain(params._meta));
     if (body.method === 'initialize') {
-      if (Object.keys(params).some((key) => !['protocolVersion', 'capabilities', 'clientInfo'].includes(key)) ||
+      if (!only(['protocolVersion', 'capabilities', 'clientInfo']) ||
         (params.protocolVersion !== undefined && typeof params.protocolVersion !== 'string') ||
         (params.capabilities !== undefined && !plain(params.capabilities)) ||
         (params.clientInfo !== undefined && !plain(params.clientInfo))) return badParams(body.id);
@@ -176,10 +179,10 @@ export async function handleMcp(request: Request, deps: Deps): Promise<Response>
         capabilities: { tools: {} }, serverInfo: { name: 'cue', version: '1' },
       });
     }
-    if (body.method === 'ping') return Object.keys(params).length === 0 ? rpcResult(body.id, {}) : badParams(body.id);
-    if (body.method === 'tools/list') return Object.keys(params).length === 0 ? rpcResult(body.id, { tools: token.scope === 'read' ? tools.slice(0, 2) : tools }) : badParams(body.id);
+    if (body.method === 'ping') return only([]) ? rpcResult(body.id, {}) : badParams(body.id);
+    if (body.method === 'tools/list') return only(['cursor']) && (params.cursor === undefined || typeof params.cursor === 'string') ? rpcResult(body.id, { tools: token.scope === 'read' ? tools.slice(0, 2) : tools }) : badParams(body.id);
     if (body.method === 'tools/call') {
-      if (Object.keys(params).some((key) => key !== 'name' && key !== 'arguments') || typeof params.name !== 'string' || !plain(params.arguments)) return badParams(body.id);
+      if (!only(['name', 'arguments']) || typeof params.name !== 'string' || !plain(params.arguments)) return badParams(body.id);
       const index = tools.findIndex((tool) => tool.name === params.name);
       if (index < 0) return badParams(body.id);
       if (token.scope === 'read' && index >= 2) return errorResponse('forbidden');
