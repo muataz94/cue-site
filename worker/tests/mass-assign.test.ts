@@ -149,7 +149,7 @@ it('refuses a curated template downloadUrl outside GitHub releases (PR #35 L-4)'
   } finally { ctx.close(); }
 });
 
-it.each(['‮evil', 'a​b', '<b>x</b>'])('refuses or normalises hidden or markup display name %j exactly like validateText (PR #35 L-4)', async (displayName) => {
+it.each(['\u202Eevil', 'a\u200Bb', '<b>x</b>'])('refuses or normalises hidden or markup display name %j exactly like validateText (PR #35 L-4)', async (displayName) => {
   const ctx = await tokenContext();
   try {
     const expected = validateText(displayName, { max: 80, singleLine: true });
