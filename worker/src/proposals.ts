@@ -24,7 +24,7 @@ const SQL = {
   withdraw: 'UPDATE proposals SET status = \'withdrawn\', decided_at = ? WHERE id = ? AND token_id = ? AND status = \'pending\'',
   audit: 'INSERT INTO audit_log(at, actor, action, kind, target_id, detail) VALUES(?, ?, ?, ?, ?, ?)',
   auditWithdraw: 'INSERT INTO audit_log(at, actor, action, kind, target_id, detail) SELECT ?, ?, \'proposal_withdraw\', kind, id, json_object(\'id\', id, \'kind\', kind, \'action\', \'withdraw\') FROM proposals WHERE id = ? AND token_id = ? AND changes() = 1',
-  claim: 'UPDATE proposals SET status = \'approved\', decided_at = ? WHERE id = ? AND status = \'pending\' RETURNING *',
+  claim: 'UPDATE proposals SET status = \'approved\', decided_at = ? WHERE id = ? AND status = \'pending\' AND EXISTS (SELECT 1 FROM tool_tokens WHERE tool_tokens.id = proposals.token_id AND tool_tokens.revoked_at IS NULL) RETURNING *',
   restore: 'UPDATE proposals SET status = \'pending\', decided_at = NULL WHERE id = ? AND status = \'approved\' AND decided_at = ?',
   conflict: 'UPDATE proposals SET status = \'conflict\' WHERE id = ? AND status = \'approved\' AND decided_at = ?',
   reject: 'UPDATE proposals SET status = \'rejected\', decided_at = ? WHERE id = ? AND status = \'pending\' RETURNING *',

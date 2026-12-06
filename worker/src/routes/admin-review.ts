@@ -7,7 +7,7 @@ const SQL = {
   skills: 'SELECT id, display_name AS summary, status, rev, updated_at FROM skills WHERE status = \'pending_review\' AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC',
   templates: 'SELECT id, COALESCE(name_en, name_ar, slug) AS summary, status, rev, updated_at FROM templates WHERE status = \'pending_review\' AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC',
   changed: 'SELECT video_id AS id, rev FROM prompts WHERE has_prompt = 1 AND approved_sha256 IS NOT NULL AND prompt_sha256 <> approved_sha256 ORDER BY updated_at DESC, video_id DESC',
-  proposals: 'SELECT id, kind, action, target_id, base_rev, payload, created_at FROM proposals WHERE status = \'pending\' ORDER BY created_at, id LIMIT 201',
+  proposals: 'SELECT p.id, p.kind, p.action, p.target_id, p.base_rev, p.payload, p.reason, p.created_at, p.token_id, t.label AS token_label, t.tool AS token_tool, t.enabled AS token_enabled, t.revoked_at AS token_revoked_at, t.expires_at AS token_expires_at FROM proposals p JOIN tool_tokens t ON t.id = p.token_id WHERE p.status = \'pending\' ORDER BY p.created_at, p.id LIMIT 201',
 } as const;
 const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -46,6 +46,11 @@ export async function readReview(db: D1Database): Promise<Response> {
       id: String(row.id), kind: String(row.kind), action: String(row.action),
       targetId, baseRev: row.base_rev === null ? null : Number(row.base_rev),
       createdAt: String(row.created_at), diff,
+      reason: row.reason === null ? null : String(row.reason),
+      tokenId: String(row.token_id), tokenLabel: String(row.token_label), tokenTool: String(row.token_tool),
+      // No clock here (cp.ts calls readReview(db)); expiry is shown, not compared (PR #35 L-1, B91).
+      tokenActive: Number(row.token_enabled) === 1 && row.token_revoked_at === null,
+      tokenExpiresAt: row.token_expires_at === null ? null : String(row.token_expires_at),
     });
   }
   return jsonResponse(200, {
