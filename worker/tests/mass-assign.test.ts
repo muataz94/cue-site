@@ -164,3 +164,65 @@ it.each(['‮evil', 'a​b', '<b>x</b>'])('refuses or normalises hidden or marku
     }
   } finally { ctx.close(); }
 });
+
+async function ownerAndToken() {
+  const ctx = await openCpApp();
+  const now = 1_800_000_000_000;
+  ctx.setNow(now);
+  let seed = 100;
+  const random = (length: number) => new Uint8Array(length).fill(++seed);
+  const created = await (await ctx.app.fetch(ctx.ownerRequest('POST', '/api/admin/tokens', { tool: 'codex', label: 'Client', scope: 'draft' }))).json();
+  const call = async (name: string, args: unknown) => {
+    const response = await handleMcp(new Request('https://cue-ai.example.workers.dev/mcp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${created.secret}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+    }), { db: ctx.db, clock: () => now, random, fetchFn: async () => { throw new Error('network disabled'); } });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toHaveProperty('result.content.0.text');
+    return { ...body.result, value: JSON.parse(body.result.content[0].text) };
+  };
+  let count = 0;
+  const entity = async (kind: 'skill' | 'template', author: string) => {
+    count += 1;
+    const id = `${kind === 'skill' ? 'sk' : 'tp'}_${String(count).padStart(26, '0')}`;
+    const result = kind === 'skill'
+      ? await createSkill(ctx.db, { id, repoOwner: 'owner', repoName: `parity-${count}`, displayName: 'Name', category: 'other', factsStatus: 'ok' }, author, isoNow(now))
+      : await createTemplate(ctx.db, { id, slug: `parity-${count}`, kind: 'curated', category: 'other', nameEn: 'Name' }, author, isoNow(now));
+    if (!result.ok) throw new Error('seed failed');
+    return id;
+  };
+  return { ctx, author: `token:${String(created.token.id)}`, call, entity };
+}
+
+it.each([
+  ['skill', 'displayName', 80], ['skill', 'descriptionEn', 280], ['template', 'nameEn', 80], ['template', 'descEn', 280],
+] as const)('matches the owner PATCH limit for %s %s at %i code points (PR #35 L-5)', async (kind, field, max) => {
+  const { ctx, author, call, entity } = await ownerAndToken();
+  try {
+    for (const unit of ['x', '\u{1F600}']) {
+      for (const length of [max, max + 1]) {
+        const value = unit.repeat(length);
+        const ownerId = await entity(kind, 'owner');
+        const owner = await ctx.app.fetch(ctx.ownerRequest('PATCH', `/api/admin/${kind}s/${ownerId}`, { rev: 1, fields: { [field]: value } }));
+        const token = await call('propose_update', { kind, id: await entity(kind, author), base_rev: 1, fields: { [field]: value } });
+        expect([200, 400]).toContain(owner.status);
+        expect(token.isError !== true, `${unit} x ${length}`).toBe(owner.status === 200);
+        if (unit === 'x') expect(owner.status).toBe(length === max ? 200 : 400);
+      }
+    }
+  } finally { ctx.close(); }
+});
+
+it('matches the owner template create slug limit at 64 characters (PR #35 L-5)', async () => {
+  const { ctx, call } = await ownerAndToken();
+  try {
+    for (const length of [64, 65]) {
+      const slug = 'a'.repeat(length);
+      const owner = await ctx.app.fetch(ctx.ownerRequest('POST', '/api/admin/templates', { slug, kind: 'curated', category: 'other' }));
+      const token = await call('propose_create', { kind: 'template', fields: { slug, kind: 'curated', category: 'other' } });
+      expect(token.isError !== true).toBe(owner.status === 201 || owner.status === 200);
+      expect(owner.status === 400).toBe(length === 65);
+    }
+  } finally { ctx.close(); }
+});
