@@ -1,7 +1,8 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { openCpApp } from '../../tests/helpers/cp-app';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
-import { createSkill } from '../src/db';
+import { validateText } from '../../src/lib/cp/validate';
+import { createSkill, createTemplate } from '../src/db';
 import { isoNow } from '../src/clock';
 import { newId } from '../src/ids';
 import { handleMcp } from '../src/mcp';
@@ -105,5 +106,61 @@ it('keeps owner status mass assignment forbidden', async () => {
   try {
     const created = await (await ctx.app.fetch(ctx.ownerRequest('POST', '/api/admin/skills', { repoOwner: 'owner', repoName: 'repo', displayName: 'Name' }))).json();
     for (const body of [{ status: 'approved' }, { rev: 1, fields: { status: 'approved' } }]) expect((await ctx.app.fetch(ctx.ownerRequest('PATCH', `/api/admin/skills/${created.item.id}`, body))).status).toBe(400);
+  } finally { ctx.close(); }
+});
+
+const proposalCount = async (db: { prepare: (sql: string) => { first: <T>() => T | null | Promise<T | null> } }) => (await db.prepare('SELECT COUNT(*) AS n FROM proposals').first<{ n: number }>())?.n;
+
+it('refuses prototype keys in proposal fields and tool arguments (PR #35 L-4)', async () => {
+  const ctx = await tokenContext();
+  try {
+    for (const fields of [JSON.parse('{"__proto__":{"status":"approved"},"displayName":"X"}'), { constructor: 'x' }]) {
+      const result = await ctx.call('propose_update', { kind: 'skill', id: ctx.id, base_rev: 1, fields });
+      expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+      expect(Object.values(result.value.fields)).toEqual(['unknown_key']);
+    }
+    const args = JSON.parse('{"__proto__":{"status":"live"},"kind":"skill","status":"mine"}');
+    expect(Object.hasOwn(args, '__proto__')).toBe(true);
+    const listed = await ctx.call('list_items', args);
+    expect(listed).toMatchObject({ isError: true, value: { error: 'validation_failed' } });
+    expect(Object.values(listed.value.fields)).toEqual(['unknown_key']);
+    expect(await proposalCount(ctx.db)).toBe(0);
+    expect(({} as Record<string, unknown>).status).toBeUndefined();
+  } finally { ctx.close(); }
+});
+
+it.each([
+  'javascript:alert(1)', 'data:text/html,x', '//evil.example/x', 'http://example.com/', 'https://user:pw@example.com/', 'https://127.0.0.1/', 'https://localhost/',
+])('refuses hostile template previewUrl %s (PR #35 L-4)', async (previewUrl) => {
+  const ctx = await tokenContext();
+  try {
+    const result = await ctx.call('propose_create', { kind: 'template', fields: { slug: 'sample', kind: 'curated', category: 'other', previewUrl } });
+    expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed', fields: { previewUrl: 'invalid' } } });
+    expect(await proposalCount(ctx.db)).toBe(0);
+  } finally { ctx.close(); }
+});
+
+it('refuses a curated template downloadUrl outside GitHub releases (PR #35 L-4)', async () => {
+  const ctx = await tokenContext();
+  try {
+    const result = await ctx.call('propose_create', { kind: 'template', fields: { slug: 'sample', kind: 'curated', category: 'other', downloadUrl: 'https://evil.example/x.zip' } });
+    expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed', fields: { downloadUrl: 'invalid' } } });
+    expect(await proposalCount(ctx.db)).toBe(0);
+  } finally { ctx.close(); }
+});
+
+it.each(['‮evil', 'a​b', '<b>x</b>'])('refuses or normalises hidden or markup display name %j exactly like validateText (PR #35 L-4)', async (displayName) => {
+  const ctx = await tokenContext();
+  try {
+    const expected = validateText(displayName, { max: 80, singleLine: true });
+    if (displayName === '<b>x</b>') expect(expected.ok).toBe(false);
+    const result = await ctx.call('propose_update', { kind: 'skill', id: ctx.id, base_rev: 1, fields: { displayName } });
+    if (expected.ok) {
+      expect(result.isError).not.toBe(true);
+      expect(result.value.proposal.fields.displayName).toBe(expected.value);
+    } else {
+      expect(result).toMatchObject({ isError: true, value: { error: 'validation_failed', fields: { displayName: 'invalid' } } });
+      expect(await proposalCount(ctx.db)).toBe(0);
+    }
   } finally { ctx.close(); }
 });
