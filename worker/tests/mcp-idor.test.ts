@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
-import { createSkill } from '../src/db';
+import { createSkill, createTemplate, putMedia } from '../src/db';
 import { isoNow } from '../src/clock';
 import { newId } from '../src/ids';
 import { handleMcp } from '../src/mcp';
@@ -102,4 +102,52 @@ it('exposes live public rows to both tokens while withholding other drafts and p
   const list = (await call(b.secret, 'list_items', { kind: 'skill', status: 'live' })).value;
   expect(list.items).toEqual([read]);
   expect(list.nextCursor).toBeNull();
+});
+
+it.each(['skill', 'template'] as const)('lists own %s items in a bounded number of queries with a fixed page size (PR #35 M-2)', async (kind) => {
+  const prefix = kind === 'skill' ? 'sk' : 'tp';
+  const total = kind === 'skill' ? 60 : 45;
+  const mine: string[] = [];
+  let n = 0;
+  const make = async (author: string) => {
+    n += 1;
+    const id = `${prefix}_${String(n).padStart(26, '0')}`;
+    const created = kind === 'skill'
+      ? await createSkill(opened.db, { id, repoOwner: 'owner', repoName: `mine-${n}`, displayName: 'Skill', category: 'other', factsStatus: 'ok' }, author, isoNow(now))
+      : await createTemplate(opened.db, { id, slug: `mine-${n}`, kind: 'curated', category: 'other', nameEn: 'Name' }, author, isoNow(now));
+    if (!created.ok) throw new Error('seed failed');
+    return id;
+  };
+  for (let index = 0; index < total; index += 1) {
+    mine.push(await make(`token:${a.id}`));
+    if (index < 10) await make(index % 2 === 0 ? `token:${b.id}` : 'owner');
+  }
+  const withMedia = mine[3] ?? '';
+  if (kind === 'template') {
+    const media = await putMedia(opened.db, { sha256: 'a'.repeat(64), mime: 'image/png', bytes: 3, width: 1, height: 1, data: new Uint8Array([1, 2, 3]) }, isoNow(now));
+    if (!media.ok) throw new Error('media failed');
+    await opened.db.prepare("INSERT INTO template_media(template_id, slot, sha256) VALUES(?, 'desktop', ?)").bind(withMedia, 'a'.repeat(64)).run();
+  }
+  const sizes: number[] = [];
+  const seen: string[] = [];
+  const listed: Record<string, unknown>[] = [];
+  let cursor: string | null = null;
+  do {
+    const spy = vi.spyOn(opened.db, 'prepare');
+    const page = (await call(a.secret, 'list_items', { kind, status: 'mine', ...(cursor === null ? {} : { cursor }) })).value;
+    expect(spy.mock.calls.length).toBeLessThan(50);
+    spy.mockRestore();
+    sizes.push(page.items.length);
+    for (const item of page.items) {
+      for (const key of ['id', 'rev', 'status', 'needsCheck']) expect(item).toHaveProperty(key);
+      seen.push(item.id);
+      listed.push(item);
+    }
+    cursor = page.nextCursor;
+  } while (cursor !== null && sizes.length < 5);
+  expect(sizes).toEqual(kind === 'skill' ? [50, 10] : [40, 5]);
+  expect(seen).toEqual([...mine].sort());
+  for (const id of [mine[0], withMedia]) {
+    expect(listed.find((item) => item.id === id)).toEqual((await call(a.secret, 'get_item', { kind, id })).value);
+  }
 });

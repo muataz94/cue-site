@@ -239,3 +239,29 @@ it('limits imports to 20 per UTC day, preserves no-draft blanks and resets the d
   expect(ai).not.toHaveBeenCalled();
   expect((await opened.db.prepare('SELECT COUNT(*) AS n FROM skills').first<{ n: number }>())?.n).toBe(21);
 });
+
+it('accepts a plain-object _meta on every method and a string tools/list cursor, never echoing _meta (PR #35 L-2)', async () => {
+  const sentinel = 'META_SENTINEL_9q2';
+  const args = { name: 'list_items', arguments: { kind: 'skill', status: 'mine' } };
+  const normal = await (await invoke(rpc('tools/call', args))).json();
+  expect(normal).toHaveProperty('result.content.0.text');
+  expect(await (await invoke(rpc('tools/call', { ...args, _meta: { progressToken: 'p1' } }))).json()).toEqual(normal);
+  const withSentinel = await (await invoke(rpc('tools/call', { ...args, _meta: { progressToken: sentinel } }))).text();
+  expect(withSentinel).not.toContain(sentinel);
+  expect(JSON.parse(withSentinel)).toEqual(normal);
+  for (const meta of [1, [], null, 'x']) {
+    expect((await (await invoke(rpc('tools/call', { ...args, _meta: meta }))).json()).error.code).toBe(-32602);
+    for (const method of ['ping', 'initialize', 'tools/list']) expect((await (await invoke(rpc(method, { _meta: meta }))).json()).error.code).toBe(-32602);
+  }
+  const tools = await (await invoke(rpc('tools/list'))).json();
+  expect(tools.result.tools.length).toBeGreaterThan(0);
+  expect(await (await invoke(rpc('tools/list', { cursor: 'abc' }))).json()).toEqual(tools);
+  expect(await (await invoke(rpc('tools/list', { cursor: 'abc', _meta: { progressToken: sentinel } }))).json()).toEqual(tools);
+  for (const params of [{ cursor: 1 }, { cursor: null }, { extra: 1 }]) expect((await (await invoke(rpc('tools/list', params))).json()).error.code).toBe(-32602);
+  const ping = await (await invoke(rpc('ping', { _meta: { progressToken: sentinel } }))).text();
+  expect(ping).not.toContain(sentinel);
+  expect(JSON.parse(ping)).toEqual({ jsonrpc: '2.0', id: 1, result: {} });
+  const init = await (await invoke(rpc('initialize', { protocolVersion: '2025-06-18', _meta: { progressToken: sentinel } }))).text();
+  expect(init).not.toContain(sentinel);
+  expect(JSON.parse(init).result.protocolVersion).toBe('2025-06-18');
+});

@@ -166,3 +166,82 @@ it('restores pending after an owner apply guard fails, with no entity change', a
   expect(await snapshot('skill')).toBe(before);
   expect(await ctx.db.prepare('SELECT status, decided_at FROM proposals WHERE id = ?').bind(proposal.id).first()).toEqual({ status: 'pending', decided_at: null });
 });
+
+const reviewBody = async () => {
+  const response = await ctx.app.fetch(ctx.ownerRequest('GET', '/api/admin/review'));
+  expect(response.status).toBe(200);
+  return response.json();
+};
+const padded = (prefix: string, index: number) => `${prefix}_${String(index).padStart(26, '0')}`;
+const insertProposal = (index: number, kind: Kind, target: string | null, payload: string) => ctx.db.prepare(
+  "INSERT INTO proposals(id, kind, target_id, action, base_rev, payload, reason, status, token_id, created_at) VALUES(?, ?, ?, ?, ?, ?, NULL, 'pending', ?, ?)",
+).bind(padded('pr', index), kind, target, target === null ? 'create' : 'update', target === null ? null : 1, payload, tokenId, isoNow(now)).run();
+
+it('loads review targets in bulk for 60 pending update proposals (PR #35 M-1)', async () => {
+  for (let index = 1; index <= 30; index += 1) {
+    const skillId = padded('sk', index);
+    const templateId = padded('tp', index);
+    expect((await createSkill(ctx.db, { id: skillId, repoOwner: 'owner', repoName: `bulk-${index}`, displayName: `Skill ${index}`, category: 'other', factsStatus: 'ok' }, 'owner', isoNow(now))).ok).toBe(true);
+    expect((await createTemplate(ctx.db, { id: templateId, slug: `bulk-${index}`, kind: 'curated', category: 'other', nameEn: `Name ${index}` }, 'owner', isoNow(now))).ok).toBe(true);
+    await insertProposal(index * 2, 'skill', skillId, '{"displayName":"X"}');
+    await insertProposal(index * 2 + 1, 'template', templateId, '{"nameEn":"X"}');
+  }
+  const spy = vi.spyOn(ctx.db, 'prepare');
+  const body = await reviewBody();
+  const calls = spy.mock.calls.length;
+  expect(body.proposals).toHaveLength(60);
+  for (const proposal of body.proposals) {
+    expect(proposal.diff).toHaveLength(1);
+    expect(proposal.diff[0].proposed).toBe('X');
+    expect(proposal.diff[0].current).toMatch(/^(Skill|Name) \d+$/);
+  }
+  expect(body.proposalsTruncated).toBe(false);
+  expect(calls).toBeLessThan(15);
+});
+
+it('caps the review proposals at 200 and flags truncation (PR #35 M-1)', async () => {
+  for (let index = 1; index <= 205; index += 1) await insertProposal(index, 'skill', null, '{"displayName":"X"}');
+  const body = await reviewBody();
+  expect(body.proposals).toHaveLength(200);
+  expect(body.proposalsTruncated).toBe(true);
+  expect(body.proposals[0].id).toBe(padded('pr', 1));
+  expect(body.proposals[199].id).toBe(padded('pr', 200));
+});
+
+const revoke = async () => expect((await ctx.app.fetch(ctx.ownerRequest('POST', `/api/admin/tokens/${tokenId}/revoke`, {}))).status).toBe(200);
+const approveAudits = async () => (await ctx.db.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'proposal_approve'").first<{ n: number }>())?.n;
+
+it('shows a proposal reason and token provenance in review, and tokenActive false after revoke (PR #35 L-1a)', async () => {
+  const id = await entity('skill');
+  const proposal = (await mcp('propose_delete', { kind: 'skill', id, reason: 'Duplicate entry' })).proposal;
+  const find = async () => (await reviewBody()).proposals.find((row: { id: string }) => row.id === proposal.id);
+  expect(await find()).toMatchObject({ reason: 'Duplicate entry', tokenId, tokenLabel: 'Client', tokenTool: 'codex', tokenActive: true });
+  expect(Object.hasOwn(await find(), 'tokenExpiresAt')).toBe(true);
+  await revoke();
+  expect(await find()).toMatchObject({ reason: 'Duplicate entry', tokenId, tokenActive: false });
+});
+
+it.each<Kind>(['skill', 'template'])('refuses to approve a %s proposal from a revoked token but still rejects it (PR #35 L-1b, A2)', async (kind) => {
+  const id = await entity(kind);
+  const proposal = (await mcp('propose_update', { kind, id, base_rev: 1, fields: kind === 'skill' ? { displayName: 'After' } : { nameEn: 'After' } })).proposal;
+  await revoke();
+  const before = await snapshot(kind);
+  const response = await decide(proposal.id);
+  expect(response.status).toBe(409);
+  expect((await response.json()).error.code).toBe('conflict');
+  expect(await snapshot(kind)).toBe(before);
+  expect((await ctx.db.prepare('SELECT status FROM proposals WHERE id = ?').bind(proposal.id).first<{ status: string }>())?.status).toBe('pending');
+  expect(await approveAudits()).toBe(0);
+  const rejected = await decide(proposal.id, 'reject');
+  expect(rejected.status).toBe(200);
+  expect((await ctx.db.prepare('SELECT status FROM proposals WHERE id = ?').bind(proposal.id).first<{ status: string }>())?.status).toBe('rejected');
+});
+
+it('still approves a proposal from a disabled, not revoked, token (PR #35 L-1c)', async () => {
+  const id = await entity('skill');
+  const proposal = (await mcp('propose_update', { kind: 'skill', id, base_rev: 1, fields: { displayName: 'After' } })).proposal;
+  expect((await ctx.app.fetch(ctx.ownerRequest('PATCH', `/api/admin/tokens/${tokenId}`, { enabled: false }))).status).toBe(200);
+  expect((await reviewBody()).proposals.find((row: { id: string }) => row.id === proposal.id)).toMatchObject({ tokenActive: false });
+  expect((await decide(proposal.id)).status).toBe(200);
+  expect(await approveAudits()).toBe(1);
+});
