@@ -22,7 +22,7 @@ export async function readReview(db: D1Database): Promise<Response> {
   const changed = (await db.prepare(SQL.changed).all<Record<string, unknown>>()).results.map((row) => ({ id: String(row.id), rev: Number(row.rev) }));
   const pending = (await db.prepare(SQL.proposals).all<Record<string, unknown>>()).results;
   const rows = pending.slice(0, 200);
-  // A malformed stored target keeps current: null instead of failing the whole batch (as getSkill did).
+  // A malformed stored target id is skipped (current: null), so one bad row never fails the batch; ids are checked with the same regex the bulk read uses.
   const ids = (kind: string, pattern: RegExp) => [...new Set(rows.filter((row) => row.kind === kind).map((row) => String(row.target_id)).filter((id) => pattern.test(id)))];
   const targets = new Map<string, Record<string, unknown>>();
   const skillIds = ids('skill', /^sk_[0-9A-HJKMNP-TV-Z]{26}$/);
