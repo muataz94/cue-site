@@ -265,3 +265,34 @@ it('accepts a plain-object _meta on every method and a string tools/list cursor,
   expect(init).not.toContain(sentinel);
   expect(JSON.parse(init).result.protocolVersion).toBe('2025-06-18');
 });
+
+it('serves /mcp live reads from the 60-second export memo (PR #35 N-1)', async () => {
+  const listSql = /WHERE deleted_at IS NULL ORDER BY updated_at DESC/;
+  const id = newId('sk', now, random);
+  const created = await createSkill(opened.db, { id, repoOwner: 'owner', repoName: 'live', displayName: 'Live', descriptionEn: 'English text', descriptionAr: 'Arabic text', category: 'other', factsStatus: 'ok' }, 'owner', isoNow(now));
+  if (!created.ok) throw new Error('seed failed');
+  await opened.db.prepare("UPDATE skills SET status = 'published' WHERE id = ?").bind(id).run();
+  const app = createAiApp({ env: { DB: opened.db }, clock, random, fetchFn });
+  const tool = async (name: string, args: unknown) => {
+    const response = await app.fetch(request(rpc('tools/call', { name, arguments: args })));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    return JSON.parse(body.result.content[0].text);
+  };
+  const measure = async (fn: () => Promise<unknown>) => {
+    const spy = vi.spyOn(opened.db, 'prepare');
+    try { return { value: await fn(), sql: spy.mock.calls.map((call) => String(call[0])) }; } finally { spy.mockRestore(); }
+  };
+  const first = await tool('list_items', { kind: 'skill', status: 'live' });
+  expect(first.items.map((item: { id: string }) => item.id)).toEqual([id]);
+  for (const step of [() => tool('list_items', { kind: 'skill', status: 'live' }), () => tool('get_item', { kind: 'skill', id })]) {
+    const measured = await measure(step);
+    for (const sql of measured.sql) {
+      expect(sql).not.toMatch(listSql);
+      expect(sql).not.toContain('FROM settings');
+    }
+  }
+  now += 60001;
+  const later = await measure(() => tool('list_items', { kind: 'skill', status: 'live' }));
+  expect(later.sql.some((sql) => listSql.test(sql))).toBe(true);
+});

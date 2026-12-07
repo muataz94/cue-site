@@ -151,3 +151,40 @@ it.each(['skill', 'template'] as const)('lists own %s items in a bounded number 
     expect(listed.find((item) => item.id === id)).toEqual((await call(a.secret, 'get_item', { kind, id })).value);
   }
 });
+
+const listSql = /WHERE deleted_at IS NULL ORDER BY updated_at DESC/;
+async function measure<T>(fn: () => Promise<T>) {
+  const spy = vi.spyOn(opened.db, 'prepare');
+  try {
+    const value = await fn();
+    return { value, count: spy.mock.calls.length, sql: spy.mock.calls.map((call) => String(call[0])) };
+  } finally { spy.mockRestore(); }
+}
+
+it.each(['skill', 'template'] as const)('lists own %s items with a query count independent of table size (PR #35 N-1)', async (kind) => {
+  const prefix = kind === 'skill' ? 'sk' : 'tp';
+  const make = async (n: number, author: string) => {
+    const id = `${prefix}_${String(n).padStart(26, '0')}`;
+    const created = kind === 'skill'
+      ? await createSkill(opened.db, { id, repoOwner: 'owner', repoName: `size-${n}`, displayName: 'Skill', category: 'other', factsStatus: 'ok' }, author, isoNow(now))
+      : await createTemplate(opened.db, { id, slug: `size-${n}`, kind: 'curated', category: 'other', nameEn: 'Name' }, author, isoNow(now));
+    if (!created.ok) throw new Error('seed failed');
+    return id;
+  };
+  const mine = [await make(1, `token:${a.id}`), await make(2, `token:${a.id}`), await make(3, `token:${a.id}`)];
+  if (kind === 'template') {
+    const media = await putMedia(opened.db, { sha256: 'b'.repeat(64), mime: 'image/png', bytes: 3, width: 1, height: 1, data: new Uint8Array([1, 2, 3]) }, isoNow(now));
+    if (!media.ok) throw new Error('media failed');
+    await opened.db.prepare("INSERT INTO template_media(template_id, slot, sha256) VALUES(?, 'desktop', ?)").bind(mine[1] ?? '', 'b'.repeat(64)).run();
+  }
+  const list = () => call(a.secret, 'list_items', { kind, status: 'mine' });
+  const small = await measure(list);
+  for (let n = 1000; n < 1300; n += 1) await make(n, 'owner');
+  const large = await measure(list);
+  expect(large.count).toBe(small.count);
+  expect(small.count).toBeLessThan(8);
+  for (const sql of [...small.sql, ...large.sql]) expect(sql).not.toMatch(listSql);
+  expect(large.value.value).toEqual(small.value.value);
+  expect(small.value.value.items.map((item: { id: string }) => item.id)).toEqual(mine);
+  for (const item of small.value.value.items) expect(item).toEqual((await call(a.secret, 'get_item', { kind, id: item.id })).value);
+});

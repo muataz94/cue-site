@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { openCpApp } from '../../tests/helpers/cp-app';
-import { createSkill, createTemplate, updateSkill, updateTemplate } from '../src/db';
+import { createSkill, createTemplate, deleteSkill, updateSkill, updateTemplate } from '../src/db';
 import { isoNow } from '../src/clock';
 import { newId } from '../src/ids';
 import { handleMcp } from '../src/mcp';
@@ -244,4 +244,40 @@ it('still approves a proposal from a disabled, not revoked, token (PR #35 L-1c)'
   expect((await reviewBody()).proposals.find((row: { id: string }) => row.id === proposal.id)).toMatchObject({ tokenActive: false });
   expect((await decide(proposal.id)).status).toBe(200);
   expect(await approveAudits()).toBe(1);
+});
+
+const listSql = /WHERE deleted_at IS NULL ORDER BY updated_at DESC/;
+async function measure<T>(fn: () => Promise<T>) {
+  const spy = vi.spyOn(ctx.db, 'prepare');
+  try {
+    const value = await fn();
+    return { value, count: spy.mock.calls.length, sql: spy.mock.calls.map((call) => String(call[0])) };
+  } finally { spy.mockRestore(); }
+}
+
+it('reads review targets with a query count independent of table size (PR #35 N-1)', async () => {
+  const skill = async (index: number) => {
+    expect((await createSkill(ctx.db, { id: padded('sk', index), repoOwner: 'owner', repoName: `size-${index}`, displayName: `Skill ${index}`, category: 'other', factsStatus: 'ok' }, 'owner', isoNow(now))).ok).toBe(true);
+    return padded('sk', index);
+  };
+  const template = async (index: number) => {
+    expect((await createTemplate(ctx.db, { id: padded('tp', index), slug: `size-${index}`, kind: 'curated', category: 'other', nameEn: `Name ${index}` }, 'owner', isoNow(now))).ok).toBe(true);
+    return padded('tp', index);
+  };
+  for (let index = 1; index <= 2; index += 1) {
+    await insertProposal(index * 2, 'skill', await skill(index), '{"displayName":"X"}');
+    await insertProposal(index * 2 + 1, 'template', await template(index), '{"nameEn":"X"}');
+  }
+  const gone = await skill(3);
+  await insertProposal(6, 'skill', gone, '{"displayName":"X"}');
+  expect((await deleteSkill(ctx.db, gone, 1, isoNow(now))).ok).toBe(true);
+  const small = await measure(reviewBody);
+  for (let index = 1000; index < 1300; index += 1) { await skill(index); await template(index); }
+  const large = await measure(reviewBody);
+  expect(large.count).toBe(small.count);
+  expect(small.count).toBeLessThan(10);
+  for (const sql of [...small.sql, ...large.sql]) expect(sql).not.toMatch(listSql);
+  expect(small.value.proposals).toHaveLength(5);
+  expect(small.value.proposals.find((row: { targetId: string }) => row.targetId === gone).diff).toEqual([{ field: 'displayName', current: null, proposed: 'X' }]);
+  expect(large.value.proposals).toEqual(small.value.proposals);
 });
