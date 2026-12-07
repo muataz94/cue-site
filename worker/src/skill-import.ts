@@ -11,6 +11,7 @@ import { extractInstallCommand, readmeExcerpt } from './readme';
 // pending_review. The status is fixed: nothing from GitHub or from Workers AI can change it.
 
 export type ImportDeps = {
+  createdBy?: string;
   db: D1Database;
   fetchFn: typeof fetch;
   ai: AiBinding | undefined;
@@ -26,7 +27,7 @@ export type ImportResult =
 
 const SQL = {
   taken: 'SELECT id FROM skills WHERE (lower(repo_owner) = lower(?) AND lower(repo_name) = lower(?) AND deleted_at IS NULL) OR (repo_id = ? AND deleted_at IS NULL)',
-  insert: 'INSERT INTO skills(id, status, rev, published_rev, created_by, needs_check, created_at, updated_at, deleted_at, repo_id, repo_owner, repo_name, display_name, description_en, description_ar, category, tags, license_spdx, stars, forks, pushed_at, archived, is_fork, homepage_url, install_command, facts_status, facts_fetched_at, place_skills_page, place_home, language, pinned, sort_order) VALUES(?, \'pending_review\', 1, NULL, \'owner\', ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, \'en_ar\', 0, 1000)',
+  insert: 'INSERT INTO skills(id, status, rev, published_rev, created_by, needs_check, created_at, updated_at, deleted_at, repo_id, repo_owner, repo_name, display_name, description_en, description_ar, category, tags, license_spdx, stars, forks, pushed_at, archived, is_fork, homepage_url, install_command, facts_status, facts_fetched_at, place_skills_page, place_home, language, pinned, sort_order) VALUES(?, \'pending_review\', 1, NULL, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, \'en_ar\', 0, 1000)',
   pending: 'SELECT id, repo_owner, repo_name, description_en, description_ar, rev FROM skills WHERE facts_status IN (\'pending\', \'rate_limited\') AND deleted_at IS NULL ORDER BY COALESCE(facts_fetched_at, created_at) ASC, created_at ASC, id ASC LIMIT 1',
   attempted: 'UPDATE skills SET facts_fetched_at = ? WHERE id = ? AND rev = ? AND deleted_at IS NULL',
   facts: 'UPDATE skills SET rev = rev + 1, updated_at = ?, repo_id = ?, license_spdx = ?, stars = ?, forks = ?, pushed_at = ?, archived = ?, is_fork = ?, homepage_url = COALESCE(homepage_url, ?), install_command = COALESCE(install_command, ?), description_en = COALESCE(description_en, ?), description_ar = COALESCE(description_ar, ?), category = CASE WHEN category = \'other\' THEN ? ELSE category END, tags = CASE WHEN tags = \'[]\' THEN ? ELSE tags END, facts_status = \'ok\', facts_fetched_at = ? WHERE id = ? AND rev = ? AND deleted_at IS NULL',
@@ -102,6 +103,8 @@ const draftFor = (deps: ImportDeps, name: string, description: string | null, re
 const isUnique = (error: unknown): boolean => error instanceof Error && /UNIQUE/i.test(error.message);
 
 export async function importSkill(deps: ImportDeps, url: unknown, draft?: Draft): Promise<ImportResult> {
+  const author = deps.createdBy === undefined ? 'owner' : deps.createdBy;
+  if (typeof author !== 'string' || (author !== 'owner' && (author.length !== 35 || !/^token:tk_[0-9A-HJKMNP-TV-Z]{26}$/.test(author)))) return { ok: false, code: 'validation_failed', reason: 'invalid' };
   const submitted = typeof url === 'string' ? parseGithubRepoUrl(url) : null;
   if (submitted === null) return { ok: false, code: 'validation_failed', reason: 'invalid' };
   const parts: RepoParts = { owner: submitted.owner, repo: submitted.repo };
@@ -122,7 +125,7 @@ export async function importSkill(deps: ImportDeps, url: unknown, draft?: Draft)
   if (repo.kind === 'rate_limited') {
     // GitHub is limiting us: keep the link, mark the facts for the cron to fetch later.
     status = 202;
-    values = [id, needsCheck, now, now, null, parts.owner, parts.repo, parts.repo.slice(0, 80), null, null, 'other', '[]', null, null, null, null, 0, 0, null, null, 'rate_limited', null];
+    values = [id, author, needsCheck, now, now, null, parts.owner, parts.repo, parts.repo.slice(0, 80), null, null, 'other', '[]', null, null, null, null, 0, 0, null, null, 'rate_limited', null];
   } else {
     const facts = parseFacts(repo.text, parts);
     if (facts === null) return { ok: false, code: 'upstream_unavailable' };
@@ -131,7 +134,7 @@ export async function importSkill(deps: ImportDeps, url: unknown, draft?: Draft)
     // A tool-supplied draft (13n) passes the same checks as an AI draft; a draft that fails leaves the fields empty (audit L6).
     const drafted = draft !== undefined ? validateDraft(draft) : await draftFor(deps, facts.parts.repo, facts.description, readme);
     values = [
-      id, needsCheck, now, now, facts.repoId, facts.parts.owner, facts.parts.repo, facts.parts.repo.slice(0, 80),
+      id, author, needsCheck, now, now, facts.repoId, facts.parts.owner, facts.parts.repo, facts.parts.repo.slice(0, 80),
       drafted === null ? null : drafted.descriptionEn, drafted === null ? null : drafted.descriptionAr,
       drafted === null ? 'other' : drafted.category, JSON.stringify(drafted === null ? [] : drafted.tags),
       facts.licenseSpdx, facts.stars, facts.forks, facts.pushedAt, Number(facts.archived), Number(facts.isFork), facts.homepageUrl,

@@ -2,22 +2,22 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m; PR #33 audit patch applied)
+Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13 bundle C, group C1 (13m) |
-| Current task | `feat: public Skills pages and facts refresh (task 13m)` |
-| Branch | `task-13m-skills-pages` (from `main` at `6917b2e`; `main` at `ff41c7a` merged in normally as `1ed7bfa`) |
-| Step | AGENTS commit, red, test correction, feat, mutation check 8 of 8, docs done; PR #33 audit patch (M-1, L-1..L-7) applied, final head `5639479` (fixes `ba83b3c` to `85ec440`, `7f8d010`, then the ASCII escapes) |
-| Status | PR #33 open (https://github.com/muataz94/cue-site/pull/33); audit patch applied; waiting for re-audit |
-| PR | #33, open |
-| Agent | Claude Code |
-| PR body and squash message | `docs/pr-body.md` (git-ignored, never committed) and `cue-squash-13m.txt` in the temp folder; replace `#<n>` in the subject with the PR number |
-| Task prompt | `CLAUDE-CODE-TASK-13-C-CORE.md` and `CLAUDE-CODE-TASK-13-C1-13M.md` (attachments, not committed) |
-| Previous | Bundle B (PR #30, merged as `6917b2e`); bundle B follow-ups MED-1 (PR #32, merged as `ff41c7a`) |
+| Phase | Task 13 bundle C, group C2 (13n) |
+| Current task | `feat: AI tokens and MCP on cue-ai (task 13n)` |
+| Branch | `task-13n-tokens-mcp`, BASE `3eb6ed6` |
+| Step | T1-T4 green; 15/15 mutations killed and restored; final verification complete; monitor PASS, no fixes; handoff committed and worker-gated push |
+| Status | branch pushed, waiting for the owner's Claude to open the PR |
+| PR | Not opened; the owner's Claude opens it after this handoff |
+| Agent | Codex |
+| PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13n.txt`; final report carries the full text |
+| Task prompt | `CODEX-TASK-13-C2-13N-PROMPT.md`, including Amendment A1 (attachment, not committed) |
+| Previous | 13m merged as `3eb6ed6` (PR #33); MED-1 merged as `ff41c7a` (PR #32) |
 
 ## 2. Done in this task
 
@@ -205,7 +205,7 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 - [x] Task 13a self-review: exact five-file scope; no dependency, I/O, Worker, D1, workflow, data, public asset or settings change; PR #24 opened with exact title and verification body.
 - [x] Task 13a audit (Opus, 2026-11-28): scope, spec hash, AGENTS.md change and CI clean; fixed U+2028/U+2029 line-break bypass and the 300-character cap on the normalised URL; five regression tests added (42 files, 767 tests); low notes deferred to Task 13l (odd GitHub tree-path forms, unknown release kind, missing options, extra invisible characters in URLs).
 - [ ] Owner decision: make `security` a required check (needs an ingest bridge first; later prompt).
-- [ ] Tasks 13a-13m authorised; 13n-13p, PR #30 audit follow-ups and OAuth MCP not authorised without a new owner prompt.
+- [ ] Tasks 13a-13n authorised; 13o-13p, PR #30 audit follow-ups and OAuth MCP not authorised without a new owner prompt.
 - [x] Task 13a PR #24 squash-merged as `e75959e` (audit fixes included).
 - [x] Task 13b step 0: fresh clone, `main` at `e75959e`, no tracked changes, no open PRs, Node v22.23.5, `npm ci`, baseline 42 files/767 tests, build `Complete!`; branch `task-13b-cp-export-contract` created.
 - [x] Task 13b questions 1-12: recommended defaults applied by owner delegation (rows 139-150).
@@ -373,9 +373,50 @@ Last updated: 2026-12-05 (UTC+3) by Claude Code (Task 13 bundle C, group C1: 13m
 - [ ] Deferred (PR #33 audit L-INFO-1): Skills detail pages share one meta description (`skills.lead`); using each skill's own description changes SEO output and needs the owner's OK.
 - [ ] Deferred (PR #33 audit L-INFO-2): zero-width marks U+200E, U+200F and U+061C are allowed in skill names (pre-existing, from the 13l validation in the frozen `src/lib/cp/validate.ts`); names render as text only.
 - [x] Hand-off (K9): PR body in `docs/pr-body.md` (git-ignored) and in Claude Code's final report; squash message in `cue-squash-13m.txt` (temp folder); branch pushed, PR #33 open (section 4).
+### Task 13 bundle C, group C2 (13n)
+
+- [x] Step 0: BASE `3eb6ed6` (PR #33); MED-1 merged as `ff41c7a` (PR #32); BASE ci, security and Workers Builds success. Main folder and new worktree clean. Node v22.23.5; no Codex trailer rule found, so no trailers on Codex commits. PR #30 audit markers present. Two existing stashes were reported and left untouched.
+- [x] Baseline: npm ci 227 packages, audit 0 vulnerabilities; worker 33 files / 864 passed; npm test 83 files / 2106 tests, 2103 passed, 1 existing skipped, 2 existing timeouts (workflows age classification and cp-routes owner cap). One affected-file rerun with --testTimeout=30000: 2 files / 80 passed. Build Complete!; TypeScript 5.9.3 baseline 53 errors; package files unchanged.
+- [x] Step 0 API facts: tokens, proposal decisions and cue-ai /mcp were 404; existing overview, item, review, import, media, sync, settings, audit and export APIs remain. DB create accepts token authors; shared parseGithubRepoUrl is exported, DB owner/repo predicates and update-key arrays are private. State allows token draft -> pending_review. hitRateLimit uses rate_limits with arbitrary buckets, windows and limits. cue-ai has D1 only, no AI/assets binding; preview_urls already false in the config.
+- [x] A1 resolved the initial case 7 stop without a db.ts change. No other group started. OAuth MCP for Claude, ChatGPT and Gemini apps and browser-Origin allowlists remain deferred.
+- [x] Ordered pairs: AGENTS `7040a56`; T1 red `bfac692`, green `9dfbd1e`; T2 red `57c3bae`, green `90f35d2`; T3 red `b7985ca`, green `97f6735`; T4 red `e15e945`, green `5de87e8`. Every pair was gated and pushed; no red-only push, correction, merge or attribution trailer.
+- [x] Red evidence: T1 missing tokens module and owner route 404s; T2 missing mcp module and cue-ai 404 instead of 401; T3 44 failures for missing tool content, owner attribution and missing proposals module; T4 15 failures for missing decisions and unchanged fields in diffs.
+- [x] Green evidence: T1 focused 5 files / 46, worker 35 / 882; T2 focused 9 / 82, worker 36 / 905; T3 focused 11 / 144, worker 37 / 949; T4 focused 14 / 181, worker 38 / 964. Full suites: T1 85 / 2124 (two existing timeouts; one affected-file plus T1 rerun 4 / 33 passed), T2 86 / 2147, T3 87 / 2191, T4 88 / 2206 (2205 passed, 1 existing skip). Builds Complete!; tsc stayed 53 with zero errors in touched files.
+- [x] Mutations 9-23: all 15 killed, each restored with clean status. Mutation 22 bypassed both the MCP and existing import validator so the second defense could not mask the mutation.
+
+| # | Mutation | Killing test | Result |
+|---|---|---|---|
+| 9 | Store raw token in hash | tokens.test.ts: stores only the hash, returns the secret once, fixes expiry at 90 days and audits ids only | killed; restored clean |
+| 10 | Accept revoked token | mcp.test.ts: gives one generic 401 for malformed, unknown, disabled, revoked, expired and wrong-tool tokens | killed; restored clean |
+| 11 | Accept expired token | tokens.test.ts: refuses expiry, wrong-tool and unknown hashes and stamps last use at most once per minute | killed; restored clean |
+| 12 | List eight tools for read scope | mcp.test.ts: lists exactly eight draft tools or two read tools, with strict input schemas and no approval capability | killed; restored clean |
+| 13 | Allow read scope to call propose_create | mcp.test.ts: lists exactly eight draft tools or two read tools, with strict input schemas and no approval capability | killed; restored clean |
+| 14 | Allow token B to withdraw token A proposal | mcp-idor.test.ts: lists and withdraws only own pending proposals, with the same not_found for foreign or decided ids | killed; restored clean |
+| 15 | Accept placeHome in propose_update | mass-assign.test.ts: refuses token update field placeHome without any proposal or entity change | killed; restored clean |
+| 16 | Apply propose_update directly to entity | mcp.test.ts: keeps every entity row byte-unchanged for proposal create/update/delete/withdraw and audits only ids | killed; restored clean |
+| 17 | Remove failed-auth IP limit | mcp.test.ts: blocks the 31st request by failed-auth IP before token lookup, stores no raw IP and isolates IPs | killed; restored clean |
+| 18 | Allow 61st token call | mcp.test.ts: allows 60 calls, refuses the 61st and resets the fixed ten-minute window | killed; restored clean |
+| 19 | Put token prefix in audit detail | tokens.test.ts: stores only the hash, returns the secret once, fixes expiry at 90 days and audits ids only | killed; restored clean |
+| 20 | Accept Origin header | mcp.test.ts: refuses even an empty Origin before any token or rate-limit work | killed; restored clean |
+| 21 | Approve ignoring base_rev | proposals.test.ts: marks a stale skill/template proposal conflict and preserves every entity byte | killed; restored clean |
+| 22 | Store supplied draft without validateDraft (both call sites bypassed) | mcp.test.ts: imports one token-owned pending-review skill without AI and rejects URL-bearing drafts | killed; restored clean |
+| 23 | Accept repoOwner in propose_update (A1) | mass-assign.test.ts: refuses token update field repoOwner without any proposal or entity change | killed; restored clean |
+
+- [x] Guard proofs: lower-case credential header outside MCP failed the added source guard; a template-literal SQL constant failed the SQL guard; a Worker innerHTML assignment failed no-unsafe-html. Each restored clean. Restored focused checks: 13 files / 161 passed.
+- [x] Final verification: full 88 files / 2206 tests (2204 passed, 1 existing skip, 1 existing cp-routes.test.ts:84 5000ms timeout); one unchanged affected-file rerun --testTimeout=30000 passed 1 file / 8 tests. Build Complete!, 4 pages, dist/index.html True; audit found 0 vulnerabilities. TypeScript 5.9.3: 53 errors versus baseline 53, zero in touched files; package diff exit 0. Final worker push gate: 38 files / 964 tests (963 passed, 1 same existing timeout); its one allowed affected-file rerun passed 1 file / 8 tests. No timeout or assertion edited. Earlier complete worker runs passed all 964.
+- [x] Final fetch: origin/main advanced only by allowed bot PR #34, 0ebc375 data: update prompts (data/items.json and data/heartbeat.txt). BASE remains 3eb6ed6; no merge or conflict, no feature edit to those files. Triple-dot review scope still uses BASE. The first handoff commit is a6ff80d; a second handoff commit records the final gate evidence before push.
+- [x] Final monitor: PASS, no fixes needed. P12-P15/A1, threat coverage, owner JWT/CSRF, frozen scope, hash-only secrets, hashed IPs, safe audits and tool permissions checked. Evidence: tokens.ts:32/52/70; mcp.ts:19/24/130/139/165; proposals.ts:72/130/215; tests tokens:45, mcp:169, mass-assign:49/62/71/83, proposals:52/81/101/158. This local review does not replace the separate Opus security audit.
+- [ ] Separate security audit and owner live review pending. Real clients, Cloudflare header/settings and Workers CPU have not been checked.
+
 ## 4. Exact next command
 
-Owner: PR #33 is open with a current body; the re-audit found two small items (L-A raw Arabic in `tests/skill-routes.test.ts`, L-B stale HANDOFF lines), both fixed. Say 'merge PR #33' to squash with `cue-squash-13m.txt`. MED-1 is merged (`ff41c7a`); keep every `auto_publish` at 0 and do not use the new features live until the owner has reviewed what each bundle C PR adds.
+PR #35 re-audit patch pushed to `task-13n-tokens-mcp` (Claude Code, Opus 5.5). Owner: paste the re-audit patch report's PR body block into PR #35, then ask Claude to re-check the delta `671b5a7..<new head>`. Merge only after that; issue no live token before it. After deploy: owner checks B97. Open owner decisions: L-3 (B94), created_by index (B98).
+
+Earlier (done): PR #35 audit patch pushed; the owner pasted its block and asked for the delta re-audit.
+
+Earlier (done): Owner: paste Codex's final report to Claude; Claude opens the PR and audits it (13n separately for security); after the audits say 'merge PR #<n>' (squash with the reported message); no live use until the MED-1 follow-up merges; then tell Codex AUDIT DONE.
+
+Run the PR command in `E:\Cue Clips Website\cue-site-c2`: `gh pr create --base main --head task-13n-tokens-mcp --title "feat: AI tokens and MCP on cue-ai (task 13n)" --body-file docs/pr-body.md`. Codex never runs it. MED-1 is already merged (`ff41c7a`); owner review, separate security audit and every `auto_publish` at 0 still apply.
 
 ## 5. Owner decisions (exact answers, with date)
 
@@ -401,7 +442,7 @@ Owner: PR #33 is open with a current body; the re-audit found two small items (L
 | 18 | Authorize Tasks 1-6; keep Task 7+ unauthorized | Yes, approved default | 2026-11-24 |
 | 19 | Video embed | Option (a): click-to-load `youtube-nocookie.com` facade; normal YouTube link without JavaScript; no new package | 2026-11-24 |
 | 20 | Thumbnails | Option (A): `i.ytimg.com` image with lazy loading, async decoding and `no-referrer` | 2026-11-24 |
-| 21 | Hero action | One ember “Browse the library” action; quiet “Open prompt” link; no copy button | 2026-11-24 |
+| 21 | Hero action | One ember \u201CBrowse the library\u201D action; quiet \u201COpen prompt\u201D link; no copy button | 2026-11-24 |
 | 22 | Cards | Compact thumbnail, category, two-line title and views; one whole-card prompt link | 2026-11-24 |
 | 23 | Prompt links before Task 7 | Option (a): add `slugFor` now and link to `/<lang>/p/<slug>/` | 2026-11-24 |
 | 24 | Filters and sorting | `aria-pressed` buttons; present categories only; Latest/Most watched select; progressive enhancement; no URL/storage state | 2026-11-24 |
@@ -410,7 +451,7 @@ Owner: PR #33 is open with a current body; the re-audit found two small items (L
 | 27 | Typing demo | 100 ms ticks, finishes within 20 ticks, restarts on selection, disabled for reduced motion, full no-JS text | 2026-11-24 |
 | 28 | `filterAndSort` | Keep the exact signature and deterministic latest/views tie rules | 2026-11-24 |
 | 29 | Component tests | Astro Container API plus `getViteConfig`, no package; retain serialized test files | 2026-11-24 |
-| 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to “Follow on YouTube” | 2026-11-24 |
+| 30 | Task 5 lows | Add passive resize handling to back-to-top and change Arabic header copy to \u201CFollow on YouTube\u201D | 2026-11-24 |
 | 31 | Authorise Tasks 1-7 in `AGENTS.md`; keep Task 8+ unauthorized | Yes, default | 2026-11-25 |
 | 32 | Category pages | (a) build `/<lang>/c/<category>/` only for categories with at least one visible item; no `noindex` | 2026-11-25 |
 | 33 | Copy fallback | (a) select the prompt text and show the failure message; no `document.execCommand` | 2026-11-25 |
@@ -583,6 +624,18 @@ Owner: PR #33 is open with a current body; the re-audit found two small items (L
 | 200 | Bundle C 13m P1: Skills page set | `/[L]/skills/` (Latest) and `/[L]/skills/stars/` (Stars) only when a skill in `L` has `place_skills_page`; same set, two-link sort switch with `aria-current="page"`, no client script; detail `/[L]/skills/<lower(owner)-lower(repo)>/` for every exported skill in `L`; slug collision fails the build naming both ids; language rule, hreflang and switch as templates; home teaser of `place_home` skills, Latest order, at most 4, after the templates row; no category pages, no nav change, no noindex. Applied by owner delegation (2026-11-30: 'go bundle C') | 2026-12-05 |
 | 201 | Bundle C 13m P2: Skills order, facts and text | Latest = pinned, pushedAt (null last), slug; Stars = pinned, stars (null last), slug; sortOrder unused. Category as a slug chip, no category i18n keys. Detail: name, description of `L` only (pre-line, omitted when empty), category and tag chips, licence or `skills.noLicense`, stars/forks via `formatViews`, last update via `formatSkillDate`, archived/fork badges, install command as text in `<pre><code>` (no copy button), homepage link when present; one `btn-ember` = `skills.github`, rebuilt from the exported names and re-parsed; external links `rel="noopener noreferrer nofollow ugc"` `target="_blank"`. Applied by owner delegation (2026-11-30: 'go bundle C') | 2026-12-05 |
 | 202 | Bundle C 13m P16: facts refresh | `cue-cp` cron, after the 13l retry: at most one stale skill per run (`facts_status = 'ok'`, not deleted, `facts_fetched_at` null or older than 24 h; never-fetched first, then oldest, then id); one `fetchRepo` request with the cached ETag, no README; failures stamp `facts_fetched_at` only; 404 sets `not_found` and stamps, nothing hidden; 200 writes only stars, forks, pushed_at, archived, is_fork (and a free `repo_id`) and bumps `rev` only past the churn guard; one `sync_runs` row (`skill_facts`) per refresh; own SQL in `worker/src/skill-facts.ts`, guarded by `rev`. Applied by owner delegation (2026-11-30: 'go bundle C') | 2026-12-05 |
+
+### Bundle C 13n
+
+Applied by owner delegation (2026-11-30 'go bundle C'; 13n authorised 2026-12-05 by the owner's Codex C2 prompt).
+
+| # | Decision | Answer | Date |
+|---|---|---|---|
+| 203 | P12: tokens | Four CLI tools; read/draft scope; 32 random bytes; SHA-256 only plus display prefix; secret shown once; 90 days; 3 active per tool; owner JWT/CSRF/rate/body guards; revoke final | 2026-12-05 |
+| 204 | P13: transport/auth | POST /mcp only; reject Origin; failed-auth hashed-IP bucket 30/10 min before token work; generic 401; 60 token calls/10 min; 64 KB JSON; no SSE/sessions; notifications 202; specified protocol revisions | 2026-12-05 |
+| 205 | P14: tools | Exactly 8 tools, read sees 2; public/owned projection and IDOR protection; content allowlists; pending proposals only; 30 proposals/day and 20 imports/day; import has no AI binding/call and validates supplied drafts | 2026-12-05 |
+| 206 | P15: owner decisions | Claim once; apply via frozen db.ts functions; create gives token-owned draft; stale rev gives conflict; other apply failure restores pending; separate entity approval; note text never stored, length only audited | 2026-12-05 |
+| 207 | Owner decision 2026-12-05 (Amendment A1) | Skill create requires repoOwner, repoName, displayName; shared parser exact round-trip, taken repo refused; repo fields remain forbidden on updates/templates; template create requires slug/kind/category; newId and token author at approval; facts start pending | 2026-12-05 |
 
 ## 6. [verify] items and results
 
@@ -764,7 +817,50 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] PR #32 symlink base case in `tests/cp-review.test.ts` ("prints review when the base site is a symlink"): skipped on the owner's Windows machine (EPERM); runs in CI. Result: pending CI.
 - [verify] PR #32 final local `npm test`: owner runs it in `cue-site-pr32` and pastes the last 15 lines. Result: pending.
 
+### Task 13n owner verification
+
+- MED-1 follow-up merged as `ff41c7a` (PR #32). Existing warnings remain; no live use until owner review and the separate 13n security audit.
+- [verify] cue-ai Access stays OFF; preview URLs OFF (HANDOFF B84), setting name and actual live state. Config preview_urls is already false. Tokens only on the production hostname. Result: pending, owner.
+- [verify] Protocol revision sent by each real MCP client, and compatibility with the two specified revisions. Result: pending, owner.
+- [verify] CF-Connecting-IP is present on cue-ai; record presence only, never the IP. Result: pending, owner.
+- [verify] Workers CPU and D1 invocation limits for real MCP reads/imports. Result: pending, owner.
+- [verify] PR ci/security (including CodeQL) and the separate Opus security audit after the owner's Claude opens the PR. Result: pending.
+
 ## 7. Known issues and deviations
+
+13n mapping: prompt B31 = HANDOFF B64; prompt B32 = HANDOFF B65; prompt B33 = HANDOFF B66; prompt B34 = HANDOFF B67; prompt B35 = HANDOFF B68; prompt B36 = HANDOFF B69; prompt B37 = HANDOFF B70; prompt B38 = HANDOFF B71; prompt B39 = HANDOFF B72; prompt B40 = HANDOFF B73; prompt B41 = HANDOFF B74; prompt B42 = HANDOFF B75; prompt B43 = HANDOFF B76; prompt B44 = HANDOFF B77; prompt B45 = HANDOFF B78; prompt B46 = HANDOFF B79; prompt B47 = HANDOFF B80; prompt B48 = HANDOFF B81; prompt B49 = HANDOFF B82; prompt B50 = HANDOFF B83; prompt B51 = HANDOFF B84. Existing C1 rows remain historical. New 13n rows use these HANDOFF numbers.
+
+### Task 13 bundle C, group C2 conflicts and defaults
+
+| # | Conflict | Resolution |
+|---|---|---|
+| B66 | Existing route 404 pins (prompt mapping above) | Only tokens/proposal owner routes now assert missing-JWT 401; cue-ai /mcp asserts tokenless 401. cue-cp /mcp and unsupported token DELETE remain 404. No AGENTS text pin exists. Exact lines in PR body |
+| B83 | MED-1 dependency | Merged as ff41c7a (PR #32); keep owner review/audit and auto_publish warnings |
+| B67 | Owner said write scope | Stored scope draft; UI label Read and propose, UI deferred to 13p |
+| B68 | Scope vs content errors | Scope violations HTTP 403; tool validation/conflict/not-found/limits are isError content results |
+| B69 | Forbidden placement field on a proposal | Tool validation_failed unknown_key; owner PATCH status/unknown-key checks remain |
+| B70 | Import drafting on cue-ai | No AI binding or call; omitted/invalid draft leaves fields empty and needsCheck marked |
+| B71 | Import author | createdBy defaults owner; only owner or token:<valid id>; admin and cron retain defaults |
+| B72 | Prompt proposals | Refused in v1 |
+| B73 | Proposal create approval | Draft entity only; owner sets placements/media and separately approves; existing approval is retained by the frozen owner-edit rule |
+| B74 | Stale base revision | Refused at propose time and checked again by the atomic repository write at approval |
+| B84 | Shared D1 on preview URLs | Owner verifies cue-ai preview URLs OFF; production hostname only |
+| B85 | Codex build adaptation | Four ordered red/green pairs; security diff `git diff bfac692^ 5de87e8` |
+| B86 | Amendment A1 | Required round-trip repository names only on skill create, case-insensitive taken check; no repointing; approval creates with newId and token author without changing db.ts |
+| B87 | Read-selector status vs forbidden entity status | Read tools retain status selectors; entity-write schemas/allowlists exclude status and all placement/language/scheduling fields |
+| B88 | Incoming HTTP spellings and method ordering | Lowercase case-insensitive auth spellings preserve existing guards; added credential-name ban outside MCP/tokens. Every non-POST method returns 405 before POST auth checks |
+| B89 | PR #35 M-1: review query budget (D1 Free: 50 queries per invocation) | Review loads skill/template targets in bulk and returns at most 200 pending proposals (SQL LIMIT 201) with the additive key `proposalsTruncated`. Superseded by B95: the `allRows` paging (one query per 50 live rows) was replaced by id-targeted reads (`getSkillsByIds`/`getTemplatesByIds`). Prompt targets keep getPrompt (no prompt proposals in v1) |
+| B90 | PR #35 M-2: `list_items mine` query budget | Skills page 50; templates page 40 (owner decision via the patch prompt); listed items equal get_item. Superseded by B95: the paged allRows read and the mcp.ts media mirror were replaced by by-author queries (`listSkillsByAuthor`/`listTemplatesByAuthor`) and `getTemplateMediaByIds` in db.ts |
+| B91 | PR #35 L-1, decision A2 | Review proposals carry `reason`, `tokenId`, `tokenLabel`, `tokenTool`, `tokenActive` (enabled and not revoked) and `tokenExpiresAt`. readReview has no clock (frozen cp.ts calls `readReview(db)`), so expiry is shown, not compared. The approve claim requires a not-revoked token: 409 conflict, nothing changes, reject still works. Disabled tokens stay approvable |
+| B92 | PR #35 L-2: MCP `_meta` and `tools/list` cursor | Every method accepts `_meta` only as a plain object and never reads, stores, logs or echoes it; `tools/list` accepts a string `cursor` and ignores it (single page). Other params and error order unchanged |
+| B93 | PR #35 L-5: token field limits re-implemented | Accepted deviation: db.ts validators are private and frozen, so proposals.ts repeats the limits. A parity test pins displayName/descriptionEn/nameEn/descEn at max and max+1 code points (ASCII and astral) against owner PATCH, and slug 64/65 against owner template create |
+| B95 | PR #35 re-audit N-1 (D1 rows read) and decision D-1 | Owner D-1: additive db.ts reads `listSkillsByAuthor`, `listTemplatesByAuthor`, `getSkillsByIds`, `getTemplatesByIds`, `getTemplateMediaByIds` (no existing db.ts line changed) and one ai.ts hunk. `mine` and Review query counts are independent of table size (tests at 0 and 300 extra rows: Review 8/8, mine skills 5/5, templates 6/6) and never run the full-table list SQL. `allRows` and the mcp.ts media mirror are removed (N-4). `/mcp` live reads use the 60 s export memo from ai.ts (up to 60 s stale). Review skips a malformed stored target id (current null) instead of failing the batch |
+| B96 | PR #35 re-audit N-3 (pre-existing) | `buildExport` makes 2 queries per live template, so it fails at about 21 live templates on `/mcp` and about 23 on the export. Cross-reference Bundle A M4. Fix later with `getTemplateMediaByIds` in export.ts (frozen here); cp-setup 13n says to keep fewer than 20 live templates |
+| B97 | Owner checks after deploy | One `json_each` smoke test (a template with media in `list_items mine`, Review with a template proposal), watch D1 rows read, confirm the account is on Workers Free |
+| B98 | Open owner decision: created_by index | An index on `skills(created_by)`/`templates(created_by)` needs a migration; the `mine` query scans linearly until then |
+| B94 | PR #35 L-3 and I-4 (docs only) | L-3 open owner decision: failed-auth buckets per hashed IP cost one D1 write each; IPv6 rotation and shared NAT remain (options: /64 bucketing, WAF rule with a custom domain). I-4: token-imported skills with empty text are drafted by the cue-cp cron with Workers AI when aiDrafting is on. Both in cp-setup 13n |
+
+Ten pre-existing Unicode characters in historical HANDOFF text are preserved as ASCII Unicode escapes; no history removed. CodeQL result for the new branch remains pending PR security checks; no alert was suppressed.
 
 ### Task 13 bundle A conflicts resolved
 
@@ -860,7 +956,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - Closed in Task 6: back-to-top was retested on long EN/AR pages, passive resize handling was added, and the inherited sticky-header anchor bug was fixed with a separate first-body `#top` target; both floating and footer links now return `scrollY` to 0 and focus the target.
 - Task 5 audit low (open): the language link carries `lang` of the other language but its `aria-label` is in the page language, so a screen reader may read "Switch to Arabic" with an Arabic voice (and the Arabic label with an English voice). The markup is what the Task 5 prompt prescribed. Fix later: put `lang={other}` on an inner `<span>` around the visible name, or drop the `aria-label` so the accessible name is the language name in its own language.
 - Task 5 audit low (open): the footer `nav` labelled `lang.label` ("Language") also holds the "Back to top" link. Give the to-top link its own place outside that `nav`, or label the `nav` differently.
-- Closed in Task 6: Arabic `header.follow` now says “Follow on YouTube.” Remaining wording note: Arabic `home.description` ends with “in Arabic,” which can read as if prompts were Arabic even though prompts are always English; owner/Claude may revise it in audit.
+- Closed in Task 6: Arabic `header.follow` now says \u201CFollow on YouTube.\u201D Remaining wording note: Arabic `home.description` ends with \u201Cin Arabic,\u201D which can read as if prompts were Arabic even though prompts are always English; owner/Claude may revise it in audit.
 - Task 5 audit low (open): `src/pages/index.astro` must exist for Astro i18n, but its body is ignored (Astro's i18n redirect wins, with the route-priority warning). The emitted root is a meta refresh after 2 s with English text and no `lang`. Task 10: real 301 from `/` to `/en/`.
 - Closed in Task 6: the shared HTML policy covers iframe/source/video/audio/track/object/embed/frame/frameset/portal/applet and exact thumbnail, watch-link and no-cookie embed allowlists; scratch external media correctly fails it.
 - Task 5 audit low (open): `.icon-cutout` is filled with `--charcoal` (as the prompt says) while the footer background is `--raise`, so icon holes are a shade darker than the footer. Use `--raise` for cut-outs inside the footer if it shows.
@@ -1378,6 +1474,8 @@ Merged as `ff41c7a` (PR #32).
 
 ### Task 13m: feat: public Skills pages and facts refresh (task 13m)
 
+Merged as `3eb6ed6` (PR #33).
+
 Audit: pending; a separate Opus agent fills this block.
 
 #### PR #33 audit patch (2026-12-05)
@@ -1409,3 +1507,15 @@ Audit: pending; a separate Opus agent fills this block.
 | 9 | C1 mutation 6: facts refresh writes `description_en` | existing 13m write cases |
 | 10 | C1 mutation 7: no stamp on 429 | existing 13m stamp-only tests |
 | 11 | C1 mutation 8: no churn guard | existing 13m threshold tests |
+
+### Task 13n: feat: AI tokens and MCP on cue-ai (task 13n)
+
+Audit: pending; a separate Opus agent fills this block. 13n (tokens, auth, MCP) gets a separate security audit.
+
+- Built by Codex on `task-13n-tokens-mcp`, BASE `3eb6ed6`, with owner Amendment A1. Four red/green pairs are listed in section 3. Security diff: `git diff bfac692^ 5de87e8`.
+- Tokens, MCP transport/auth, eight tools and owner proposal decisions are complete. Frozen repository/state/auth/CSRF/export/GitHub/draft/facts modules and all configs/migrations remain unchanged; skill-import changes only its createdBy option.
+- 15/15 requested mutations killed and restored, plus source/SQL/unsafe-HTML guard proofs; see section 3. No red assertion was edited in a green commit and no test was weakened.
+- Local code checks: worker 38 files / 964. T4 full 88 files / 2206 (2205 passed, 1 existing skip); final full same total with 1 existing owner-cap timeout, followed by one unchanged affected-file rerun at 30 seconds (1 / 8 passed). Final build Complete!, audit 0; tsc 5.9.3 at 53 baseline errors, zero in touched files. Monitor PASS, no fixes needed; the separate Opus security audit remains pending.
+- MED-1 merged as `ff41c7a` (PR #32). No live token, Worker, AI, deployment or settings action. Real-client/header/CPU checks and PR security checks remain pending. Codex does not open or merge the PR.
+- PR #35 separate security audit (Claude Opus 5.5): MERGE AFTER FIXES; H0 M2 L5 I9; patched by red `086961b`, fixes `ce9d821` (M-1), `121e47e` (M-2), `95f7998` (L-1, A2), `9882233` (L-2), tests `feb2095` (L-4), `136574a` (L-5), and the docs commit (L-3, I-4). Rows B89-B94. Base stays `3eb6ed6` (owner: main's `0ebc375` is data-only and not merged). Also `671b5a7` (ASCII escapes in the L-4 test).
+- PR #35 delta re-audit (Claude Opus 5.5): MERGE AFTER FIXES; H0 M1 L3 I7; patched by red `89571f4`, fixes `ffe93d4` (db.ts D-1), `21ad46c` (mine), `670a71f` (Review), `d44c415` (N-4), `86227ef` (live memo, D-1), and the docs commit (N-3). Rows B95-B98. Re-check of the delta pending.

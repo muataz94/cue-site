@@ -3,6 +3,7 @@ import { GOOD_DRAFT, README, README_URL, REPO_URL, aiFake, aiReply, githubOk, re
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
 import { getSkill } from '../src/db';
 import { importSkill, retryPendingFacts, type ImportDeps } from '../src/skill-import';
+import { newId } from '../src/ids';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -30,6 +31,22 @@ const row = async (opened: Opened, id: string) => {
   if (!result.ok) throw new Error('missing row');
   return result.value;
 };
+
+it('accepts a validated token author and refuses any other author before GitHub work (13n B38)', async () => {
+  const { opened, deps, github } = setup();
+  try {
+    const actor = 'token:tk_' + newId('sk', deps.clock(), deps.random).slice(3);
+    deps.createdBy = actor;
+    const result = await importSkill(deps, URL_OK);
+    expect(result.ok && result.skill.createdBy).toBe(actor);
+    const count = github.calls.length;
+    for (const invalid of ['system', 'token:bad', 'token:sk_' + newId('sk', deps.clock(), deps.random).slice(3)]) {
+      deps.createdBy = invalid;
+      expect(await importSkill(deps, 'https://github.com/owner/another')).toMatchObject({ ok: false, code: 'validation_failed', reason: 'invalid' });
+      expect(github.calls).toHaveLength(count);
+    }
+  } finally { opened.close(); }
+});
 
 it('creates a pending_review row owned by the owner, with facts, never approved or published', async () => {
   const { opened, deps } = setup();

@@ -150,6 +150,11 @@ const SQL = {
   templateMedia: 'SELECT tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 WHERE tm.template_id = ? ORDER BY tm.slot',
   templateMediaPut: 'INSERT INTO template_media(template_id, slot, sha256) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM templates WHERE id = ? AND rev = ? AND deleted_at IS NULL) ON CONFLICT(template_id, slot) DO UPDATE SET sha256 = excluded.sha256',
   templateMediaDelete: 'DELETE FROM template_media WHERE template_id = ? AND slot = ? AND EXISTS (SELECT 1 FROM templates WHERE id = ? AND rev = ? AND deleted_at IS NULL)',
+  skillByAuthor: 'SELECT * FROM skills WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT ?',
+  templateByAuthor: 'SELECT * FROM templates WHERE created_by = ? AND deleted_at IS NULL AND (? IS NULL OR id > ?) ORDER BY id LIMIT ?',
+  skillByIds: 'SELECT * FROM skills WHERE id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL ORDER BY id',
+  templateByIds: 'SELECT * FROM templates WHERE id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL ORDER BY id',
+  templateMediaByIds: 'SELECT tm.template_id, tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 WHERE tm.template_id IN (SELECT value FROM json_each(?)) ORDER BY tm.template_id, tm.slot',
 } as const;
 
 const ok = <T>(value: T): DbResult<T> => ({ ok: true, value });
@@ -1083,6 +1088,73 @@ export async function transition(
       return latest.ok ? bad('conflict', undefined, latest.value.rev) : bad('not_found');
     }
     return ok(next);
+  } catch (error) {
+    return sqlFailure(error);
+  }
+}
+
+// PR #35 N-1 (D-1): bounded reads for token listings and review targets; additions only.
+export async function listSkillsByAuthor(db: D1Database, author: unknown, afterId: unknown, limit: unknown): Promise<DbResult<SkillRow[]>> {
+  if (typeof author !== 'string' || author.length < 1 || author.length > 64) return bad('validation_failed', 'createdBy');
+  const after = afterId === null ? null : skillId(afterId) ? afterId : undefined;
+  if (after === undefined) return bad('validation_failed', 'after');
+  if (!integer(limit, 1, 51)) return bad('validation_failed', 'limit');
+  try {
+    return ok((await db.prepare(SQL.skillByAuthor).bind(author, after, after, limit).all<Record<string, unknown>>()).results.map(skillRow));
+  } catch (error) {
+    return sqlFailure(error);
+  }
+}
+
+export async function listTemplatesByAuthor(db: D1Database, author: unknown, afterId: unknown, limit: unknown): Promise<DbResult<TemplateRow[]>> {
+  if (typeof author !== 'string' || author.length < 1 || author.length > 64) return bad('validation_failed', 'createdBy');
+  const after = afterId === null ? null : templateId(afterId) ? afterId : undefined;
+  if (after === undefined) return bad('validation_failed', 'after');
+  if (!integer(limit, 1, 51)) return bad('validation_failed', 'limit');
+  try {
+    return ok((await db.prepare(SQL.templateByAuthor).bind(author, after, after, limit).all<Record<string, unknown>>()).results.map(templateRow));
+  } catch (error) {
+    return sqlFailure(error);
+  }
+}
+
+export async function getSkillsByIds(db: D1Database, ids: unknown): Promise<DbResult<SkillRow[]>> {
+  if (!Array.isArray(ids) || ids.length > 200 || !ids.every(skillId)) return bad('validation_failed', 'ids');
+  if (ids.length === 0) return ok([]);
+  try {
+    return ok((await db.prepare(SQL.skillByIds).bind(JSON.stringify(ids)).all<Record<string, unknown>>()).results.map(skillRow));
+  } catch (error) {
+    return sqlFailure(error);
+  }
+}
+
+export async function getTemplatesByIds(db: D1Database, ids: unknown): Promise<DbResult<TemplateRow[]>> {
+  if (!Array.isArray(ids) || ids.length > 200 || !ids.every(templateId)) return bad('validation_failed', 'ids');
+  if (ids.length === 0) return ok([]);
+  try {
+    return ok((await db.prepare(SQL.templateByIds).bind(JSON.stringify(ids)).all<Record<string, unknown>>()).results.map(templateRow));
+  } catch (error) {
+    return sqlFailure(error);
+  }
+}
+
+export async function getTemplateMediaByIds(
+  db: D1Database,
+  ids: unknown,
+): Promise<DbResult<Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>>> {
+  if (!Array.isArray(ids) || ids.length > 50 || !ids.every(templateId)) return bad('validation_failed', 'ids');
+  const result = new Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>();
+  if (ids.length === 0) return ok(result);
+  try {
+    for (const row of (await db.prepare(SQL.templateMediaByIds).bind(JSON.stringify(ids)).all<Record<string, unknown>>()).results) {
+      const slot = row.slot;
+      if (slot !== 'desktop' && slot !== 'phone') return bad('validation_failed', 'slot');
+      const key = String(row.template_id);
+      const entry = result.get(key) ?? { desktop: null, phone: null };
+      entry[slot] = mediaMeta(row);
+      result.set(key, entry);
+    }
+    return ok(result);
   } catch (error) {
     return sqlFailure(error);
   }

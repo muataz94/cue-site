@@ -3,6 +3,21 @@ import { beforeAll, expect, it, vi } from 'vitest';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
+it('keeps token and MCP SQL in plain module-level string constants with SQL-name prepare arguments', () => {
+  for (const name of ['tokens.ts', 'mcp.ts']) {
+    const source = readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
+    const block = /const SQL = \{([\s\S]*?)\n\};/.exec(source);
+    expect(block, name).not.toBeNull();
+    for (const line of (block?.[1] ?? '').split('\n').filter((value) => value.trim() !== '')) expect(line, name).toMatch(/^\s+[A-Za-z]+: '(?:[^'\\]|\\.)*',$/);
+    for (const line of source.split('\n').filter((value) => value.includes('.prepare('))) expect(line, name).toMatch(/\.prepare\(SQL\.[A-Za-z]+\)/);
+  }
+  const proposals = readFileSync(new URL('../src/proposals.ts', import.meta.url), 'utf8');
+  const block = /const SQL = \{([\s\S]*?)\n\};/.exec(proposals);
+  expect(block).not.toBeNull();
+  for (const line of (block?.[1] ?? '').split('\n').filter((value) => value.trim() !== '')) expect(line).toMatch(/^\s+[A-Za-z]+: '(?:[^'\\]|\\.)*',$/);
+  for (const line of proposals.split('\n').filter((value) => value.includes('.prepare('))) expect(line).toMatch(/\.prepare\(SQL\.[A-Za-z]+\)/);
+});
+
 const root = new URL('../src/', import.meta.url);
 const sources = (): [string, string][] => readdirSync(root, { recursive: true })
   .filter((name) => String(name).endsWith('.ts'))

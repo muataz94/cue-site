@@ -10,6 +10,12 @@ const sources = (): [string, string][] => readdirSync(root, { recursive: true })
 const configs = (): [string, string][] => ['wrangler.cp.jsonc', 'wrangler.ai.jsonc']
   .map((name) => [name, readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')]);
 
+it('confines incoming bearer authentication to MCP and never sends credentials from another module', () => {
+  for (const [name, source] of sources()) {
+    if (name !== 'mcp.ts' && name !== 'tokens.ts') expect(source, name).not.toMatch(/\bauthorization\b|\bbearer\b/i);
+  }
+});
+
 it('keeps Worker production files ASCII, LF and credential free', () => {
   for (const [name, source] of sources()) {
     expect(source).not.toContain('\r');
