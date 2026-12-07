@@ -12,7 +12,7 @@ Last updated: 2026-12-07 (UTC+3) by Claude Code, Opus 5.5 (Task 13 bundle C, gro
 | Current task | `feat: CP UI part 1, shell, review, sync and audit (task 13o)` |
 | Branch | `task-13o-cp-ui-part1`, base `3590472`, worktree `E:\Cue Clips Website\cue-site-c3` |
 | Step | Step 1 (PR #35 follow-ups F-1..F-5) and UI groups G1 serving, G2 core, G3 screens green and gated; 20/20 mutations killed and restored; docs and handoff committed |
-| Status | docs committed; handoff and gated push next |
+| Status | branch pushed, waiting for Claude to open the PR |
 | PR | Not opened; Claude opens it after this handoff |
 | Agent | Claude Code (Opus 5.5) |
 | PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13o.txt`; the final report carries the full text |
