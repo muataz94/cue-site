@@ -123,3 +123,8 @@ it('lets only skill-import.ts write skills rows outside db.ts, with a fixed pend
   // No other status literal, escaped or not; the column name published_rev is not a status.
   expect(source).not.toMatch(/\\?'(?:draft|approved|published|rejected|hidden)\\?'/);
 });
+
+it('names the ASSETS binding only in cp.ts and env.ts (13o P5)', () => {
+  const users = sources().filter(([, source]) => /\bASSETS\b/.test(source)).map(([name]) => name).sort();
+  expect(users).toEqual(['cp.ts', 'env.ts']);
+});
