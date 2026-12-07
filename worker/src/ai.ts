@@ -17,7 +17,7 @@ export function createAiApp(deps: AiDeps): { fetch(req: Request): Promise<Respon
     const epochMs = deps.clock();
     if (memo.current !== null && epochMs - memo.current.at < 60000) return memo.current.value;
     const value = await buildExport(deps.env.DB, isoNow(epochMs));
-    memo.current = { at: epochMs, value };
+    if (value.ok) memo.current = { at: epochMs, value };
     return value;
   };
   const fetchRequest = async (req: Request): Promise<Response> => {
