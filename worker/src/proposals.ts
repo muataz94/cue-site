@@ -52,20 +52,6 @@ export async function liveTokenItems(db: D1Database, now: string, kind: Kind): P
   return rows.map((row) => ({ ...row }));
 }
 
-// listSkills/listTemplates return at most 50 rows; page with their own after cursor (one query per 50 rows).
-export async function allRows<T extends { id: string; updatedAt: string }>(
-  list: (db: D1Database, options: { after?: { updatedAt: string; id: string } }) => Promise<DbResult<T[]>>, db: D1Database,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (;;) {
-    const last = rows[rows.length - 1];
-    const page = await list(db, last === undefined ? {} : { after: { updatedAt: last.updatedAt, id: last.id } });
-    if (!page.ok) throw new Error('internal');
-    rows.push(...page.value);
-    if (page.value.length < 50) return rows;
-  }
-}
-
 export async function getTokenItem(db: D1Database, clock: () => number, tokenId: string, kind: Kind, id: unknown): Promise<Record<string, unknown> | null> {
   if (kind === 'skill') {
     const selected = await getSkill(db, id);
