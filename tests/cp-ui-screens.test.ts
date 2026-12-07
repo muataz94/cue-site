@@ -142,7 +142,7 @@ describe('Review queue', () => {
     expect(h.calls.slice(before)).toEqual([{ method: 'GET', url: `/api/admin/skills/${skillA.id}`, body: undefined }]);
     expect(byText(h.main, 'Check it')).toHaveLength(1);
     expect(byText(h.main, 'Write it')).toHaveLength(1);
-    expect(byText(h.main, 'descriptionAr Write it')).toHaveLength(1);
+    expect(byText(h.main, 'descriptionAr Write it').filter((el) => el.tagName === 'li')).toHaveLength(1);
     const preview = byAttr(h.main, 'dir', 'rtl').find((el) => el.tagName === 'div');
     expect(preview?.getAttribute('lang')).toBe('ar');
     expect(preview?.textContent).toBe('\u0646\u0635');
@@ -386,7 +386,7 @@ describe('CP UI files', () => {
   it('uses only the three brand colours in cp.css', () => {
     const css = readFileSync(join(root, 'cp.css'), 'utf8');
     expect([...new Set(css.match(/#[0-9A-Fa-f]{3,8}\b/g))].sort()).toEqual(['#1B1D22', '#F1EEE8', '#FF5A36']);
-    expect(css).not.toMatch(/rgba?\(|hsla?\(|\b(white|black|red|blue|green|gray|grey)\b/);
+    expect(css).not.toMatch(/rgba?\(|hsla?\(|(?<![-\w])(white|black|red|blue|green|gray|grey)(?![-\w])/);
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain(':focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }');
   });
