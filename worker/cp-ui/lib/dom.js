@@ -80,7 +80,7 @@ function flatten(children) {
 
 /**
  * @param {string} tag
- * @param {Record<string, unknown>} attrs
+ * @param {Record<string, unknown> & { on?: Handlers & Record<string, unknown> }} attrs
  * @param {...Child} children
  * @returns {VNode}
  */

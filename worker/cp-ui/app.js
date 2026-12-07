@@ -1,0 +1,95 @@
+// @ts-check
+// CP UI shell (13o P6): the only module that touches document, window, location, timers or fetch.
+/** @import { FetchFn } from './lib/api.js' */
+/** @import { Doc, El, ScreenCtx } from './lib/dom.js' */
+import { createApi } from './lib/api.js';
+import { h, mount } from './lib/dom.js';
+import { renderBanner } from './lib/errors.js';
+import { showAudit } from './audit.js';
+import { showOverview } from './overview.js';
+import { showReview } from './review.js';
+import { showSync } from './sync.js';
+
+
+const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/sync': showSync, '#/audit': showAudit });
+
+/**
+ * @param {string} hash
+ * @returns {keyof typeof ROUTES}
+ */
+const routeOf = (hash) => (hash === '#/review' || hash === '#/sync' || hash === '#/audit' ? hash : '#/overview');
+
+/**
+ * @param {Doc} doc
+ * @param {string} id
+ * @returns {El}
+ */
+function region(doc, id) {
+  const el = doc.getElementById(id);
+  if (el === null) throw new Error('missing shell region');
+  return el;
+}
+
+/**
+ * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number }} deps
+ */
+export function createApp(deps) {
+  const nav = region(deps.doc, 'nav');
+  const banner = region(deps.doc, 'banner');
+  const status = region(deps.doc, 'status');
+  const main = region(deps.doc, 'main');
+  /** @type {{ count: number | null, truncated: boolean }} */
+  const badge = { count: null, truncated: false };
+  let current = '#/overview';
+
+  const paintNav = () => {
+    const label = badge.count === null ? null : `${badge.count}${badge.truncated ? '+' : ''}`;
+    mount(deps.doc, nav, h('ul', {},
+      h('li', {}, h('a', { href: '#/overview' }, 'Overview')),
+      h('li', {}, h('a', { href: '#/review', 'aria-label': label === null ? 'Review' : `Review, ${label} waiting` }, 'Review',
+        label === null ? null : h('span', { class: 'badge' }, ` ${label}`))),
+      h('li', {}, h('a', { href: '#/sync' }, 'YouTube sync')),
+      h('li', {}, h('a', { href: '#/audit' }, 'Audit')),
+      h('li', {}, h('a', { href: '/cdn-cgi/access/logout' }, 'Log out'))));
+  };
+  const clearBanner = () => mount(deps.doc, banner, null);
+  /** @type {ScreenCtx} */
+  const ctx = {
+    doc: deps.doc, main, api: createApi(deps.fetchFn), now: deps.now, timers: deps.timers,
+    showError: (error) => mount(deps.doc, banner, renderBanner(error, { onReload: () => { void route(current); }, onDismiss: clearBanner })),
+    say: (text) => mount(deps.doc, status, text),
+    setBadge: (count, truncated) => { badge.count = count; badge.truncated = truncated; paintNav(); },
+  };
+  /** @param {string} hash */
+  async function route(hash) {
+    current = routeOf(hash);
+    clearBanner();
+    mount(deps.doc, status, null);
+    mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
+    await ROUTES[routeOf(hash)](ctx);
+  }
+  /** @param {string} hash */
+  async function start(hash) {
+    paintNav();
+    if (routeOf(hash) !== '#/review') {
+      const review = await ctx.api.get('/api/admin/review');
+      if (review.ok && typeof review.data === 'object' && review.data !== null && 'entities' in review.data && 'proposals' in review.data) {
+        const { entities, proposals } = review.data;
+        if (Array.isArray(entities) && Array.isArray(proposals)) ctx.setBadge(entities.length + proposals.length, 'proposalsTruncated' in review.data && review.data.proposalsTruncated === true);
+      }
+    }
+    await route(hash);
+  }
+  return { start, route };
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  const app = createApp({
+    doc: document,
+    fetchFn: (url, init) => fetch(url, init),
+    timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => { if (typeof handle === 'number') clearTimeout(handle); } },
+    now: () => Date.now(),
+  });
+  window.addEventListener('hashchange', () => { void app.route(location.hash); });
+  void app.start(location.hash);
+}
