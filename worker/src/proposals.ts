@@ -1,12 +1,13 @@
 import { parseGithubRepoUrl, TEMPLATE_CATEGORIES, validateHttpsUrl, validateReleaseUrl, validateSpdx, validateTags, validateText } from '../../src/lib/cp/validate';
 import { parseCpSite } from '../../src/lib/cp/site-data';
 import { createSkill, createTemplate, deleteSkill, deleteTemplate, getSkill, getTemplate, getTemplateMedia, toCpSkill, toCpTemplate, updateSkill, updateTemplate, type D1Database, type DbErrorCode, type DbResult, type SkillRow, type TemplateRow } from './db';
-import { buildExport } from './export';
+import { buildExport, type ExportResult } from './export';
 import { isoNow } from './clock';
 import { newId } from './ids';
 import { hitRateLimit } from './ratelimit';
 
-type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array };
+type LiveExport = () => Promise<ExportResult>;
+type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array; live?: LiveExport };
 type Kind = 'prompt' | 'skill' | 'template';
 type Action = 'create' | 'update' | 'delete';
 type ProposalRow = {
@@ -44,15 +45,15 @@ const publicProposal = (row: ProposalRow) => {
   };
 };
 
-export async function liveTokenItems(db: D1Database, now: string, kind: Kind): Promise<Record<string, unknown>[]> {
-  const exported = await buildExport(db, now);
+export async function liveTokenItems(db: D1Database, now: string, kind: Kind, live?: LiveExport): Promise<Record<string, unknown>[]> {
+  const exported = live === undefined ? await buildExport(db, now) : await live();
   if (!exported.ok) throw new Error('internal');
   const site = parseCpSite(exported.text);
   const rows = kind === 'prompt' ? site.prompts : kind === 'skill' ? site.skills : site.templates;
   return rows.map((row) => ({ ...row }));
 }
 
-export async function getTokenItem(db: D1Database, clock: () => number, tokenId: string, kind: Kind, id: unknown): Promise<Record<string, unknown> | null> {
+export async function getTokenItem(db: D1Database, clock: () => number, tokenId: string, kind: Kind, id: unknown, live?: LiveExport): Promise<Record<string, unknown> | null> {
   if (kind === 'skill') {
     const selected = await getSkill(db, id);
     if (!selected.ok) return null;
@@ -66,7 +67,7 @@ export async function getTokenItem(db: D1Database, clock: () => number, tokenId:
       return media.ok ? { ...toCpTemplate(selected.value, media.value), status: selected.value.status, needsCheck: selected.value.needsCheck } : null;
     }
   }
-  return (await liveTokenItems(db, isoNow(clock()), kind)).find((row) => row.id === id) ?? null;
+  return (await liveTokenItems(db, isoNow(clock()), kind, live)).find((row) => row.id === id) ?? null;
 }
 
 function validateFields(kind: 'skill' | 'template', action: 'create' | 'update', source: unknown, current: Record<string, unknown> | null): ProposalResult<Record<string, unknown>> {
@@ -134,7 +135,7 @@ export async function createProposal(deps: Deps, tokenId: string, input: Record<
   if (action !== 'create' && action !== 'update' && action !== 'delete') return invalid('action');
   let current: Record<string, unknown> | null = null;
   if (action !== 'create') {
-    current = await getTokenItem(deps.db, deps.clock, tokenId, kind, input.id);
+    current = await getTokenItem(deps.db, deps.clock, tokenId, kind, input.id, deps.live);
     if (current === null) return { ok: false, code: 'not_found' };
     if (typeof current.rev !== 'number') throw new Error('internal');
     if (action === 'update' && (typeof input.base_rev !== 'number' || !Number.isSafeInteger(input.base_rev) || input.base_rev < 1)) return invalid('base_rev');

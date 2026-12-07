@@ -4,11 +4,12 @@ import { hitRateLimit } from './ratelimit';
 import { authenticateToken, hashToken } from './tokens';
 import type { PublicToken } from './tokens';
 import { isoNow } from './clock';
+import type { ExportResult } from './export';
 import { validateDraft } from './ai-draft';
 import { importSkill } from './skill-import';
 import { auditTokenWrite, createProposal, getTokenItem, listMyProposals, liveTokenItems, withdrawProposal } from './proposals';
 
-type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array; fetchFn: typeof fetch };
+type Deps = { db: D1Database; clock: () => number; random: (length: number) => Uint8Array; fetchFn: typeof fetch; live?: () => Promise<ExportResult> };
 const SQL = {
   failed: 'SELECT count FROM rate_limits WHERE bucket = ? AND window_start = ?',
 };
@@ -56,7 +57,7 @@ async function callTool(name: string, args: Record<string, unknown>, token: Publ
     if (!isKind(args.kind)) return invalidTool('kind');
     if (name === 'get_item') {
       if (typeof args.id !== 'string') return invalidTool('id');
-      const item = await getTokenItem(deps.db, deps.clock, token.id, args.kind, args.id);
+      const item = await getTokenItem(deps.db, deps.clock, token.id, args.kind, args.id, deps.live);
       return item === null ? toolError({ code: 'not_found' }) : toolResult(item);
     }
     if (args.status !== 'live' && args.status !== 'mine') return invalidTool('status');
@@ -66,7 +67,7 @@ async function callTool(name: string, args: Record<string, unknown>, token: Publ
       : cursor.length !== 29 || !(args.kind === 'skill' ? /^sk_[0-9A-HJKMNP-TV-Z]{26}$/ : /^tp_[0-9A-HJKMNP-TV-Z]{26}$/).test(cursor)))) return invalidTool('cursor');
     let items: Record<string, unknown>[] = [];
     if (args.status === 'live') {
-      items = (await liveTokenItems(deps.db, isoNow(deps.clock()), args.kind)).filter((row) => typeof row.id === 'string' && (cursor === null || row.id > cursor));
+      items = (await liveTokenItems(deps.db, isoNow(deps.clock()), args.kind, deps.live)).filter((row) => typeof row.id === 'string' && (cursor === null || row.id > cursor));
       items.sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
     } else if (args.kind !== 'prompt') {
       if (args.kind === 'skill') {
@@ -93,7 +94,7 @@ async function callTool(name: string, args: Record<string, unknown>, token: Publ
     const result = await importSkill({ ...deps, ai: undefined, settings: { aiDrafting: 'off' }, createdBy: `token:${token.id}` }, args.url, draft ?? undefined);
     if (!result.ok) return result.code === 'validation_failed' ? invalidTool('url', result.reason) : toolError({ code: result.code });
     await auditTokenWrite(deps.db, isoNow(deps.clock()), token.id, 'mcp_import', result.skill.id, 'skill');
-    const skill = await getTokenItem(deps.db, deps.clock, token.id, 'skill', result.skill.id);
+    const skill = await getTokenItem(deps.db, deps.clock, token.id, 'skill', result.skill.id, deps.live);
     if (skill === null) throw new Error('internal');
     return toolResult({ skill, warnings: result.warnings });
   }
