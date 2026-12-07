@@ -57,6 +57,11 @@ describe('mount (text only)', () => {
     expect(() => mount(doc, doc.body, make())).toThrow();
   });
 
+  it.each(['onclick', 'onerror', 'ONLOAD', 'onFocus'])('refuses event attribute %s by its own check, before the allowlist', (name) => {
+    const doc = new FakeDocument();
+    expect(() => mount(doc, doc.body, h('div', { [name]: 'x' }, 'x'))).toThrow('event attributes are not allowed');
+  });
+
   it('sets allowlisted attributes, drops an unsafe href and wires allowed events with field values', () => {
     const doc = new FakeDocument();
     const seen: unknown[] = [];
