@@ -188,3 +188,26 @@ it.each(['skill', 'template'] as const)('lists own %s items with a query count i
   expect(small.value.value.items.map((item: { id: string }) => item.id)).toEqual(mine);
   for (const item of small.value.value.items) expect(item).toEqual((await call(a.secret, 'get_item', { kind, id: item.id })).value);
 });
+
+it('reads page media only for the 40 templates on the page, in one query (PR #35 N-1)', async () => {
+  for (let n = 1; n <= 41; n += 1) {
+    const created = await createTemplate(opened.db, { id: `tp_${String(n).padStart(26, '0')}`, slug: `page-${n}`, kind: 'curated', category: 'other', nameEn: 'Name' }, `token:${a.id}`, isoNow(now));
+    if (!created.ok) throw new Error('seed failed');
+  }
+  const real = opened.db.prepare.bind(opened.db);
+  const mediaBinds: unknown[][] = [];
+  const spy = vi.spyOn(opened.db, 'prepare').mockImplementation((sql: string) => {
+    const statement = real(sql);
+    if (!/FROM template_media .*json_each/.test(sql)) return statement;
+    const bind = statement.bind.bind(statement);
+    statement.bind = (...values) => { mediaBinds.push(values); return bind(...values); };
+    return statement;
+  });
+  try {
+    const page = (await call(a.secret, 'list_items', { kind: 'template', status: 'mine' })).value;
+    expect(page.items).toHaveLength(40);
+    expect(page.nextCursor).toBe(`tp_${String(40).padStart(26, '0')}`);
+  } finally { spy.mockRestore(); }
+  expect(mediaBinds).toHaveLength(1);
+  expect(JSON.parse(String(mediaBinds[0]?.[0]))).toEqual(Array.from({ length: 40 }, (_, index) => `tp_${String(index + 1).padStart(26, '0')}`));
+});
