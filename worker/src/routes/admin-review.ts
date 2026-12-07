@@ -1,6 +1,5 @@
-import { getPrompt, listSkills, listTemplates, type D1Database } from '../db';
+import { getPrompt, getSkillsByIds, getTemplatesByIds, type D1Database } from '../db';
 import { jsonResponse } from '../http';
-import { allRows } from '../proposals';
 
 const SQL = {
   prompts: 'SELECT video_id AS id, title AS summary, status, rev, updated_at FROM prompts WHERE status = \'pending_review\' ORDER BY updated_at DESC, video_id DESC',
@@ -23,10 +22,21 @@ export async function readReview(db: D1Database): Promise<Response> {
   const changed = (await db.prepare(SQL.changed).all<Record<string, unknown>>()).results.map((row) => ({ id: String(row.id), rev: Number(row.rev) }));
   const pending = (await db.prepare(SQL.proposals).all<Record<string, unknown>>()).results;
   const rows = pending.slice(0, 200);
-  const needs = (kind: string) => rows.some((row) => row.kind === kind && row.target_id !== null);
+  // A malformed stored target keeps current: null instead of failing the whole batch (as getSkill did).
+  const ids = (kind: string, pattern: RegExp) => [...new Set(rows.filter((row) => row.kind === kind).map((row) => String(row.target_id)).filter((id) => pattern.test(id)))];
   const targets = new Map<string, Record<string, unknown>>();
-  if (needs('skill')) for (const row of await allRows(listSkills, db)) targets.set(`skill:${row.id}`, { ...row });
-  if (needs('template')) for (const row of await allRows(listTemplates, db)) targets.set(`template:${row.id}`, { ...row });
+  const skillIds = ids('skill', /^sk_[0-9A-HJKMNP-TV-Z]{26}$/);
+  const templateIds = ids('template', /^tp_[0-9A-HJKMNP-TV-Z]{26}$/);
+  if (skillIds.length > 0) {
+    const found = await getSkillsByIds(db, skillIds);
+    if (!found.ok) throw new Error('internal');
+    for (const row of found.value) targets.set(`skill:${row.id}`, { ...row });
+  }
+  if (templateIds.length > 0) {
+    const found = await getTemplatesByIds(db, templateIds);
+    if (!found.ok) throw new Error('internal');
+    for (const row of found.value) targets.set(`template:${row.id}`, { ...row });
+  }
   const proposals = [] as Record<string, unknown>[];
   for (const row of rows) {
     let payload: unknown = {};

@@ -281,3 +281,12 @@ it('reads review targets with a query count independent of table size (PR #35 N-
   expect(small.value.proposals.find((row: { targetId: string }) => row.targetId === gone).diff).toEqual([{ field: 'displayName', current: null, proposed: 'X' }]);
   expect(large.value.proposals).toEqual(small.value.proposals);
 });
+
+it('keeps review working when a stored proposal target id is malformed (PR #35 N-1)', async () => {
+  await insertProposal(1, 'skill', `sk_${'u'.repeat(26)}`, '{"displayName":"X"}');
+  await insertProposal(2, 'template', `tp_${'I'.repeat(26)}`, '{"nameEn":"X"}');
+  const body = await reviewBody();
+  expect(body.proposals.map((row: { diff: unknown }) => row.diff)).toEqual([
+    [{ field: 'displayName', current: null, proposed: 'X' }], [{ field: 'nameEn', current: null, proposed: 'X' }],
+  ]);
+});
