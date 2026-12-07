@@ -9,6 +9,7 @@ export type CpEnv = {
   ACCESS_TEAM_DOMAIN: unknown;
   ACCESS_AUD: unknown;
   OWNER_EMAIL: unknown;
+  ASSETS?: { fetch: (request: Request) => Promise<Response> };
 };
 
 export type AiEnv = { DB: D1Database };
