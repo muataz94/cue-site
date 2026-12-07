@@ -87,3 +87,20 @@ describe('untrusted text rendering guard', () => {
     for (const file of rejected) expect(unsafeHtmlViolations([file]).length, file.source).toBeGreaterThan(0);
   });
 });
+
+describe('CP UI guard (13o, B49)', () => {
+  it('finds no unsafe HTML, storage, messaging or plain-http URL in any worker/cp-ui file', () => {
+    const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
+    const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true })
+      .flatMap((entry) => entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)]);
+    const files = walk(join(repositoryRoot, 'worker', 'cp-ui'))
+      .map((file) => ({ path: relative(repositoryRoot, file).replaceAll('\\', '/'), source: readFileSync(file, 'utf8') }));
+    expect(files.length).toBeGreaterThan(5);
+    expect(unsafeHtmlViolations(files)).toEqual([]);
+    for (const { path, source } of files) {
+      for (const word of ['DOMParser', 'srcdoc', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'serviceWorker', 'postMessage', 'http://']) {
+        expect(source.includes(word), `${path}: ${word}`).toBe(false);
+      }
+    }
+  });
+});
