@@ -2,22 +2,22 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
+Last updated: 2026-12-07 (UTC+3) by Claude Code, Opus 5.5 (Task 13 bundle C, group C3: 13o)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13 bundle C, group C2 (13n) |
-| Current task | `feat: AI tokens and MCP on cue-ai (task 13n)` |
-| Branch | `task-13n-tokens-mcp`, BASE `3eb6ed6` |
-| Step | T1-T4 green; 15/15 mutations killed and restored; final verification complete; monitor PASS, no fixes; handoff committed and worker-gated push |
-| Status | branch pushed, waiting for the owner's Claude to open the PR |
-| PR | Not opened; the owner's Claude opens it after this handoff |
-| Agent | Codex |
-| PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13n.txt`; final report carries the full text |
-| Task prompt | `CODEX-TASK-13-C2-13N-PROMPT.md`, including Amendment A1 (attachment, not committed) |
-| Previous | 13m merged as `3eb6ed6` (PR #33); MED-1 merged as `ff41c7a` (PR #32) |
+| Phase | Task 13 bundle C, group C3 (13o) |
+| Current task | `feat: CP UI part 1, shell, review, sync and audit (task 13o)` |
+| Branch | `task-13o-cp-ui-part1`, base `3590472`, worktree `E:\Cue Clips Website\cue-site-c3` |
+| Step | Step 1 (PR #35 follow-ups F-1..F-5) and UI groups G1 serving, G2 core, G3 screens green and gated; 20/20 mutations killed and restored; docs and handoff committed |
+| Status | docs committed; handoff and gated push next |
+| PR | Not opened; Claude opens it after this handoff |
+| Agent | Claude Code (Opus 5.5) |
+| PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13o.txt`; the final report carries the full text |
+| Task prompt | `CLAUDE-CODE-TASK-13-C-CORE.md` and `CLAUDE-CODE-TASK-13-C3-13O.md` (2026-12-07, not committed) |
+| Previous | 13n merged into `main` as `3590472` (PR #35) |
 
 ## 2. Done in this task
 
@@ -408,7 +408,48 @@ Last updated: 2026-12-06 (UTC+3) by Codex (Task 13 bundle C, group C2: 13n)
 - [x] Final monitor: PASS, no fixes needed. P12-P15/A1, threat coverage, owner JWT/CSRF, frozen scope, hash-only secrets, hashed IPs, safe audits and tool permissions checked. Evidence: tokens.ts:32/52/70; mcp.ts:19/24/130/139/165; proposals.ts:72/130/215; tests tokens:45, mcp:169, mass-assign:49/62/71/83, proposals:52/81/101/158. This local review does not replace the separate Opus security audit.
 - [ ] Separate security audit and owner live review pending. Real clients, Cloudflare header/settings and Workers CPU have not been checked.
 
+### Task 13 bundle C, group C3 (13o)
+
+- [x] Step 0: worktree `cue-site-c3` from `main` `3590472`, branch `task-13o-cp-ui-part1`; CORE K4 and C3 facts 1-14 matched the prompt (no A1 stop). Baseline with `--testTimeout=30000`: 89 files / 2242 tests (2241 passed, 1 existing skip); build Complete!; audit 0; tsc 53. A run without the flag, made while the build ran in parallel, had 10 timeouts in 7 existing files (deploy-config, hidden-items, ingest x4, layout-dist, workflows x2, cp-routes, m5-13j), all "Test timed out".
+- [x] AGENTS `4d12c85`. Step 1 (PR #35 follow-ups), gated push: F-1 red `a9d2735`, fix `9302cff`; F-2 red `9f3b538`, feat `8ed38e7`; F-3 pin `86b1b93` (mutations 3 and 4); F-4 `f57bf0f`; F-5 `b96850d`.
+- [x] G1 serving: red `37952e4`, green `f4310a1`. The first gate run failed on two existing build-based tests that timed out under parallel CPU load (deploy-config, hidden-items); the quiet rerun passed 92 files / 2276 tests (2275 passed, 1 skip), gate fail=0, pushed.
+- [x] G2 core: red `1fe175f`, green `524818f`; gate 93 files / 2348 tests (2347 passed, 1 skip), pushed.
+- [x] G3 screens: red `106fe37` (modules missing); correction `3eff869` (two red-test bugs: the colour-word regex matched the `white-space` property; a one-item list matched the same text as its `li`); green `1f3b844` (also types `h` handlers through `on?: Handlers & Record<string, unknown>` in dom.js); gate 94 files / 2367 tests (2366 passed, 1 skip), pushed.
+- [x] Pin `c6e86e5`: mutation 9 survived the first run because the attribute allowlist also throws; the pin asserts the own on* error message and kills it.
+- [x] tsc 5.9 total 53 (bar 53), zero in changed files at every gate; build Complete!; audit 0; no non-ASCII added; frozen paths empty.
+- [x] Mutations 1-20, each restored with a clean tree:
+
+| # | Mutation | Killing test | Result |
+|---|---|---|---|
+| 1 | `ai.ts`: store the memo unconditionally | export-memo: does not memoise a failed export build (PR #35 L-1) | killed; restored clean |
+| 2 | `0002`: drop `WHERE deleted_at IS NULL` from `skills_created_by` | created-by-index: creates the partial skills index on (created_by, id) | killed; restored clean |
+| 3 | `db.ts` (temporary): media cap 50 -> 49 | db-bulk: accepts exactly the caps: 200 skill ids, 200 template ids and 50 media ids, each in one query | killed; restored clean |
+| 4 | `db.ts` (temporary): template cap 200 -> 199 | db-bulk: same pin | killed; restored clean |
+| 5 | `cp.ts`: `ASSETS.fetch` before the owner check | cp-assets: refuses / without the owner JWT and never calls ASSETS (and /app.js, /lib/dom.js) | killed; restored clean |
+| 6 | `cp.ts`: asset response without CSP | cp-assets: serves / to the owner with every CP security header and no D1 work; answers HEAD with headers and no body | killed; restored clean |
+| 7 | `cp.ts`: `hitRateLimit` on the asset path | cp-assets: serves / (/app.js, /cp.css) to the owner with every CP security header and no D1 work | killed; restored clean |
+| 8 | `cp.ts`: allow POST on a UI path | cp-assets: gives the generic 404 to POST on a UI path before auth | killed; restored clean |
+| 9 | `dom.js`: allow `on*` attributes | cp-ui: refuses event attribute onclick/onerror/ONLOAD/onFocus by its own check, before the allowlist (pin `c6e86e5`; survived the first run because the allowlist also throws) | killed; restored clean |
+| 10 | `dom.js`: text through `innerHTML` | cp-ui text-only and 21 screen tests (fake DOM setters throw) | killed; restored clean |
+| 11 | `safeHref` accepts `javascript:` | cp-ui safeHref: drops javascript:alert(1); agrees with validateHttpsUrl | killed; restored clean |
+| 12 | `api.js`: no `X-Cue-CSRF` on POST | cp-ui createApi: sends GET with no header and non-GET with exactly the two headers, same-origin, manual redirect, no-store | killed; restored clean |
+| 13 | `api.js`: `redirect: 'follow'` | cp-ui createApi: same test | killed; restored clean |
+| 14 | `errors.js`: show the server message | cp-ui errors: maps <code> to its fixed text (11 tests) | killed; restored clean |
+| 15 | `confirm.js`: run on the first press | cp-ui confirm: arms on the first press and runs once on a second press inside 4000 ms | killed; restored clean |
+| 16 | `confirm.js`: window 5000 ms | cp-ui confirm: reverts after 4000 ms so a press at +4001 ms only arms again | killed; restored clean |
+| 17 | `review.js`: card and badge not updated | screens Review: approves a card: exact body, card gone, badge N-1, focus next | killed; restored clean |
+| 18 | `errors.js`: 409 banner without Reload | screens Review: keeps the card and shows the conflict banner with Reload on a 409; cp-ui errors banner | killed; restored clean |
+| 19 | `audit.js`: submit an empty target | screens Audit: refuses an empty filter with Required. linked by aria-describedby | killed; restored clean |
+| 20 | `sync.js`: `'1'` on the first press | screens Sync: turns youtube.auto_publish on only after Confirm turn on, and off at once | killed; restored clean |
+
+- [ ] Separate Opus audit (UI serving reviewed separately) and the owner live checks in section 6.
+- [ ] Deferred: CP UI build tool (Vite) only if the owner flips O-1; 13p screens (AI access, edit forms); known limits L-3 and I-4 (B109), not fixed.
+
 ## 4. Exact next command
+
+13o pushed to `task-13o-cp-ui-part1` (Claude Code, Opus 5.5). Claude (Sonnet) opens the PR from `task-13o-cp-ui-part1` with the body from the final report; an Opus audit follows (UI serving reviewed separately); merge only on the owner's exact words 'merge PR #<n>'; then tell Claude Code AUDIT DONE. No live token; every `auto_publish` stays 0. After deploy: the cp-setup 13o [verify] items.
+
+Earlier (done): PR #35 merged as `3590472`.
 
 PR #35 re-audit patch pushed to `task-13n-tokens-mcp` (Claude Code, Opus 5.5). Owner: paste the re-audit patch report's PR body block into PR #35, then ask Claude to re-check the delta `671b5a7..<new head>`. Merge only after that; issue no live token before it. After deploy: owner checks B97. Open owner decisions: L-3 (B94), created_by index (B98).
 
@@ -637,6 +678,17 @@ Applied by owner delegation (2026-11-30 'go bundle C'; 13n authorised 2026-12-05
 | 206 | P15: owner decisions | Claim once; apply via frozen db.ts functions; create gives token-owned draft; stale rev gives conflict; other apply failure restores pending; separate entity approval; note text never stored, length only audited | 2026-12-05 |
 | 207 | Owner decision 2026-12-05 (Amendment A1) | Skill create requires repoOwner, repoName, displayName; shared parser exact round-trip, taken repo refused; repo fields remain forbidden on updates/templates; template create requires slug/kind/category; newId and token author at approval; facts start pending | 2026-12-05 |
 
+### Bundle C 13o
+
+Applied by owner delegation (2026-12-07).
+
+| # | Decision | Answer | Date |
+|---|---|---|---|
+| 208 | Q1-Q4 | Every `auto_publish` stays 0; the UI never changes a setting by itself. Template categories `landing, portfolio, blog, store, dashboard, docs, other`. Workers AI drafts allowed, always marked "Check it". GitHub unauthenticated. All other spec defaults confirmed | 2026-12-07 |
+| 209 | Q5 amended: "the control panel UI is English only." | All CP chrome, labels, errors and docs are English only; there is no CP language toggle and no CP i18n layer or strings catalogue. Arabic content fields (`name_ar`, `desc_ar`, `description_ar`) still exist because the public site is bilingual: wherever the CP shows or edits them it uses `dir="rtl" lang="ar"` and an RTL preview card. | 2026-12-07 |
+| 210 | O-1 (open owner question, default applied = P4) | No build tool: hand-written `// @ts-check` ES modules in `worker/cp-ui/`, checked by the root strict tsc. Vite would need a package/lockfile change and a Workers Builds build command (owner). Flip later with an owner decision | 2026-12-07 |
+| 211 | PR #35 follow-ups (owner-approved 2026-12-07) | F-1 memo stores only successful builds; F-2 migration 0002 partial `created_by` indexes; F-3 bulk-cap pins; F-4 comment; F-5 cp-setup lag note | 2026-12-07 |
+
 ## 6. [verify] items and results
 
 | Item | How checked | Result | Date |
@@ -826,6 +878,14 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] Workers CPU and D1 invocation limits for real MCP reads/imports. Result: pending, owner.
 - [verify] PR ci/security (including CodeQL) and the separate Opus security audit after the owner's Claude opens the PR. Result: pending.
 
+### Task 13o owner verification
+
+- [verify] Workers Builds for `cue-cp` uses `worker/wrangler.cp.jsonc` and `assets.directory` resolves to `worker/cp-ui`. Result: pending, owner.
+- [verify] Migration 0002 applied by the deploy command (build token D1 permission), or from the dashboard. Result: pending, owner.
+- [verify] The `assets` keys and `run_worker_first` behave live; the CSP blocks nothing in the UI (browser console); module scripts are served as JavaScript. Result: pending, owner.
+- [verify] Access also covers the `cue-cp` preview URLs. Result: pending, owner.
+- [verify] Workers Free requests with the UI (each asset request runs the Worker). Result: pending, owner.
+
 ## 7. Known issues and deviations
 
 13n mapping: prompt B31 = HANDOFF B64; prompt B32 = HANDOFF B65; prompt B33 = HANDOFF B66; prompt B34 = HANDOFF B67; prompt B35 = HANDOFF B68; prompt B36 = HANDOFF B69; prompt B37 = HANDOFF B70; prompt B38 = HANDOFF B71; prompt B39 = HANDOFF B72; prompt B40 = HANDOFF B73; prompt B41 = HANDOFF B74; prompt B42 = HANDOFF B75; prompt B43 = HANDOFF B76; prompt B44 = HANDOFF B77; prompt B45 = HANDOFF B78; prompt B46 = HANDOFF B79; prompt B47 = HANDOFF B80; prompt B48 = HANDOFF B81; prompt B49 = HANDOFF B82; prompt B50 = HANDOFF B83; prompt B51 = HANDOFF B84. Existing C1 rows remain historical. New 13n rows use these HANDOFF numbers.
@@ -857,10 +917,29 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 | B95 | PR #35 re-audit N-1 (D1 rows read) and decision D-1 | Owner D-1: additive db.ts reads `listSkillsByAuthor`, `listTemplatesByAuthor`, `getSkillsByIds`, `getTemplatesByIds`, `getTemplateMediaByIds` (no existing db.ts line changed) and one ai.ts hunk. `mine` and Review query counts are independent of table size (tests at 0 and 300 extra rows: Review 8/8, mine skills 5/5, templates 6/6) and never run the full-table list SQL. `allRows` and the mcp.ts media mirror are removed (N-4). `/mcp` live reads use the 60 s export memo from ai.ts (up to 60 s stale). Review skips a malformed stored target id (current null) instead of failing the batch |
 | B96 | PR #35 re-audit N-3 (pre-existing) | `buildExport` makes 2 queries per live template, so it fails at about 21 live templates on `/mcp` and about 23 on the export. Cross-reference Bundle A M4. Fix later with `getTemplateMediaByIds` in export.ts (frozen here); cp-setup 13n says to keep fewer than 20 live templates |
 | B97 | Owner checks after deploy | One `json_each` smoke test (a template with media in `list_items mine`, Review with a template proposal), watch D1 rows read, confirm the account is on Workers Free |
-| B98 | Open owner decision: created_by index | An index on `skills(created_by)`/`templates(created_by)` needs a migration; the `mine` query scans linearly until then |
+| B98 | Open owner decision: created_by index | An index on `skills(created_by)`/`templates(created_by)` needs a migration; the `mine` query scans linearly until then. Decided 2026-12-07: see B107 |
 | B94 | PR #35 L-3 and I-4 (docs only) | L-3 open owner decision: failed-auth buckets per hashed IP cost one D1 write each; IPv6 rotation and shared NAT remain (options: /64 bucketing, WAF rule with a custom domain). I-4: token-imported skills with empty text are drafted by the cue-cp cron with Workers AI when aiDrafting is on. Both in cp-setup 13n |
 
 Ten pre-existing Unicode characters in historical HANDOFF text are preserved as ASCII Unicode escapes; no history removed. CodeQL result for the new branch remains pending PR security checks; no alert was suppressed.
+
+### Task 13 bundle C, group C3 conflicts and defaults
+
+| # | Conflict | Resolution |
+|---|---|---|
+| B99 | O-1/P4: no build tool | Hand-written `// @ts-check` ES modules with JSDoc in `worker/cp-ui/`; no framework, bundler or transpile; root strict tsc checks them |
+| B100 | UI tests without a DOM library | Hand-written fake DOM (`tests/helpers/fake-dom.ts`); no jsdom/happy-dom dependency; innerHTML/outerHTML setters throw |
+| B101 | Q5 amended | English-only chrome; Arabic content fields shown with `dir="rtl" lang="ar"` |
+| B102 | P5 serving | `assets` binding with `run_worker_first`; owner JWT checked before `ASSETS.fetch`; no D1 or rate limit on asset paths; every asset response carries `cpSecurityHeaders`; GET/HEAD only, other methods 404 |
+| B103 | No "live since" date | The routes carry no publish date, so the UI shows none |
+| B104 | Overview content | Overview shows only what `GET /api/admin/overview` returns |
+| B105 | Review details | Review entities carry no `needsCheck`; details load on demand, once per card |
+| B106 | F-1 (PR #35 L-1) | The export memo stores only successful builds; a failed build is retried on the next call |
+| B107 | F-2 (B98 decided) | Migration `0002_created_by_indexes.sql`: partial indexes `(created_by, id) WHERE deleted_at IS NULL` on skills and templates; production apply pending owner |
+| B108 | F-3/F-4/F-5 (PR #35 I-3, I-2, L-2) | Bulk-read caps pinned at 200/200/50; review-target comment corrected; cp-setup notes token reads can lag removals by a minute |
+| B109 | Known limits L-3 and I-4 | Recorded only, not fixed (cp-setup 13n items 6 and 7) |
+| B110 | `/%2e%2e/app.js` | URL parsing normalises it to `/app.js` before the Worker sees it; tested as the normalised path, still behind the owner check |
+| B111 | `env.ts` ASSETS type | Property form `fetch: (request: Request) => Promise<Response>`, because the existing N4 guard bans a bare `fetch(` in source |
+| B112 | Red-test correction commit subject | `3eff869` is titled `test(13o): correct` without the `<what>` suffix (K7); the reason is in its body; it was pushed before the slip was seen, and amend is banned |
 
 ### Task 13 bundle A conflicts resolved
 
@@ -1519,3 +1598,9 @@ Audit: pending; a separate Opus agent fills this block. 13n (tokens, auth, MCP) 
 - MED-1 merged as `ff41c7a` (PR #32). No live token, Worker, AI, deployment or settings action. Real-client/header/CPU checks and PR security checks remain pending. Codex does not open or merge the PR.
 - PR #35 separate security audit (Claude Opus 5.5): MERGE AFTER FIXES; H0 M2 L5 I9; patched by red `086961b`, fixes `ce9d821` (M-1), `121e47e` (M-2), `95f7998` (L-1, A2), `9882233` (L-2), tests `feb2095` (L-4), `136574a` (L-5), and the docs commit (L-3, I-4). Rows B89-B94. Base stays `3eb6ed6` (owner: main's `0ebc375` is data-only and not merged). Also `671b5a7` (ASCII escapes in the L-4 test).
 - PR #35 delta re-audit (Claude Opus 5.5): MERGE AFTER FIXES; H0 M1 L3 I7; patched by red `89571f4`, fixes `ffe93d4` (db.ts D-1), `21ad46c` (mine), `670a71f` (Review), `d44c415` (N-4), `86227ef` (live memo, D-1), and the docs commit (N-3). Rows B95-B98. Re-check of the delta pending.
+
+### Task 13o: feat: CP UI part 1, shell, review, sync and audit (task 13o)
+
+Audit: pending (Opus); UI serving reviewed separately.
+
+- Built by Claude Code (Opus 5.5) on `task-13o-cp-ui-part1`, base `3590472`. Step 1 PR #35 follow-ups F-1..F-5 first, then G1 serving, G2 core, G3 screens; commits and gates in section 3. 20/20 mutations killed and restored. No live token, deploy, Worker call or settings change; every `auto_publish` at 0.
