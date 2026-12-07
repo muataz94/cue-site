@@ -101,3 +101,19 @@ it('rejects bad ids, authors, cursors and limits as validation_failed without a 
   }
   expect(value(await getSkillsByIds(opened.db, many.slice(0, 200)))).toEqual([]);
 });
+
+it('accepts exactly the caps: 200 skill ids, 200 template ids and 50 media ids, each in one query (PR #35 I-3)', async () => {
+  await seed();
+  const live = [1, 2, 3, 4, 5];
+  const skills = await counted(() => getSkillsByIds(opened.db, Array.from({ length: 200 }, (_, n) => sk(n + 1))));
+  expect(skills.count).toBe(1);
+  expect(value(skills.value)).toEqual(await Promise.all(live.map(async (n) => value(await getSkill(opened.db, sk(n))))));
+  const templates = await counted(() => getTemplatesByIds(opened.db, Array.from({ length: 200 }, (_, n) => tp(n + 1))));
+  expect(templates.count).toBe(1);
+  expect(value(templates.value)).toEqual(await Promise.all(live.map(async (n) => value(await getTemplate(opened.db, tp(n))))));
+  const media = await counted(() => getTemplateMediaByIds(opened.db, Array.from({ length: 50 }, (_, n) => tp(n + 1))));
+  expect(media.count).toBe(1);
+  const map = value(media.value);
+  expect([...map.keys()].sort()).toEqual([tp(2), tp(3)]);
+  for (const id of [tp(2), tp(3)]) expect(map.get(id)).toEqual(value(await getTemplateMedia(opened.db, id)));
+});
