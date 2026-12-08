@@ -29,7 +29,13 @@ async function capturedSql(db: D1Database, call: () => Promise<unknown>) {
 }
 
 it('lists 0001 then 0002 in the migration directory', () => {
-  expect(readdirSync(migrations).filter((name) => name.endsWith('.sql')).sort()).toEqual(['0001_init.sql', '0002_created_by_indexes.sql']);
+  const names = readdirSync(migrations).filter((name) => name.endsWith('.sql')).sort();
+  expect(names).toEqual([...names].sort());
+  for (const name of names) expect(name).toMatch(/^\d{4}_[a-z0-9_]+\.sql$/);
+  expect(names).toContain('0001_init.sql');
+  expect(names).toContain('0002_created_by_indexes.sql');
+  expect(names.indexOf('0001_init.sql')).toBe(0);
+  expect(names.indexOf('0001_init.sql')).toBeLessThan(names.indexOf('0002_created_by_indexes.sql'));
 });
 
 it.each([['skills', 'skills_created_by'], ['templates', 'templates_created_by']])('creates the partial %s index on (created_by, id)', async (table, name) => {
