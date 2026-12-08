@@ -14,14 +14,19 @@ export class FakeElement {
   readonly attributes = new Map<string, string>();
   childNodes: FakeNode[] = [];
   parent: FakeElement | null = null;
-  value = '';
+  private dirtyValue: string | null = null;
+  get value(): string {
+    if (this.dirtyValue !== null) return this.dirtyValue;
+    if (this.tagName === 'textarea') return this.textContent;
+    return this.tagName === 'input' ? this.getAttribute('value') ?? '' : '';
+  }
+  set value(value: string) { this.dirtyValue = String(value); }
   checked = false;
   private readonly listeners = new Map<string, Listener[]>();
   constructor(readonly tagName: string, readonly ownerDocument: FakeDocument) {}
 
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, String(value));
-    if (name === 'value') this.value = String(value);
     if (name === 'checked') this.checked = true;
   }
   getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }

@@ -293,3 +293,41 @@ describe('source guards over worker/cp-ui', () => {
     }
   });
 });
+
+
+it('models textarea and input default values until their value becomes dirty (L-1)', () => {
+  const doc = new FakeDocument();
+  const textarea = doc.createElement('textarea');
+  textarea.setAttribute('value', 'x');
+  expect(textarea.value).toBe('');
+  const text = doc.createTextNode('x');
+  textarea.append(text);
+  expect(textarea.value).toBe('x');
+  textarea.value = 'typed';
+  textarea.setAttribute('value', 'y');
+  text.data = 'changed';
+  expect(textarea.value).toBe('typed');
+  const input = doc.createElement('input');
+  input.setAttribute('value', 'x');
+  expect(input.value).toBe('x');
+  input.value = 'typed';
+  input.setAttribute('value', 'y');
+  expect(input.value).toBe('typed');
+});
+
+it('mounts textarea value as literal default text without adding an element (L-1)', () => {
+  const doc = new FakeDocument();
+  for (const value of ['abc', '<img src=x onerror=alert(1)>']) {
+    mount(doc, doc.body, h('textarea', { id: 'n', value }));
+    expect(doc.getElementById('n')?.value).toBe(value);
+    expect(doc.getElementById('n')?.textContent).toBe(value);
+    expect(countElements(doc.body)).toBe(1);
+    expect(byTag(doc.body, 'img')).toEqual([]);
+  }
+});
+
+it('refuses textarea value together with children (L-1)', () => {
+  const doc = new FakeDocument();
+  expect(() => mount(doc, doc.body, h('textarea', { value: 'a' }, 'b'))).toThrow();
+});
+

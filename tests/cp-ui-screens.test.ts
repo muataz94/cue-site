@@ -398,3 +398,31 @@ describe('CP UI files', () => {
     expect(css).toContain(':focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }');
   });
 });
+
+
+it('keeps a typed proposal note after another card re-renders and submits it unchanged (L-1)', async () => {
+  const first = proposal();
+  const second = proposal({ id: 'pr_00000000000000000000000004' });
+  const noteText = 'Keep <b>this note</b>';
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody({ entities: [], proposals: [first, second] })),
+    ['POST /api/admin/proposals/' + second.id + '/approve']: () => json(200, { proposal: {} }),
+    ['POST /api/admin/proposals/' + first.id + '/approve']: () => json(200, { proposal: {} }),
+  });
+  await h.app.start('#/review');
+  const note = h.doc.getElementById('note-' + first.id);
+  if (note === null) throw new Error('missing note');
+  note.value = noteText;
+  note.dispatch('change');
+  const otherHeading = h.doc.getElementById('card-' + second.id);
+  if (otherHeading === null || otherHeading.parent === null) throw new Error('missing second card');
+  oneByText(otherHeading.parent, 'Approve', 'button').dispatch('click');
+  await flush();
+  expect(h.doc.getElementById('note-' + first.id)?.value).toBe(noteText);
+  const firstHeading = h.doc.getElementById('card-' + first.id);
+  if (firstHeading === null || firstHeading.parent === null) throw new Error('missing first card');
+  oneByText(firstHeading.parent, 'Approve', 'button').dispatch('click');
+  await flush();
+  expect(h.calls.at(-1)).toEqual({ method: 'POST', url: '/api/admin/proposals/' + first.id + '/approve', body: { note: noteText } });
+});
+
