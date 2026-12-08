@@ -132,10 +132,17 @@ function setAttr(el, name, value) {
 function build(doc, node, fields) {
   if (typeof node === 'string') return doc.createTextNode(node);
   if (!TAGS.has(node.tag)) throw new Error('tag not allowed');
+  if (node.tag === 'textarea' && Object.hasOwn(node.attrs, 'value') && node.children.length > 0) throw new Error('textarea value cannot have children');
   const el = doc.createElement(node.tag);
   /** @type {Array<{ name: string, el: El }> | null} */
   const own = node.tag === 'form' ? [] : fields;
   for (const [name, value] of Object.entries(node.attrs)) {
+    if (name === 'value' && node.tag === 'textarea') {
+      if (value === undefined || value === null || value === false) continue;
+      if (typeof value !== 'string' && typeof value !== 'number') throw new Error('attribute value must be text');
+      el.append(doc.createTextNode(String(value)));
+      continue;
+    }
     if (name !== 'on') { setAttr(el, name, value); continue; }
     if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('on must be an object');
     for (const [type, handler] of Object.entries(value)) {
