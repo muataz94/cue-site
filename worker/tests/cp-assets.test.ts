@@ -124,3 +124,44 @@ it('keeps the API, media and /mcp behaviour unchanged', async () => {
   await generic404(await app().fetch(request('/mcp')));
   expect(calls).toEqual([]);
 });
+
+
+it.each([301, 302, 307, 308, 304, 206, 400, 500, 503])('maps asset status %s to the secured generic 404 without Location or body text (L-3)', async (status) => {
+  assetStatus = 404;
+  const reference = await app().fetch(request('/missing.js'));
+  const expected = await reference.text();
+  const assetFetch = vi.fn(async (_request: Request) => new Response(status === 304 ? null : 'ASSET-BODY', {
+    status, headers: { 'Content-Type': 'text/plain', Location: 'https://asset.example/redirect' },
+  }));
+  const testApp = createCpApp({
+    env: { DB: opened.db, ...ENV, ASSETS: { fetch: assetFetch } },
+    fetchFn: certsFetch, clock: () => NOW * 1000, random: (length) => new Uint8Array(length).fill(7), keyCache: createAccessKeyCache(),
+  });
+  const prepare = vi.spyOn(opened.db, 'prepare');
+  const response = await testApp.fetch(request('/app.js'));
+  expect(response.status).toBe(404);
+  const body = await response.text();
+  expect(body).toBe(expected);
+  expect(body).not.toContain('ASSET-BODY');
+  for (const [name, value] of Object.entries(cpSecurityHeaders)) expect(response.headers.get(name), name).toBe(value);
+  expect(response.headers.get('Location')).toBeNull();
+  expect(assetFetch).toHaveBeenCalledTimes(1);
+  expect(prepare).not.toHaveBeenCalled();
+});
+
+it.each(['GET', 'HEAD'])('keeps a 200 asset for %s with its content type and every CP header (L-3)', async (method) => {
+  const assetFetch = vi.fn(async (_request: Request) => new Response('ASSET-BODY', { status: 200, headers: { 'Content-Type': 'text/javascript' } }));
+  const testApp = createCpApp({
+    env: { DB: opened.db, ...ENV, ASSETS: { fetch: assetFetch } },
+    fetchFn: certsFetch, clock: () => NOW * 1000, random: (length) => new Uint8Array(length).fill(7), keyCache: createAccessKeyCache(),
+  });
+  const prepare = vi.spyOn(opened.db, 'prepare');
+  const response = await testApp.fetch(request('/app.js', method));
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(method === 'HEAD' ? '' : 'ASSET-BODY');
+  expect(response.headers.get('Content-Type')).toBe('text/javascript');
+  for (const [name, value] of Object.entries(cpSecurityHeaders)) expect(response.headers.get(name), name).toBe(value);
+  expect(assetFetch).toHaveBeenCalledTimes(1);
+  expect(prepare).not.toHaveBeenCalled();
+});
+
