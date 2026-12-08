@@ -121,12 +121,13 @@ export function renderReview(state, actions) {
     proposal.reason === null ? null : h('p', {}, `Reason: ${proposal.reason}`),
     h('p', {}, `Token: ${proposal.tokenLabel} (${proposal.tokenTool}), expires ${formatUtc(proposal.tokenExpiresAt)}`),
     proposal.tokenActive ? null : h('p', { class: 'warning' }, 'Token revoked or disabled'),
+    proposal.tokenActive ? null : h('p', { class: 'warning' }, 'Approve is off: the token that made this proposal is revoked or disabled. You can still reject it.'),
     renderDiff(proposal.diff),
     h('div', { class: 'field' },
       h('label', { for: `note-${proposal.id}` }, 'Note (optional)'),
       h('textarea', { id: `note-${proposal.id}`, maxlength: 500, rows: 2, value: state.notes[proposal.id] ?? '', on: { change: (event) => actions.note(proposal.id, event.value) } })),
     h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'primary', disabled: busy('proposal', proposal.id), on: { click: () => actions.approve(proposal.id) } }, 'Approve'),
+      proposal.tokenActive === true ? h('button', { type: 'button', class: 'primary', disabled: busy('proposal', proposal.id), on: { click: () => actions.approve(proposal.id) } }, 'Approve') : null,
       rejectButton('proposal', proposal.id, state.rejectLabels[proposal.id] ?? 'Reject')));
   const empty = state.entities.length === 0 && state.proposals.length === 0;
   return h('div', {},
