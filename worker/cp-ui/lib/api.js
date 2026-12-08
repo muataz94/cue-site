@@ -40,12 +40,13 @@ export function createApi(fetchFn) {
     try { response = await fetchFn(path, init); } catch { return failure(0, 'network'); }
     // Access answers an ended session with a redirect to its login page.
     if (response.type === 'opaqueredirect' || response.status === 0 || (response.status >= 300 && response.status < 400)) return failure(response.status, 'unauthorized');
+    const fallback = response.status === 401 || response.status === 403 ? 'unauthorized' : 'internal';
     /** @type {unknown} */
     let data;
-    try { data = JSON.parse(await response.text()); } catch { return failure(response.status, 'internal'); }
+    try { data = JSON.parse(await response.text()); } catch { return failure(response.status, fallback); }
     if (response.ok) return { ok: true, status: response.status, data };
     const error = plain(data) && plain(data.error) ? data.error : null;
-    if (error === null || typeof error.code !== 'string') return failure(response.status, 'internal');
+    if (error === null || typeof error.code !== 'string') return failure(response.status, fallback);
     /** @type {Record<string, string>} */
     const fields = {};
     if (plain(error.fields)) for (const [name, rule] of Object.entries(error.fields)) if (typeof rule === 'string') fields[name] = rule;
