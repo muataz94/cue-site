@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-07 (UTC+3) by Claude Code, Opus 5.5 (Task 13 bundle C, group C3: 13o)
+Last updated: 2026-12-08 (UTC+3) by Codex (PR #37 audit patch, group C3: 13o)
 
 ## 1. Where we are
 
@@ -11,12 +11,12 @@ Last updated: 2026-12-07 (UTC+3) by Claude Code, Opus 5.5 (Task 13 bundle C, gro
 | Phase | Task 13 bundle C, group C3 (13o) |
 | Current task | `feat: CP UI part 1, shell, review, sync and audit (task 13o)` |
 | Branch | `task-13o-cp-ui-part1`, base `3590472`, worktree `E:\Cue Clips Website\cue-site-c3` |
-| Step | Step 1 (PR #35 follow-ups F-1..F-5) and UI groups G1 serving, G2 core, G3 screens green and gated; 20/20 mutations killed and restored; docs and handoff committed |
-| Status | branch pushed, waiting for Claude to open the PR |
-| PR | Not opened; Claude opens it after this handoff |
-| Agent | Claude Code (Opus 5.5) |
-| PR body and squash message | `docs/pr-body.md` (git-ignored) and `$env:TEMP\cue-squash-13o.txt`; the final report carries the full text |
-| Task prompt | `CLAUDE-CODE-TASK-13-C-CORE.md` and `CLAUDE-CODE-TASK-13-C3-13O.md` (2026-12-07, not committed) |
+| Step | PR #37 audit patch code/tests complete; 13 fault mutations killed and restored plus the I-4 probe proof; final P3 gate before push |
+| Status | PR #37 open; audit patch pushed (head e72f8ed for code/tests; final docs head in report); waiting for CI/CodeQL check and the Opus re-audit |
+| PR | #37 OPEN; no PR action by Codex |
+| Agent | Codex (audit patch) |
+| PR body and squash message | `docs/pr-body.md` (git-ignored), Audit patch section; `$env:TEMP\cue-squash-13o.txt` |
+| Task prompt | `CODEX-TASK-13-C-CORE.md` and `CODEX-TASK-13-C3-PATCH.md` (2026-12-08, not committed); owner I-1/amend decisions in B122/B123 |
 | Previous | 13n merged into `main` as `3590472` (PR #35) |
 
 ## 2. Done in this task
@@ -445,9 +445,56 @@ Last updated: 2026-12-07 (UTC+3) by Claude Code, Opus 5.5 (Task 13 bundle C, gro
 - [ ] Separate Opus audit (UI serving reviewed separately) and the owner live checks in section 6.
 - [ ] Deferred: CP UI build tool (Vite) only if the owner flips O-1; 13p screens (AI access, edit forms); known limits L-3 and I-4 (B109), not fixed.
 
+#### PR #37 audit patch (Codex, 2026-12-08)
+
+- [x] Step 0 printed: branch/head/remote `26982fe`, clean worktree, merge base/main `3590472`, PR #37 OPEN/MERGEABLE. Node v22.23.5; npm ci installed 227 packages, audit 0. Stashes reported and untouched. ci/security success; separate CodeQL failure expected for CQ.
+- [x] Completed baseline with --testTimeout=30000: worker 42 files / 1034 passed; full 94 files / 2371 tests (2370 passed, 1 existing skip). TypeScript 5.9.3 at 53 errors, package diff exit 0. The earlier interrupted run was replaced by this completed baseline; no no-flag run was made after the owner specified the flag.
+- [x] Q-1..Q-10 quoted and matched after the I-1 owner clarification (B122). H-1: wrangler-config.test.ts:49 pins the exact assets object; no html_handling or Wrangler config change.
+
+| Finding | Red | Green / proof |
+|---|---|---|
+| CQ | 0454c2b | a7a7d77, P1 |
+| L-1 | 7266577 | 3b891bf |
+| L-2 | 3399058; fixture correction 7f644f6 | e052ccc |
+| I-1 | 18f8339 | 22567be |
+| L-4 | ead4fb7 | f1dbfd8 |
+| I-2 | ea24b23 | 74416df, P2 |
+| L-3 | 9926d4e | 4ab5e12 |
+| I-4 | old-pin probe failure at created-by-index.test.ts:32 | e72f8ed; 5/5 with probe and 5/5 without |
+
+- [x] Red assertions: CQ screens:374 (uppercase SCRIPT missed); L-1 core:322/331 and screens:421 (empty default, no throw, lost note); L-2 screens:452 (two requests, expected one); I-1 screens:512 (Approve present); L-4 screens:553/588 (first press sent PATCH); I-2 core:340/360 (internal instead of unauthorized, wrong banner); L-3 cp-assets:142 (all nine statuses passed through). All file paths are under tests/ or worker/tests/ as named by the patch.
+- [x] L-1 whole red suite after fake-DOM realism: 94 files / 2376 tests (2372 passed, 3 new L-1 failures, 1 existing skip). No older mirroring-dependent assertion needed rewriting. checked mirroring stays unchanged.
+- [x] L-2 fixture correction changed only two route keys to include POST. Initial run had false 404s and two unhandled rejections; corrected red had only the intended two duplicate-request failures and 103 passes. No assertion changed (B124).
+- [x] Focused green progression: CQ 20; L-1 99; L-2 105; I-1 107; L-4 109; I-2 117; L-3 152. After all mutations: 4 files / 157 passed; worker 42 files / 1045 passed. No new skip or timeout edit.
+- [x] P1 gate: 94 / 2372 (2371 passed, 1 skip), build Complete!, audit 0, tsc 53 and zero changed-file errors; pushed a7a7d77. P2 gate: 94 / 2394 (2393 passed, 1 skip), same build/audit/tsc checks; pushed 74416df.
+- [x] Final code/test strict check: TypeScript 5.9.3, 53 baseline errors, zero in patch files; package diff 0. Source/test diff reviewed; frozen proofs empty. The type-scan word 'as' occurs only in a test title, not a cast.
+- [x] 13 fault mutations killed, each restored to identical source with a clean tree; row 11 is a probe pass proof, not a kill. No survivor or mutation committed.
+
+| # | Mutation | Named killing test / proof | Result |
+|---|---|---|---|
+| 1 | Remove the script-check i flag | script checks are case-insensitive | killed; restored clean |
+| 2 | Set textarea value as an attribute | mounts textarea value as literal default text without adding an element (L-1); keeps a typed proposal note after another card re-renders and submits it unchanged (L-1) | killed; restored clean |
+| 3 | Allow textarea value plus children | refuses textarea value together with children (L-1) | killed; restored clean |
+| 4 | Remove in-flight re-entry check while buttons stay disabled | keeps one decision in flight per card for entity (L-2) | killed; restored clean |
+| 5 | Leave in-flight set after a 409 | re-enables entity after network=false and permits one retry (L-2) | killed; restored clean |
+| 6 | Use one global in-flight flag | keeps one decision in flight per card for entity (L-2) | killed; restored clean |
+| 7 | Render Approve for an inactive token | offers proposal approval only for active=false and keeps Reject available (I-1) | killed; restored clean |
+| 8 | Turn reapprove OFF on the first press | confirms reapprove OFF at +3999ms, keeps it ON while armed, and turns it ON at once (L-4) | killed; restored clean |
+| 9 | Use 5000 ms for reapprove confirmation | expires reapprove OFF at +4001ms and disarms it with Escape without a request (L-4) | killed; restored clean |
+| 10 | Map non-JSON 401 back to internal | maps 401 html bodies to unauthorized without throwing (I-2) | killed; restored clean |
+| 11 | Add the temporary 0003 migration probe | lists 0001 then 0002 in the migration directory | old pin failed; relaxed pin passed with/without probe |
+| 12 | Map only asset status 404 | maps asset status 301 to the secured generic 404 without Location or body text (L-3) | killed; restored clean |
+| 13 | Copy asset Location onto the 404 | maps asset status 301 to the secured generic 404 without Location or body text (L-3) | killed; restored clean |
+| 14 | Remove the own on-attribute refusal | refuses event attribute onclick by its own check, before the allowlist | killed; restored clean |
+
+- [ ] P3 is the final docs-commit push gate: full --testTimeout=30000 suite (expected 94 / 2405, 2404 passed and 1 existing skip), build, audit, tsc <=53 with zero patch-file errors, scope/frozen/ASCII/LF/type/secret/message checks. Push only after GATE_PASS. The final report records the actual P3 output and final documentation head.
+- [ ] CI/CodeQL on the final remote head and Opus re-audit belong to Claude/orchestrator. Live Access/assets, real browser textarea/CSP and D1 production checks are not performed. No live token, Worker, deploy, migration apply or settings action; every auto_publish stays 0.
+
 ## 4. Exact next command
 
-13o pushed to `task-13o-cp-ui-part1` (Claude Code, Opus 5.5). Claude (Sonnet) opens the PR from `task-13o-cp-ui-part1` with the body from the final report; an Opus audit follows (UI serving reviewed separately); merge only on the owner's exact words 'merge PR #<n>'; then tell Claude Code AUDIT DONE. No live token; every `auto_publish` stays 0. After deploy: the cp-setup 13o [verify] items.
+Claude (Sonnet) checks CI and CodeQL on the new head; Opus re-audits the patch; merge only on the owner's exact words 'merge PR #37'; then tell Codex AUDIT DONE.
+
+Codex has made no PR action. Final code/test head is e72f8ed; the final docs commit/full remote head and gate output are in the final report. No live token; every auto_publish stays 0. Pending owner checks remain in section 6.
 
 Earlier (done): PR #35 merged as `3590472`.
 
@@ -689,6 +736,16 @@ Applied by owner delegation (2026-12-07).
 | 210 | O-1 (open owner question, default applied = P4) | No build tool: hand-written `// @ts-check` ES modules in `worker/cp-ui/`, checked by the root strict tsc. Vite would need a package/lockfile change and a Workers Builds build command (owner). Flip later with an owner decision | 2026-12-07 |
 | 211 | PR #35 follow-ups (owner-approved 2026-12-07) | F-1 memo stores only successful builds; F-2 migration 0002 partial `created_by` indexes; F-3 bulk-cap pins; F-4 comment; F-5 cp-setup lag note | 2026-12-07 |
 
+### PR #37 audit patch owner decisions (2026-12-08)
+
+Existing 13o defaults remain applied by owner delegation (2026-12-07). The patch-specific owner decisions below were approved on 2026-12-08.
+
+| # | Decision | Answer | Date |
+|---|---|---|---|
+| 212 | L-4 | YES, applied by owner delegation: turning reapprove OFF needs the P10 confirm; ON stays one press | 2026-12-08 |
+| 213 | I-1 clarification | UI intentionally hides Approve for both revoked and disabled tokens whenever tokenActive is false; Reject stays available; server behavior and admin-review.ts/proposals.ts stay unchanged (B122) | 2026-12-08 |
+| 214 | Single message-only amend | One unpushed commit message corrected with equal trees, no prior push and empty trailers; full old/new SHAs and tree hash in B123. No later history rewrite authorised | 2026-12-08 |
+
 ## 6. [verify] items and results
 
 | Item | How checked | Result | Date |
@@ -886,6 +943,8 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] Access also covers the `cue-cp` preview URLs. Result: pending, owner.
 - [verify] Workers Free requests with the UI (each asset request runs the Worker). Result: pending, owner.
 
+- [verify] `/index.html` returns 404 (assets redirect mapped by L-3); open the CP at `/`. Result: pending, owner; no live assets request made.
+
 ## 7. Known issues and deviations
 
 13n mapping: prompt B31 = HANDOFF B64; prompt B32 = HANDOFF B65; prompt B33 = HANDOFF B66; prompt B34 = HANDOFF B67; prompt B35 = HANDOFF B68; prompt B36 = HANDOFF B69; prompt B37 = HANDOFF B70; prompt B38 = HANDOFF B71; prompt B39 = HANDOFF B72; prompt B40 = HANDOFF B73; prompt B41 = HANDOFF B74; prompt B42 = HANDOFF B75; prompt B43 = HANDOFF B76; prompt B44 = HANDOFF B77; prompt B45 = HANDOFF B78; prompt B46 = HANDOFF B79; prompt B47 = HANDOFF B80; prompt B48 = HANDOFF B81; prompt B49 = HANDOFF B82; prompt B50 = HANDOFF B83; prompt B51 = HANDOFF B84. Existing C1 rows remain historical. New 13n rows use these HANDOFF numbers.
@@ -940,6 +999,26 @@ Ten pre-existing Unicode characters in historical HANDOFF text are preserved as 
 | B110 | `/%2e%2e/app.js` | URL parsing normalises it to `/app.js` before the Worker sees it; tested as the normalised path, still behind the owner check |
 | B111 | `env.ts` ASSETS type | Property form `fetch: (request: Request) => Promise<Response>`, because the existing N4 guard bans a bare `fetch(` in source |
 | B112 | Red-test correction commit subject | `3eff869` is titled `test(13o): correct` without the `<what>` suffix (K7); the reason is in its body; it was pushed before the slip was seen, and amend is banned |
+
+### PR #37 audit patch decisions and deviations
+
+Prompt B113-B121 use the same HANDOFF numbers; B122-B125 record owner clarifications and patch evidence.
+
+| # | Finding | Resolution |
+|---|---|---|
+| B113 | CQ | Hoisted SCRIPT_TAG, kept the existing assertion through that const, added i (stricter) and four mixed-case fixtures. Other script regexes are reported as pre-existing/frozen or already case-insensitive; no unsafe-HTML assertion weakened |
+| B114 | L-1 | Textarea default value is one text node; value plus children refused; fake textarea/input model dirty values. No older test assertion rewritten. checked mirroring unchanged |
+| B115 | L-2 | Per-kind/id in-flight guard; both decision buttons disabled only on that card; re-entry ignored; success/409/network outcomes restore the intended controls |
+| B116 | L-3 and H-1 | Only asset status 200 is served; every other status, including 304, is the secured generic 404 with no Location or asset text. Cache-Control remains no-store. html_handling not added because the exact Wrangler assets pin is frozen; owner decision later; open CP at / and verify /index.html |
+| B117 | L-4 | Owner decision YES, 2026-12-08, applied by owner delegation. Reapprove OFF uses the same P10 4000 ms confirm; ON remains immediate. Warning chosen from export.ts:60: When off, edits to approved Shorts reach the site without a new review. |
+| B118 | I-1 | Approve rendered only for tokenActive === true; false shows the exact revoked-or-disabled reason; confirmed Reject remains. Server unchanged; see B122 |
+| B119 | I-2 | Non-JSON/empty/invalid-envelope 401/403 map to unauthorized and the fixed sign-in banner; valid JSON forbidden/unauthorized and HTML 500 mappings unchanged |
+| B120 | I-4 | Migration list pin relaxed by owner-approved audit item I-4: the order and the two names are still pinned. Names remain sorted and match the four-digit SQL filename pattern; init is first. Probe failed before, passed after, and was deleted |
+| B121 | Out of scope | PR #37 earlier-audit I-3/I-5/I-6; PR #35 export whole-table reads and in-flight memo dedupe (B109); 13p/OAuth/live Cloudflare/token actions; html_handling; checked mirroring. No change |
+| B122 | I-1 prompt/code contradiction resolved by owner, 2026-12-08 | PATCH line 51 said false tokenActive was already rejected. admin-review.ts:62 includes disabled tokens in false; proposals.ts:28 rejects only revoked tokens. Owner explicitly keeps that server behavior and intentionally makes the UI stricter for BOTH revoked and disabled tokens. Reject stays available. No edit to either frozen server file; this decision supersedes line 51 |
+| B123 | One message-only amend approved by owner, 2026-12-08 | Unpushed 938e0a05e70f8706af001e7db088c651de055d98 had a CQ-prefixed body parsed as a trailer. Amended only its message to 0454c2b39927c9a341723d723f4626b4c19310d9. Tree before/after identical: 8ae772eca1589485946c4ea333216afe527129d1. Status was ahead 1 and origin still 26982fe before the amend; nothing pushed first. Exact subject unchanged, trailers empty. Exception used once; no later amend, rebase or force push. Later bodies are plain sentences and every message is checked |
+| B124 | L-2 deferred-route fixture correction | 7f644f6 changes only two route keys to POST-prefixed keys after red 3399058. Initial false 404s/unhandled rejections were test setup errors; corrected red fails only on duplicate requests. Assertions unchanged; correction subject names the what and id |
+| B125 | Check-run naming observed at Step 0 | ci and security were success while a separate CodeQL check failed. Treat CodeQL as required too; the orchestrator checks all applicable checks on the new head. No suppression, dismissal or workflow change |
 
 ### Task 13 bundle A conflicts resolved
 
@@ -1601,6 +1680,10 @@ Audit: pending; a separate Opus agent fills this block. 13n (tokens, auth, MCP) 
 
 ### Task 13o: feat: CP UI part 1, shell, review, sync and audit (task 13o)
 
-Audit: pending (Opus); UI serving reviewed separately.
+Audit: MERGE with Lows (Opus); patch pushed; re-audit pending. UI serving reviewed separately.
+
+- Audit patch built by Codex on top of 26982fe; code/test head e72f8ed. CQ, L-1/L-2/L-3/L-4, I-1/I-2/I-4 complete; red/green commits, correction, probe and mutation evidence in section 3.
+- Owner I-1 clarification and the single tree-identical message amend are recorded in B122/B123; L-2 fixture correction in B124. No other history rewrite, PR action, live token or Worker action.
+- P1/P2 gates passed; restored focus 4 / 157 and final worker 42 / 1045 passed; TypeScript 5.9.3 remains 53, zero patch-file errors. P3 is required after this docs commit before push; final report carries its actual result and full head. CodeQL and Opus re-audit remain with the orchestrator.
 
 - Built by Claude Code (Opus 5.5) on `task-13o-cp-ui-part1`, base `3590472`. Step 1 PR #35 follow-ups F-1..F-5 first, then G1 serving, G2 core, G3 screens; commits and gates in section 3. 20/20 mutations killed and restored. No live token, deploy, Worker call or settings change; every `auto_publish` at 0.

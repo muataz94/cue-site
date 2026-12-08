@@ -72,3 +72,4 @@ Merging 13m changes nothing visible while `data/cp/site.json` has no skills: the
 3. Owner: Live checks, pending [verify]: the `assets` keys and `run_worker_first`; the CSP blocks nothing in the UI (browser console); module scripts served as JavaScript; Access also covers the `cue-cp` preview URLs; Workers Free requests with the UI (each asset request runs the Worker).
 4. Owner: Keep every `auto_publish` at 0 (owner decision); the toggle exists but needs a 4-second confirm.
 5. Owner: Rollback: revert the PR (the indexes may stay; they are harmless).
+6. Owner: `/index.html` may answer 404 after the L-3 patch; open the CP at `/` [verify].
