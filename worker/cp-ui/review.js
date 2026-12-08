@@ -17,7 +17,7 @@ import { statusInfo } from './lib/status.js';
 /** @typedef {{ needsCheck: string[], writeIt: string[], arabic: Array<{ field: string, value: string }>, noLicence: boolean, noPrompt: boolean }} Detail */
 /**
  * @typedef {{ entities: Entity[], changed: string[], proposals: Proposal[], truncated: boolean, details: Record<string, Detail>,
- *   ticked: Record<string, boolean>, notes: Record<string, string>, fieldErrors: Record<string, string>, rejectLabels: Record<string, string>, now: number }} ReviewState
+ *   ticked: Record<string, boolean>, notes: Record<string, string>, fieldErrors: Record<string, string>, rejectLabels: Record<string, string>, now: number, inFlight?: Record<string, boolean> }} ReviewState
  */
 
 /**
@@ -79,12 +79,15 @@ const cardId = (id) => `card-${id}`;
  *   tick: (id: string, checked: boolean) => void, note: (id: string, value: string) => void }} actions
  */
 export function renderReview(state, actions) {
+  /** @type {(kind: string, id: string) => boolean} */
+  const busy = (kind, id) => state.inFlight?.[`${kind}:${id}`] === true;
   /**
+   * @param {string} kind
    * @param {string} id
    * @param {string} label
    */
-  const rejectButton = (id, label) => h('button', {
-    type: 'button', id: `reject-${id}`,
+  const rejectButton = (kind, id, label) => h('button', {
+    type: 'button', id: `reject-${id}`, disabled: busy(kind, id),
     on: { click: () => actions.reject(id), keydown: (info) => { if (info.key === 'Escape') actions.cancelReject(id); } },
   }, label);
   /** @param {Entity} entity */
@@ -108,8 +111,8 @@ export function renderReview(state, actions) {
         h('label', { for: `licence-${entity.id}` }, 'Approve without a licence'),
         error === undefined ? null : h('p', { id: `licence-error-${entity.id}`, class: 'field-error' }, error)) : null,
       h('div', { class: 'actions' },
-        info.canApprove ? h('button', { type: 'button', class: 'primary', on: { click: () => actions.approve(entity.id) } }, 'Approve') : null,
-        rejectButton(entity.id, state.rejectLabels[entity.id] ?? 'Reject')));
+        info.canApprove ? h('button', { type: 'button', class: 'primary', disabled: busy(entity.kind, entity.id), on: { click: () => actions.approve(entity.id) } }, 'Approve') : null,
+        rejectButton(entity.kind, entity.id, state.rejectLabels[entity.id] ?? 'Reject')));
   };
   /** @param {Proposal} proposal */
   const proposalCard = (proposal) => h('section', { class: 'card' },
@@ -123,8 +126,8 @@ export function renderReview(state, actions) {
       h('label', { for: `note-${proposal.id}` }, 'Note (optional)'),
       h('textarea', { id: `note-${proposal.id}`, maxlength: 500, rows: 2, value: state.notes[proposal.id] ?? '', on: { change: (event) => actions.note(proposal.id, event.value) } })),
     h('div', { class: 'actions' },
-      h('button', { type: 'button', class: 'primary', on: { click: () => actions.approve(proposal.id) } }, 'Approve'),
-      rejectButton(proposal.id, state.rejectLabels[proposal.id] ?? 'Reject')));
+      h('button', { type: 'button', class: 'primary', disabled: busy('proposal', proposal.id), on: { click: () => actions.approve(proposal.id) } }, 'Approve'),
+      rejectButton('proposal', proposal.id, state.rejectLabels[proposal.id] ?? 'Reject')));
   const empty = state.entities.length === 0 && state.proposals.length === 0;
   return h('div', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, 'Review queue'),
@@ -143,10 +146,14 @@ export function renderReview(state, actions) {
 export async function showReview(ctx) {
   const loaded = await ctx.api.get('/api/admin/review');
   if (!loaded.ok) { ctx.showError(loaded); return; }
+  /** @type {Record<string, boolean>} */
+  const inFlight = {};
   /** @type {ReviewState} */
-  const state = { ...parseReview(loaded.data), details: {}, ticked: {}, notes: {}, fieldErrors: {}, rejectLabels: {}, now: ctx.now() };
+  const state = { ...parseReview(loaded.data), details: {}, ticked: {}, notes: {}, fieldErrors: {}, rejectLabels: {}, inFlight, now: ctx.now() };
   /** @type {Record<string, ReturnType<typeof createConfirm<unknown>>>} */
   const confirms = {};
+  /** @param {string} id */
+  const keyFor = (id) => `${state.entities.find((row) => row.id === id)?.kind ?? 'proposal'}:${id}`;
   const badge = () => ctx.setBadge(state.entities.length + state.proposals.length, state.truncated);
   /** @param {string | null} focusId */
   const paint = (focusId) => {
@@ -159,12 +166,17 @@ export async function showReview(ctx) {
    */
   const decide = async (id, to) => {
     const entity = state.entities.find((row) => row.id === id);
+    const key = keyFor(id);
+    if (inFlight[key]) return;
+    inFlight[key] = true;
+    paint(null);
     const order = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
     const result = entity !== undefined
       ? await ctx.api.post(`/api/admin/${entity.kind}s/${encodeURIComponent(entity.id)}/transition`, {
         to, rev: entity.rev, ...(to === 'approved' && entity.kind === 'skill' && state.ticked[id] === true ? { approveAnyway: true } : {}),
       })
       : await ctx.api.post(`/api/admin/proposals/${encodeURIComponent(id)}/${to === 'approved' ? 'approve' : 'reject'}`, (state.notes[id] ?? '') === '' ? {} : { note: state.notes[id] });
+    delete inFlight[key];
     if (!result.ok) {
       if (result.code === 'validation_failed' && result.fields.approveAnyway !== undefined) state.fieldErrors[id] = fieldText(result.fields.approveAnyway);
       ctx.showError(result);
@@ -205,7 +217,7 @@ export async function showReview(ctx) {
     /** @param {string} id */
     approve: (id) => { void decide(id, 'approved'); },
     /** @param {string} id */
-    reject: (id) => confirmFor(id).press(),
+    reject: (id) => { if (!inFlight[keyFor(id)]) confirmFor(id).press(); },
     /** @param {string} id */
     cancelReject: (id) => confirmFor(id).cancel(),
     /** @param {string} id @param {boolean} checked */
