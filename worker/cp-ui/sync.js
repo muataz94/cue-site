@@ -6,7 +6,7 @@ import { focusById, h, mount } from './lib/dom.js';
 import { formatUtc } from './lib/format.js';
 
 /** @typedef {{ startedAt: string, status: string, source: string, found: number, added: number, updated: number, errorCode: string | null }} Run */
-/** @typedef {{ runs: Run[], autoPublish: boolean, reapprove: boolean, running: boolean, armed: boolean }} SyncState */
+/** @typedef {{ runs: Run[], autoPublish: boolean, reapprove: boolean, running: boolean, armed: boolean, reapproveArmed?: boolean }} SyncState */
 
 export const AUTO_PUBLISH_WARNING = 'Owner decision: keep this off. When on, new Shorts with a PROMPT: block are approved without review.';
 
@@ -50,7 +50,7 @@ function runLine(name, run) {
 
 /**
  * @param {SyncState} state
- * @param {{ sync: () => void, autoPublish: (checked: boolean) => void, confirmAutoPublish: () => void, cancelAutoPublish: () => void, reapprove: (checked: boolean) => void }} actions
+ * @param {{ sync: () => void, autoPublish: (checked: boolean) => void, confirmAutoPublish: () => void, cancelAutoPublish: () => void, reapprove: (checked: boolean) => void, confirmReapprove?: () => void, cancelReapprove?: () => void }} actions
  */
 export function renderSync(state, actions) {
   return h('div', {},
@@ -69,8 +69,10 @@ export function renderSync(state, actions) {
       h('label', { for: 'youtube-auto-publish' }, 'Approve new Shorts automatically (youtube.auto_publish)'),
       state.armed ? h('button', { type: 'button', id: 'confirm-turn-on', on: { click: actions.confirmAutoPublish, keydown: (event) => { if (event.key === 'Escape') actions.cancelAutoPublish(); } } }, 'Confirm turn on') : null),
     h('div', { class: 'field' },
+      h('p', { class: 'warning' }, 'When off, edits to approved Shorts reach the site without a new review.'),
       h('input', { type: 'checkbox', id: 'youtube-reapprove', checked: state.reapprove, on: { change: (event) => actions.reapprove(event.checked) } }),
-      h('label', { for: 'youtube-reapprove' }, 'Ask again when an approved prompt changes (youtube.reapprove_on_edit)')));
+      h('label', { for: 'youtube-reapprove' }, 'Ask again when an approved prompt changes (youtube.reapprove_on_edit)'),
+      state.reapproveArmed ? h('button', { type: 'button', id: 'confirm-turn-off', on: { click: () => actions.confirmReapprove?.(), keydown: (event) => { if (event.key === 'Escape') actions.cancelReapprove?.(); } } }, 'Confirm turn off') : null));
 }
 
 /**
@@ -81,7 +83,7 @@ export async function showSync(ctx) {
   if (!runs.ok) { ctx.showError(runs); return; }
   if (!settings.ok) { ctx.showError(settings); return; }
   /** @type {SyncState} */
-  const state = { runs: parseRuns(runs.data), ...parseSettings(settings.data), running: false, armed: false };
+  const state = { runs: parseRuns(runs.data), ...parseSettings(settings.data), running: false, armed: false, reapproveArmed: false };
   /** @param {string | null} focusId */
   const paint = (focusId) => {
     mount(ctx.doc, ctx.main, renderSync(state, actions));
@@ -102,6 +104,11 @@ export async function showSync(ctx) {
     label: 'off', armedLabel: 'armed', timers: ctx.timers,
     onConfirm: () => { void patch('youtube.auto_publish', '1', 'youtube-auto-publish'); },
     onChange: (label) => { state.armed = label === 'armed'; paint(state.armed ? 'confirm-turn-on' : null); },
+  });
+  const turnOff = createConfirm({
+    label: 'off', armedLabel: 'armed', timers: ctx.timers,
+    onConfirm: () => { void patch('youtube.reapprove_on_edit', '0', 'youtube-reapprove'); },
+    onChange: (label) => { state.reapproveArmed = label === 'armed'; paint(state.reapproveArmed ? 'confirm-turn-off' : null); },
   });
   const actions = {
     sync: async () => {
@@ -125,7 +132,13 @@ export async function showSync(ctx) {
     confirmAutoPublish: () => { if (turnOn.armed()) turnOn.press(); },
     cancelAutoPublish: () => turnOn.cancel(),
     /** @param {boolean} checked */
-    reapprove: (checked) => { void patch('youtube.reapprove_on_edit', checked ? '1' : '0', 'youtube-reapprove'); },
+    reapprove: (checked) => {
+      if (!checked) { if (!turnOff.armed()) turnOff.press(); else paint('confirm-turn-off'); return; }
+      turnOff.cancel();
+      void patch('youtube.reapprove_on_edit', '1', 'youtube-reapprove');
+    },
+    confirmReapprove: () => { if (turnOff.armed()) turnOff.press(); },
+    cancelReapprove: () => turnOff.cancel(),
   };
   paint('screen-title');
 }
