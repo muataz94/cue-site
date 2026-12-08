@@ -331,3 +331,35 @@ it('refuses textarea value together with children (L-1)', () => {
   expect(() => mount(doc, doc.body, h('textarea', { value: 'a' }, 'b'))).toThrow();
 });
 
+
+
+it.each([401, 403].flatMap((status) => ['html', 'empty', 'invalid'].map((kind) => ({ status, kind }))))(
+  'maps $status $kind bodies to unauthorized without throwing (I-2)', async ({ status, kind }) => {
+    const body = kind === 'html' ? '<html>SENTINEL-HTML</html>' : kind === 'empty' ? '' : '{}';
+    const api = createApi(async () => new Response(body, { status, headers: { 'Content-Type': kind === 'invalid' ? 'application/json' : 'text/html' } }));
+    await expect(api.get('/api/admin/review')).resolves.toMatchObject({ ok: false, code: 'unauthorized' });
+  },
+);
+
+it('keeps valid JSON 401/403 envelopes and HTML 500 mapping unchanged (I-2)', async () => {
+  for (const { status, code } of [{ status: 401, code: 'unauthorized' }, { status: 403, code: 'forbidden' }]) {
+    const api = createApi(async () => new Response(JSON.stringify({ error: { code, message: 'SENTINEL-MSG' } }), { status, headers: { 'Content-Type': 'application/json' } }));
+    await expect(api.get('/api/admin/review')).resolves.toMatchObject({ ok: false, code });
+  }
+  const api = createApi(async () => new Response('<html>SENTINEL-HTML</html>', { status: 500, headers: { 'Content-Type': 'text/html' } }));
+  await expect(api.get('/api/admin/review')).resolves.toMatchObject({ ok: false, code: 'internal' });
+});
+
+it('renders a fixed sign-in banner with Reload after an HTML 401, never the body (I-2)', async () => {
+  const api = createApi(async () => new Response('<html>SENTINEL-HTML</html>', { status: 401, headers: { 'Content-Type': 'text/html' } }));
+  const result = await api.get('/api/admin/review');
+  if (result.ok) throw new Error('expected an API failure');
+  const doc = new FakeDocument();
+  const actions: string[] = [];
+  mount(doc, doc.body, renderBanner(result, { onReload: () => actions.push('reload'), onDismiss: () => actions.push('dismiss') }));
+  expect(doc.body.textContent).toContain('Your session has ended. Reload the page to sign in again.');
+  expect(doc.body.textContent).not.toContain('SENTINEL-HTML');
+  oneByText(doc.body, 'Reload', 'button').dispatch('click');
+  expect(actions).toEqual(['reload']);
+});
+
