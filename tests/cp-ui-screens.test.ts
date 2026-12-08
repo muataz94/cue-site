@@ -498,3 +498,33 @@ it.each([
   expect(h.doc.getElementById('card-' + id)).toBeNull();
 });
 
+
+
+it.each([false, true])('offers proposal approval only for active=%s and keeps Reject available (I-1)', async (active) => {
+  const item = proposal({ tokenActive: active });
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody({ entities: [], proposals: [item] })),
+    ['POST /api/admin/proposals/' + item.id + '/approve']: () => json(200, {}),
+    ['POST /api/admin/proposals/' + item.id + '/reject']: () => json(200, {}),
+  });
+  await h.app.start('#/review');
+  const card = reviewCard(h.doc, item.id);
+  expect(byTag(card, 'button').filter((button) => button.textContent === 'Approve')).toHaveLength(active ? 1 : 0);
+  if (active) {
+    oneByText(card, 'Approve', 'button').dispatch('click');
+    await flush();
+    expect(h.calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: '/api/admin/proposals/' + item.id + '/approve', body: {} }]);
+  } else {
+    expect(card.textContent).toContain('Token revoked or disabled');
+    expect(card.textContent).toContain('Approve is off: the token that made this proposal is revoked or disabled. You can still reject it.');
+    oneByText(card, 'Reject', 'button').dispatch('click');
+    await flush();
+    expect(h.calls.filter((call) => call.method === 'POST')).toEqual([]);
+    expect(h.doc.getElementById('reject-' + item.id)?.textContent).toBe('Confirm reject');
+    h.doc.getElementById('reject-' + item.id)?.dispatch('click');
+    await flush();
+    expect(h.calls.filter((call) => call.method === 'POST')).toEqual([{ method: 'POST', url: '/api/admin/proposals/' + item.id + '/reject', body: {} }]);
+    expect(h.calls.some((call) => call.url.endsWith('/approve'))).toBe(false);
+  }
+});
+
