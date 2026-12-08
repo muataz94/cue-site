@@ -528,3 +528,70 @@ it.each([false, true])('offers proposal approval only for active=%s and keeps Re
   }
 });
 
+
+
+const reapproveSettings = (on: boolean) => ({ settings: { youtubeAutoPublish: false, youtubeReapproveOnEdit: on } });
+
+it('confirms reapprove OFF at +3999ms, keeps it ON while armed, and turns it ON at once (L-4)', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody()),
+    'GET /api/admin/sync/runs': () => json(200, { items: [] }),
+    'GET /api/admin/settings': () => json(200, reapproveSettings(true)),
+    'PATCH /api/admin/settings': [() => json(200, reapproveSettings(false)), () => json(200, reapproveSettings(true))],
+  });
+  await h.app.start('#/sync');
+  const check = (value: boolean) => {
+    const box = h.doc.getElementById('youtube-reapprove');
+    if (box === null) throw new Error('missing reapprove checkbox');
+    box.checked = value;
+    box.dispatch('change');
+  };
+  const before = h.calls.length;
+  check(false);
+  await flush();
+  expect(h.calls).toHaveLength(before);
+  expect(h.doc.getElementById('youtube-reapprove')?.hasAttribute('checked')).toBe(true);
+  expect(h.doc.getElementById('confirm-turn-off')?.textContent).toBe('Confirm turn off');
+  expect(h.main.textContent).toContain('When off, edits to approved Shorts reach the site without a new review.');
+  vi.advanceTimersByTime(3999);
+  h.doc.getElementById('confirm-turn-off')?.dispatch('click');
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([{ key: 'youtube.reapprove_on_edit', value: '0' }]);
+  expect(h.doc.getElementById('youtube-reapprove')?.hasAttribute('checked')).toBe(false);
+  check(true);
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+    { key: 'youtube.reapprove_on_edit', value: '0' }, { key: 'youtube.reapprove_on_edit', value: '1' },
+  ]);
+  expect(h.doc.getElementById('youtube-reapprove')?.hasAttribute('checked')).toBe(true);
+});
+
+it('expires reapprove OFF at +4001ms and disarms it with Escape without a request (L-4)', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody()),
+    'GET /api/admin/sync/runs': () => json(200, { items: [] }),
+    'GET /api/admin/settings': () => json(200, reapproveSettings(true)),
+    'PATCH /api/admin/settings': () => json(200, reapproveSettings(false)),
+  });
+  await h.app.start('#/sync');
+  const arm = () => {
+    const box = h.doc.getElementById('youtube-reapprove');
+    if (box === null) throw new Error('missing reapprove checkbox');
+    box.checked = false;
+    box.dispatch('change');
+  };
+  arm();
+  vi.advanceTimersByTime(4001);
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'PATCH')).toEqual([]);
+  expect(h.doc.getElementById('confirm-turn-off')).toBeNull();
+  expect(h.doc.getElementById('youtube-reapprove')?.hasAttribute('checked')).toBe(true);
+  arm();
+  h.doc.getElementById('confirm-turn-off')?.dispatch('keydown', { key: 'Escape' });
+  expect(h.doc.getElementById('confirm-turn-off')).toBeNull();
+  expect(h.doc.getElementById('youtube-reapprove')?.hasAttribute('checked')).toBe(true);
+  expect(h.calls.filter((call) => call.method === 'PATCH')).toEqual([]);
+});
+
