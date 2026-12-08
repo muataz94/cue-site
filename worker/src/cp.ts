@@ -56,7 +56,7 @@ export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Respo
     if (denied !== null) return denied;
     if (deps.env.ASSETS === undefined) return errorResponse('not_found');
     const asset = await deps.env.ASSETS.fetch(req);
-    if (asset.status === 404) return errorResponse('not_found');
+    if (asset.status !== 200) return errorResponse('not_found');
     const headers = new Headers();
     const type = asset.headers.get('Content-Type');
     if (type !== null) headers.set('Content-Type', type);
