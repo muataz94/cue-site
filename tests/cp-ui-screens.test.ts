@@ -441,7 +441,7 @@ it.each(['entity', 'proposal'])('keeps one decision in flight per card for %s (L
   const path = kind === 'entity' ? '/api/admin/skills/' + id + '/transition' : '/api/admin/proposals/' + id + '/approve';
   const h = harness({
     'GET /api/admin/review': () => json(200, reviewBody({ entities: kind === 'entity' ? [skillA, templateB] : [templateB], proposals: kind === 'proposal' ? [proposal()] : [] })),
-    [path]: () => pending,
+    ['POST ' + path]: () => pending,
   });
   await h.app.start('#/review');
   const statusWrites = vi.spyOn(h.status, 'replaceChildren');
@@ -480,7 +480,7 @@ it.each([
   const path = kind === 'entity' ? '/api/admin/skills/' + id + '/transition' : '/api/admin/proposals/' + id + '/approve';
   const h = harness({
     'GET /api/admin/review': () => json(200, reviewBody({ entities: kind === 'entity' ? [skillA, templateB] : [templateB], proposals: kind === 'proposal' ? [proposal()] : [] })),
-    [path]: [() => pending, () => json(200, {})],
+    ['POST ' + path]: [() => pending, () => json(200, {})],
   });
   await h.app.start('#/review');
   oneByText(reviewCard(h.doc, id), 'Approve', 'button').dispatch('click');
