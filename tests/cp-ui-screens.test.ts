@@ -12,6 +12,8 @@ import { FakeDocument, byAttr, byTag, byText, elements, oneByText, type FakeElem
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
+const SCRIPT_TAG = /<script\b[^>]*>/g;
+
 type Call = { method: string; url: string; body: unknown };
 type Handler = (body: unknown) => Response | Promise<Response>;
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
@@ -367,6 +369,11 @@ describe('Shell and keyboard', () => {
 });
 
 describe('CP UI files', () => {
+  it('script checks are case-insensitive', () => {
+    for (const tag of ['<SCRIPT>', '<Script src="x">', '<script >', '<sCrIpT>']) {
+      expect(tag.match(SCRIPT_TAG), tag).toEqual([tag]);
+    }
+  });
   const root = fileURLToPath(new URL('../worker/cp-ui/', import.meta.url));
   const list = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? list(join(dir, entry.name)) : [join(dir, entry.name)]);
   it('contains exactly the P6 files', () => {
@@ -378,7 +385,7 @@ describe('CP UI files', () => {
     const html = readFileSync(join(root, 'index.html'), 'utf8');
     expect(html).toContain('<meta name="robots" content="noindex,nofollow">');
     expect(html).toContain('<meta name="referrer" content="no-referrer">');
-    expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script type="module" src="/app.js">']);
+    expect(html.match(SCRIPT_TAG)).toEqual(['<script type="module" src="/app.js">']);
     expect(html).not.toMatch(/<script>|<style|style=|\son[a-z]+=/i);
     expect(html).toMatch(/<body>\s*<a class="skip" href="#main">Skip to content<\/a>/);
     for (const part of ['<link rel="stylesheet" href="/cp.css">', 'id="banner" role="alert"', 'id="status" role="status" aria-live="polite"', '<main id="main" tabindex="-1">', '<html lang="en">']) expect(html).toContain(part);
