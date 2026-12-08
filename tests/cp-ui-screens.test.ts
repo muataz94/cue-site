@@ -426,3 +426,75 @@ it('keeps a typed proposal note after another card re-renders and submits it unc
   expect(h.calls.at(-1)).toEqual({ method: 'POST', url: '/api/admin/proposals/' + first.id + '/approve', body: { note: noteText } });
 });
 
+
+
+function reviewCard(doc: FakeDocument, id: string): FakeElement {
+  const heading = doc.getElementById('card-' + id);
+  if (heading === null || heading.parent === null) throw new Error('missing review card');
+  return heading.parent;
+}
+
+it.each(['entity', 'proposal'])('keeps one decision in flight per card for %s (L-2)', async (kind) => {
+  let release: (response: Response) => void = () => undefined;
+  const pending = new Promise<Response>((resolve) => { release = resolve; });
+  const id = kind === 'entity' ? skillA.id : proposal().id;
+  const path = kind === 'entity' ? '/api/admin/skills/' + id + '/transition' : '/api/admin/proposals/' + id + '/approve';
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody({ entities: kind === 'entity' ? [skillA, templateB] : [templateB], proposals: kind === 'proposal' ? [proposal()] : [] })),
+    [path]: () => pending,
+  });
+  await h.app.start('#/review');
+  const statusWrites = vi.spyOn(h.status, 'replaceChildren');
+  const approve = oneByText(reviewCard(h.doc, id), 'Approve', 'button');
+  approve.dispatch('click');
+  approve.dispatch('click');
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  const current = reviewCard(h.doc, id);
+  expect(oneByText(current, 'Approve', 'button').hasAttribute('disabled')).toBe(true);
+  const reject = byTag(current, 'button').find((button) => button.getAttribute('id') === 'reject-' + id);
+  if (reject === undefined) throw new Error('missing reject');
+  expect(reject.hasAttribute('disabled')).toBe(true);
+  reject.dispatch('click');
+  reject.dispatch('click');
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  expect(oneByText(reviewCard(h.doc, templateB.id), 'Approve', 'button').hasAttribute('disabled')).toBe(false);
+  release(json(200, {}));
+  await flush();
+  expect(h.doc.getElementById('card-' + id)).toBeNull();
+  expect(badgeLink(h.nav)?.getAttribute('aria-label')).toBe('Review, 1 waiting');
+  expect(h.status.textContent).toBe('Approved.');
+  expect(statusWrites).toHaveBeenCalledTimes(1);
+  expect(h.doc.activeElement?.getAttribute('id')).toBe('card-' + templateB.id);
+});
+
+it.each([
+  { kind: 'entity', network: false }, { kind: 'entity', network: true },
+  { kind: 'proposal', network: false }, { kind: 'proposal', network: true },
+])('re-enables $kind after network=$network and permits one retry (L-2)', async ({ kind, network }) => {
+  let release: (response: Response) => void = () => undefined;
+  let fail: (error: Error) => void = () => undefined;
+  const pending = new Promise<Response>((resolve, reject) => { release = resolve; fail = reject; });
+  const id = kind === 'entity' ? skillA.id : proposal().id;
+  const path = kind === 'entity' ? '/api/admin/skills/' + id + '/transition' : '/api/admin/proposals/' + id + '/approve';
+  const h = harness({
+    'GET /api/admin/review': () => json(200, reviewBody({ entities: kind === 'entity' ? [skillA, templateB] : [templateB], proposals: kind === 'proposal' ? [proposal()] : [] })),
+    [path]: [() => pending, () => json(200, {})],
+  });
+  await h.app.start('#/review');
+  oneByText(reviewCard(h.doc, id), 'Approve', 'button').dispatch('click');
+  if (network) fail(new Error('offline'));
+  else release(json(409, { error: { code: 'conflict', message: 'SENTINEL-MSG' } }));
+  await flush();
+  expect(h.banner.textContent).toContain(network ? 'Could not reach the control panel. Check your connection.' : 'This item changed elsewhere. Reload to see the latest version.');
+  expect(h.banner.textContent).not.toContain('SENTINEL-MSG');
+  const current = reviewCard(h.doc, id);
+  expect(oneByText(current, 'Approve', 'button').hasAttribute('disabled')).toBe(false);
+  expect(h.doc.getElementById('reject-' + id)?.hasAttribute('disabled')).toBe(false);
+  oneByText(current, 'Approve', 'button').dispatch('click');
+  await flush();
+  expect(h.calls.filter((call) => call.method === 'POST')).toHaveLength(2);
+  expect(h.doc.getElementById('card-' + id)).toBeNull();
+});
+
