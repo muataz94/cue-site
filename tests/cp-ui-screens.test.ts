@@ -12,7 +12,7 @@ import { FakeDocument, byAttr, byTag, byText, elements, oneByText, type FakeElem
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-const SCRIPT_TAG = /<script\b[^>]*>/g;
+const SCRIPT_TAG = /<script\b[^>]*>/gi;
 
 type Call = { method: string; url: string; body: unknown };
 type Handler = (body: unknown) => Response | Promise<Response>;
