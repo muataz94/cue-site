@@ -8,12 +8,13 @@ import { renderBanner } from './lib/errors.js';
 import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
 import { showReview } from './review.js';
+import { showPrompts } from './prompts.js';
 import { showSync } from './sync.js';
 
 
 /** @param {string} title @returns {(ctx: ScreenCtx) => void} */
 const pendingScreen = (title) => (ctx) => { mount(ctx.doc, ctx.main, h('h1', { id: 'screen-title', tabindex: -1 }, title)); };
-const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': pendingScreen('Prompts'), '#/skills': pendingScreen('Skills'), '#/templates': pendingScreen('Templates'), '#/sync': showSync, '#/ai-access': pendingScreen('AI access'), '#/settings': pendingScreen('Settings'), '#/audit': showAudit });
+const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': showPrompts, '#/skills': pendingScreen('Skills'), '#/templates': pendingScreen('Templates'), '#/sync': showSync, '#/ai-access': pendingScreen('AI access'), '#/settings': pendingScreen('Settings'), '#/audit': showAudit });
 
 /**
  * @param {string} hash
