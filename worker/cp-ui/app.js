@@ -5,6 +5,7 @@
 import { createApi } from './lib/api.js';
 import { h, mount } from './lib/dom.js';
 import { renderBanner } from './lib/errors.js';
+import { showAiAccess } from './ai-access.js';
 import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
 import { showReview } from './review.js';
@@ -54,6 +55,8 @@ export function createApp(deps) {
   const badge = { count: null, truncated: false };
   let current = '#/overview';
   let shown = '';
+  /** @type {(() => void) | null} */
+  let leave = null;
 
   const paintNav = () => {
     const label = badge.count === null ? null : `${badge.count}${badge.truncated ? '+' : ''}`;
@@ -80,6 +83,9 @@ export function createApp(deps) {
   };
   /** @param {string} hash */
   async function route(hash) {
+    // P25: the leaving screen drops its secrets before anything else renders.
+    leave?.();
+    leave = null;
     shown = hash;
     current = routeOf(hash);
     clearBanner();
@@ -87,6 +93,7 @@ export function createApp(deps) {
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
     if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
     else if (current === '#/templates') await showTemplates(ctx, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
+    else if (current === '#/ai-access') leave = await showAiAccess(ctx, deps.copyText ?? (async () => false));
     else await ROUTES[routeOf(hash)](ctx);
     deps.doc.getElementById('screen-title')?.focus();
   }
