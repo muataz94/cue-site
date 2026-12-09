@@ -58,7 +58,7 @@ export function fieldExtras(state, field) {
 }
 /** @param {EditorState} state */
 export function arabicPreview(state) {
-  return [h('h2', {}, 'Arabic preview'), h('p', {}, formatValue(state.draft.nameAr ?? state.draft.displayName)), h('p', {}, formatValue(state.draft.descAr ?? state.draft.descriptionAr))];
+  return [h('h2', {}, 'Arabic preview'), ...(state.kind === 'skill' ? [h('p', {}, formatValue(state.draft.descriptionAr))] : [h('p', {}, formatValue(state.draft.nameAr)), h('p', {}, formatValue(state.draft.descAr))])];
 }
 /** @param {Doc} doc @param {EditorState} state @param {string} key */
 export function refreshEditor(doc, state, key) {
