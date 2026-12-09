@@ -40,7 +40,7 @@ export function createApi(fetchFn) {
     try { response = await fetchFn(path, init); } catch { return failure(0, 'network'); }
     // Access answers an ended session with a redirect to its login page.
     if (response.type === 'opaqueredirect' || response.status === 0 || (response.status >= 300 && response.status < 400)) return failure(response.status, 'unauthorized');
-    const fallback = response.status === 401 || response.status === 403 ? 'unauthorized' : 'internal';
+    const fallback = response.status === 401 ? 'unauthorized' : response.status === 403 ? 'access_denied' : 'internal';
     /** @type {unknown} */
     let data;
     try { data = JSON.parse(await response.text()); } catch { return failure(response.status, fallback); }

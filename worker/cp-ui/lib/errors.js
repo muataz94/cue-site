@@ -7,6 +7,7 @@ import { h } from './dom.js';
 /** @type {Readonly<Record<string, string>>} */
 const TEXT = Object.freeze({
   unauthorized: 'Your session has ended. Reload the page to sign in again.',
+  access_denied: 'Access denied. Check you are signed in with the owner account.',
   forbidden: 'This account cannot use the control panel.',
   not_found: 'This item no longer exists. Reload the list.',
   conflict: 'This item changed elsewhere. Reload to see the latest version.',
@@ -24,7 +25,7 @@ const FIELD_TEXT = Object.freeze({
   not_found: 'Not found on GitHub, or private.',
 });
 
-const RELOAD = new Set(['unauthorized', 'not_found', 'conflict']);
+const RELOAD = new Set(['unauthorized', 'access_denied', 'not_found', 'conflict']);
 
 /**
  * @param {ErrorLike} error
