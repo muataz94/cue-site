@@ -446,7 +446,7 @@ it.each(['entity', 'proposal'].flatMap((kind) => ['approved', 'rejected'].map((d
     let requests = 0;
     const ctx: Parameters<typeof showReview>[0] = {
       doc, main, now: () => Date.parse('2026-12-07T12:00:00Z'),
-      timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => clearTimeout(handle) },
+      timers: { set: () => 1, clear: () => undefined },
       api: {
         get: async () => ({ ok: true, status: 200, data: reviewBody({ entities: kind === 'entity' ? [skillA] : [], proposals: kind === 'proposal' ? [proposal()] : [] }) }),
         post: async () => { requests += 1; if (requests === 1) throw new Error('SENTINEL-THROWN'); return { ok: true, status: 200, data: {} }; },
