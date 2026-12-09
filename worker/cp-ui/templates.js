@@ -4,7 +4,7 @@
 /** @import { ScreenCtx } from './lib/dom.js' */
 import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
-import { extLink, focusById, h, mount } from './lib/dom.js';
+import { extLink, focusById, h, mount, safeHref } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
 import { editorSelects, refreshEditor, renderEditor } from './lib/editor.js';
 import { TEMPLATE_CATEGORIES, TEMPLATE_SLUG, changedFields, descriptors, prepareSave } from './lib/fields.js';
@@ -103,7 +103,7 @@ async function showTemplateEditor(ctx, id, navigate) {
   /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, otherErrors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
   const state = { item: data.item, draft: { ...data.item }, errors: {}, otherErrors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
   const placementsHint = () => PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.');
-  const previewLink = () => extLink(formatValue(state.draft.previewUrl), 'Open preview');
+  const previewLink = () => safeHref(state.draft.previewUrl) === null ? h('p', {}, 'No preview link yet.') : extLink(formatValue(state.draft.previewUrl), 'Open preview');
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: (label) => { paint(); if (label === 'Confirm delete') focusById(ctx.doc, 'confirm-delete'); } });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
