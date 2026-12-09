@@ -7,10 +7,11 @@ How to connect an AI coding tool to Cue through the `cue-ai` MCP server. This pa
 - Create tokens in the control panel, screen **AI access**. One token belongs to one tool: Claude Code, Codex CLI, OpenCode or Gemini CLI.
 - **Read only** (`read`): the tools `list_items` and `get_item`.
 - **Read and propose** (`draft`): all eight tools: `list_items`, `get_item`, `import_skill`, `propose_create`, `propose_update`, `propose_delete`, `list_my_proposals`, `withdraw_proposal`.
+- `import_skill` creates the skill directly with status `pending_review` and `created_by` `token:<id>`; it is not a proposal, does not appear in `list_my_proposals`, appears in Review as a skill waiting for approval, and goes live only after the owner approves it.
 - A token expires after 90 days. At most 3 active tokens per tool.
 - The token is shown once, when you create it. Copy it then; it cannot be shown again.
 - Disable, enable or revoke a token in **AI access**.
-- AI tools never approve, publish, hide, delete, schedule or change placement. Every proposal waits in **Review** for the owner.
+- AI tools never approve, publish, hide, delete, schedule or change placement. Every proposal and every imported skill waits in **Review** for the owner.
 
 ## 2. Owner limits
 
