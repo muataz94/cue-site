@@ -5,7 +5,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
 import { renderAudit } from '../worker/cp-ui/audit.js';
 import { renderOverview, parseOverview } from '../worker/cp-ui/overview.js';
-import { parseReview, renderReview } from '../worker/cp-ui/review.js';
+import { parseReview, renderReview, showReview } from '../worker/cp-ui/review.js';
+import { mount } from '../worker/cp-ui/lib/dom.js';
+import { renderBanner } from '../worker/cp-ui/lib/errors.js';
 import { AUTO_PUBLISH_WARNING, renderSync } from '../worker/cp-ui/sync.js';
 import { FakeDocument, byAttr, byTag, byText, elements, oneByText, type FakeElement } from './helpers/fake-dom';
 
@@ -433,6 +435,43 @@ function reviewCard(doc: FakeDocument, id: string): FakeElement {
   if (heading === null || heading.parent === null) throw new Error('missing review card');
   return heading.parent;
 }
+
+it.each(['entity', 'proposal'].flatMap((kind) => ['approved', 'rejected'].map((decision) => ({ kind, decision }))))(
+  'clears in-flight after a thrown $kind $decision decision and allows one retry (FU-a)', async ({ kind, decision }) => {
+    const doc = new FakeDocument();
+    const main = doc.createElement('main');
+    const banner = doc.createElement('div');
+    doc.body.append(main, banner);
+    const id = kind === 'entity' ? skillA.id : proposal().id;
+    let requests = 0;
+    const ctx: Parameters<typeof showReview>[0] = {
+      doc, main, now: () => Date.parse('2026-12-07T12:00:00Z'),
+      timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => clearTimeout(handle) },
+      api: {
+        get: async () => ({ ok: true, status: 200, data: reviewBody({ entities: kind === 'entity' ? [skillA] : [], proposals: kind === 'proposal' ? [proposal()] : [] }) }),
+        post: async () => { requests += 1; if (requests === 1) throw new Error('SENTINEL-THROWN'); return { ok: true, status: 200, data: {} }; },
+        patch: async () => ({ ok: true, status: 200, data: {} }),
+      },
+      showError: (error) => mount(doc, banner, renderBanner(error, { onReload: () => undefined, onDismiss: () => undefined })),
+      say: () => undefined, setBadge: () => undefined,
+    };
+    await showReview(ctx);
+    if (decision === 'approved') oneByText(reviewCard(doc, id), 'Approve', 'button').dispatch('click');
+    else {
+      oneByText(reviewCard(doc, id), 'Reject', 'button').dispatch('click');
+      doc.getElementById('reject-' + id)?.dispatch('click');
+    }
+    await flush();
+    expect(requests).toBe(1);
+    expect(banner.textContent).toContain('Something went wrong on the server. Try again.');
+    expect(banner.textContent).not.toContain('SENTINEL-THROWN');
+    expect(oneByText(reviewCard(doc, id), 'Approve', 'button').hasAttribute('disabled')).toBe(false);
+    expect(doc.getElementById('reject-' + id)?.hasAttribute('disabled')).toBe(false);
+    oneByText(reviewCard(doc, id), 'Approve', 'button').dispatch('click');
+    await flush();
+    expect(requests).toBe(2);
+  },
+);
 
 it.each(['entity', 'proposal'])('keeps one decision in flight per card for %s (L-2)', async (kind) => {
   let release: (response: Response) => void = () => undefined;
