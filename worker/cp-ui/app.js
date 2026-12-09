@@ -10,14 +10,15 @@ import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
 import { showReview } from './review.js';
 import { showPrompts } from './prompts.js';
+import { showSettings } from './settings.js';
 import { showSkills } from './skills.js';
 import { showSync } from './sync.js';
 import { showTemplates } from './templates.js';
 
 
-/** @param {string} title @returns {(ctx: ScreenCtx) => void} */
-const pendingScreen = (title) => (ctx) => { mount(ctx.doc, ctx.main, h('h1', { id: 'screen-title', tabindex: -1 }, title)); };
-const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': showPrompts, '#/skills': pendingScreen('Skills'), '#/templates': pendingScreen('Templates'), '#/sync': showSync, '#/ai-access': pendingScreen('AI access'), '#/settings': pendingScreen('Settings'), '#/audit': showAudit });
+// Skills, Templates, AI access and Settings take extra arguments, so route() calls them directly.
+const inRoute = () => undefined;
+const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': showPrompts, '#/skills': inRoute, '#/templates': inRoute, '#/sync': showSync, '#/ai-access': inRoute, '#/settings': inRoute, '#/audit': showAudit });
 
 /**
  * @param {string} hash
@@ -93,6 +94,7 @@ export function createApp(deps) {
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
     if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
     else if (current === '#/templates') await showTemplates(ctx, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
+    else if (current === '#/settings') leave = await showSettings(ctx);
     else if (current === '#/ai-access') leave = await showAiAccess(ctx, deps.copyText ?? (async () => false));
     else await ROUTES[routeOf(hash)](ctx);
     deps.doc.getElementById('screen-title')?.focus();
