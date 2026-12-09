@@ -64,5 +64,7 @@ export function createApi(fetchFn) {
     post: (path, body) => call('POST', path, body),
     /** @param {string} path @param {Record<string, unknown>} body */
     patch: (path, body) => call('PATCH', path, body),
+    /** @param {string} path @param {Record<string, unknown>} body */
+    delete: (path, body) => call('DELETE', path, body),
   };
 }

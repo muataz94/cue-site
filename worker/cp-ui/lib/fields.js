@@ -23,7 +23,7 @@ export function descriptors(kind) {
   const keys = kind === 'prompt' ? KEYS.prompt : kind === 'skill' ? KEYS.skill : kind === 'template' ? KEYS.template : [];
   return keys.map((key) => ({
     key, label: Object.hasOwn(LABELS, key) ? LABELS[key] ?? key : key.replace(/([A-Z])/g, ' $1').replace(/^./, (letter) => letter.toUpperCase()),
-    type: CHECKBOXES.has(key) ? 'checkbox' : TEXTAREAS.has(key) ? 'textarea' : NUMBERS.has(key) ? 'number' : URLS.has(key) ? 'url' : DATES.has(key) ? 'datetime' : key === 'tags' || key === 'needsCheck' ? 'tags' : ['categoryOverride', 'category', 'kind', 'language', 'licenseSpdx'].includes(key) ? 'select' : 'text',
+    type: CHECKBOXES.has(key) ? 'checkbox' : TEXTAREAS.has(key) ? 'textarea' : NUMBERS.has(key) ? 'number' : URLS.has(key) ? 'url' : DATES.has(key) ? 'datetime' : key === 'tags' || key === 'needsCheck' ? 'tags' : ['categoryOverride', 'kind', 'language', 'licenseSpdx'].includes(key) || (key === 'category' && kind === 'template') ? 'select' : 'text',
     ...(key.endsWith('Ar') ? { ar: true } : {}),
     ...(key === 'slug' || key === 'kind' || key === 'category' ? { requiredHint: true } : {}),
     ...(key === 'descriptionEn' || key === 'descriptionAr' || key === 'descEn' || key === 'descAr' ? { maxlength: 280, rows: 3 } : {}),
@@ -49,3 +49,9 @@ export function changedFields(original, current, keys) {
 export const tagsFromText = (text) => text.split(/[,\n]/).map((part) => part.trim()).filter(Boolean);
 /** @param {readonly string[]} tags */
 export const tagsToText = (tags) => tags.join(', ');
+
+// Mirrors parseGithubRepoUrl in src/lib/cp/validate.ts for a browser-side hint.
+const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:\/tree\/[^?#]{1,200})?\/?$/i;
+/** @param {string} value */
+export const validGithubRepoUrl = (value) => [...value].length <= 300 && !/[\s\u0000-\u001F\u007F-\u009F\u200B\uFEFF\u202A-\u202E\u2066-\u2069]/u.test(value)
+  && !/%2e/i.test(value) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(value) && GITHUB_REPO.test(value);

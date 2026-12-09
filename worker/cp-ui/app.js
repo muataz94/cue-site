@@ -9,6 +9,7 @@ import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
 import { showReview } from './review.js';
 import { showPrompts } from './prompts.js';
+import { showSkills } from './skills.js';
 import { showSync } from './sync.js';
 
 
@@ -81,7 +82,8 @@ export function createApp(deps) {
     clearBanner();
     mount(deps.doc, status, null);
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
-    await ROUTES[routeOf(hash)](ctx);
+    if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, route);
+    else await ROUTES[routeOf(hash)](ctx);
     deps.doc.getElementById('screen-title')?.focus();
   }
   /** @param {string} hash */

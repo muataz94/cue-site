@@ -1,0 +1,125 @@
+// @ts-check
+// Skills are imported from GitHub, then edited through the owner field allowlist.
+/** @import { ScreenCtx } from './lib/dom.js' */
+import { createConfirm } from './lib/confirm.js';
+import { focusById, h, mount } from './lib/dom.js';
+import { fieldText } from './lib/errors.js';
+import { renderEditor } from './lib/editor.js';
+import { changedFields, descriptors, validGithubRepoUrl } from './lib/fields.js';
+import { formatUtc } from './lib/format.js';
+import { statusInfo } from './lib/status.js';
+
+const STATUSES = ['draft', 'pending_review', 'approved', 'published', 'rejected', 'hidden'];
+/** @param {unknown} value @returns {value is Record<string, unknown>} */
+const plain = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * @param {ScreenCtx} ctx
+ * @param {string | null} id
+ * @param {(hash: string) => Promise<void>} navigate
+ */
+export async function showSkills(ctx, id, navigate) {
+  if (id !== null) { await showSkillEditor(ctx, id, navigate); return; }
+  /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, url: string, urlError: string }} */
+  const state = { items: [], status: '', selected: '', cursor: null, url: '', urlError: '' };
+  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+    h('h1', { id: 'screen-title', tabindex: -1 }, 'Skills'),
+    h('form', { on: { submit: () => { void importSkill(); } } },
+      h('label', { for: 'skill-url' }, 'GitHub repository URL'),
+      h('input', { id: 'skill-url', name: 'url', type: 'url', required: true, maxlength: 300, value: state.url, 'aria-describedby': state.urlError ? 'skill-url-error' : undefined, on: { change: (info) => { state.url = info.value; state.urlError = ''; } } }),
+      state.urlError ? h('small', { id: 'skill-url-error' }, state.urlError) : null,
+      h('button', { type: 'button', on: { click: () => { void importSkill(); } } }, 'Import')),
+    h('label', { for: 'skill-status' }, 'Status'),
+    h('select', { id: 'skill-status', name: 'status', value: state.selected, on: { change: (info) => { state.selected = info.value; } } }, h('option', { value: '' }, 'All'), STATUSES.map((status) => h('option', { value: status }, status))),
+    h('button', { type: 'button', on: { click: () => { state.status = state.selected; void load(); } } }, 'Apply'),
+    state.items.length === 0 ? h('p', {}, state.status === '' ? 'No skills yet. Import one from a GitHub link above.' : 'No skills match this filter.') :
+      h('ul', {}, state.items.map((item) => h('li', {}, h('h2', {}, String(item.displayName ?? '')),
+        h('p', {}, `${String(item.repoOwner ?? '')}/${String(item.repoName ?? '')}`),
+        h('p', {}, statusInfo({ kind: 'skill', status: String(item.status ?? ''), rev: Number(item.rev ?? 0), factsStatus: typeof item.factsStatus === 'string' ? item.factsStatus : undefined }, ctx.now()).labels.join(', ')),
+        h('p', {}, `Updated: ${formatUtc(item.updatedAt)}`), h('a', { href: `#/skills/${String(item.id ?? '')}` }, 'Open')))),
+    state.cursor === null ? null : h('button', { type: 'button', on: { click: () => { void load(state.cursor); } } }, 'Load more')));
+  /** @param {string | null} cursor */
+  async function load(cursor = null) {
+    const query = new URLSearchParams();
+    if (state.status !== '') query.set('status', state.status);
+    if (cursor !== null) query.set('cursor', cursor);
+    const result = await ctx.api.get(`/api/admin/skills${query.size ? `?${query}` : ''}`);
+    if (!result.ok) { ctx.showError(result); return; }
+    const data = plain(result.data) ? result.data : {};
+    const items = Array.isArray(data.items) ? data.items.filter(plain) : [];
+    state.items = cursor === null ? items : [...state.items, ...items];
+    state.cursor = typeof data.nextCursor === 'string' ? data.nextCursor : null;
+    paint();
+  }
+  async function importSkill() {
+    if (!validGithubRepoUrl(state.url)) { state.urlError = 'Not a GitHub repository link.'; paint(); focusById(ctx.doc, 'skill-url'); return; }
+    const result = await ctx.api.post('/api/admin/skills/import', { url: state.url });
+    if (!result.ok) {
+      if (result.fields.url !== undefined) { state.urlError = fieldText(result.fields.url); paint(); focusById(ctx.doc, 'skill-url'); }
+      else ctx.showError(result);
+      return;
+    }
+    const data = plain(result.data) ? result.data : {};
+    const skill = plain(data.skill) ? data.skill : null;
+    if (skill === null || typeof skill.id !== 'string') return;
+    await navigate(`#/skills/${skill.id}`);
+    ctx.say('Imported. Check the fields marked Check it.');
+  }
+  await load();
+}
+
+/** @param {ScreenCtx} ctx @param {string} id @param {(hash: string) => Promise<void>} navigate */
+async function showSkillEditor(ctx, id, navigate) {
+  const loaded = await ctx.api.get(`/api/admin/skills/${id}`);
+  if (!loaded.ok) { ctx.showError(loaded); return; }
+  const data = plain(loaded.data) ? loaded.data : {};
+  if (!plain(data.item)) return;
+  /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, approveAnyway: boolean }} */
+  const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, approveAnyway: false };
+  const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
+  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+    h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill')),
+    renderEditor({ kind: 'skill', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
+      change: (key, value) => { state.draft[key] = value; delete state.errors[key]; paint(); },
+      save: () => { void save(); }, transition: (to) => { void transition(to); }, delete: () => confirm.press(),
+    }),
+    state.item.licenseSpdx === null ? h('div', {}, h('label', { for: 'approve-anyway' }, 'Approve without a licence'),
+      h('input', { id: 'approve-anyway', name: 'approveAnyway', type: 'checkbox', checked: state.approveAnyway, on: { change: (info) => { state.approveAnyway = info.checked; } } }),
+      state.errors.approveAnyway ? h('small', { id: 'e-approveAnyway' }, state.errors.approveAnyway) : null) : null,
+    confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
+  /** @param {Record<string, string>} fields */
+  function showFields(fields) {
+    state.errors = Object.fromEntries(Object.entries(fields).map(([key, rule]) => [key, fieldText(rule)]));
+    paint();
+    const first = Object.keys(fields)[0]; if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+  }
+  /** @param {unknown} response */
+  function accept(response) {
+    const body = plain(response) ? response : {};
+    if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
+  }
+  async function save() {
+    const fields = changedFields(state.item, state.draft, descriptors('skill').map((field) => field.key));
+    if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
+    const missing = descriptors('skill').find((field) => field.requiredHint && (state.draft[field.key] === '' || state.draft[field.key] === null));
+    if (missing !== undefined) { showFields({ [missing.key]: 'required' }); return; }
+    state.busy = true; paint();
+    const result = await ctx.api.patch(`/api/admin/skills/${id}`, { rev: state.item.rev, fields });
+    state.busy = false;
+    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields); else ctx.showError(result); return; }
+    accept(result.data); ctx.say('Saved.');
+  }
+  /** @param {string} to */
+  async function transition(to) {
+    const body = { to, rev: state.item.rev, ...(to === 'approved' && state.approveAnyway ? { approveAnyway: true } : {}) };
+    const result = await ctx.api.post(`/api/admin/skills/${id}/transition`, body);
+    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields); else ctx.showError(result); return; }
+    accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+  }
+  async function remove() {
+    const result = await ctx.api.delete(`/api/admin/skills/${id}`, { rev: state.item.rev });
+    if (!result.ok) { ctx.showError(result); return; }
+    await navigate('#/skills'); ctx.say('Deleted.');
+  }
+  paint();
+}
