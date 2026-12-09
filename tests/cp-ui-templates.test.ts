@@ -40,7 +40,7 @@ it('lists templates with schedule labels and shows the empty state', async () =>
   expect(h.main.textContent).toContain('t-one');
   expect(h.main.textContent).toContain('Scheduled for 2026-12-31 09:00 UTC');
   expect(h.main.textContent).toContain('Ended 2026-12-01 00:00 UTC');
-  expect(byAttr(h.main, 'href', `#/templates/${id}`)).toHaveLength(1);
+  expect(oneByText(h.main, 'Open t-one', 'button').hasAttribute('href')).toBe(false);
   const empty = harness(() => json({ items: [], nextCursor: null }));
   await empty.app.route('#/templates');
   expect(empty.main.textContent).toContain('No templates yet. Create one above.');
