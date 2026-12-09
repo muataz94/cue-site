@@ -35,10 +35,10 @@ it('lists skills, rejects a bad import and opens a successful import', async () 
   expect(h.main.textContent).toContain('Not a GitHub repository link.');
   input.value = 'https://github.com/a/b'; input.dispatch('change');
   oneByText(h.main, 'Import', 'button').dispatch('click');
-  await vi.waitFor(() => expect(h.calls.at(-1)?.url).toBe('/api/admin/skills/import'));
-  expect(JSON.parse(String(h.calls.at(-1)?.init.body))).toEqual({ url: 'https://github.com/a/b' });
+  await vi.waitFor(() => expect(h.calls.some((call) => call.url === '/api/admin/skills/import')).toBe(true));
+  expect(JSON.parse(String(h.calls.find((call) => call.url === '/api/admin/skills/import')?.init.body))).toEqual({ url: 'https://github.com/a/b' });
   await vi.waitFor(() => expect(h.main.textContent).toContain('Check it'));
-  expect(h.main.textContent).toContain('Imported. Check the fields marked Check it.');
+  expect(h.doc.getElementById('status')?.textContent).toContain('Imported. Check the fields marked Check it.');
 });
 
 it('edits only owner fields and maps server field errors', async () => {
