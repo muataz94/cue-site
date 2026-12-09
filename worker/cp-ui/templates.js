@@ -1,5 +1,6 @@
 // @ts-check
 // Templates: a small create form, the list, and the shared editor with template-only hints.
+/** @import { ApiError } from './lib/api.js' */
 /** @import { ScreenCtx } from './lib/dom.js' */
 import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
@@ -94,12 +95,13 @@ async function showTemplateEditor(ctx, id, navigate) {
   const data = plain(loaded.data) ? loaded.data : {};
   if (!plain(data.item)) return;
   const live = plain(data.live) && Array.isArray(data.live.missing) ? data.live.missing.filter((key) => typeof key === 'string') : [];
-  /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
-  const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
+  /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, otherErrors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
+  const state = { item: data.item, draft: { ...data.item }, errors: {}, otherErrors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template')),
+    Object.keys(state.otherErrors).length === 0 ? null : h('ul', { id: 'other-errors', tabindex: -1 }, Object.entries(state.otherErrors).map(([key, rule]) => h('li', {}, `${missingLabel(key)}: ${fieldText(rule)}`))),
     state.missing.length === 0 ? null : h('div', { role: 'note' }, h('p', {}, 'Missing for Live:'), h('ul', {}, state.missing.map((key) => h('li', {}, missingLabel(key))))),
     renderEditor({ kind: 'template', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
       change: (key, value) => { state.draft[key] = value; delete state.errors[key]; paint(); },
@@ -118,12 +120,17 @@ async function showTemplateEditor(ctx, id, navigate) {
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
     setSelects(ctx.doc, editorSelects('template', state.draft));
   };
-  /** @param {Record<string, string>} fields */
-  function showFields(fields) {
-    state.errors = Object.fromEntries(Object.entries(fields).map(([key, rule]) => [key, fieldText(rule)]));
+  /** @param {Record<string, string>} fields @param {ApiError} [result] */
+  function showFields(fields, result) {
+    const placed = (/** @type {string} */ key) => descriptors('template').some((field) => field.key === key) || state.missing.includes(key);
+    state.errors = Object.fromEntries(Object.entries(fields).filter(([key]) => placed(key)).map(([key, rule]) => [key, fieldText(rule)]));
+    state.otherErrors = Object.fromEntries(Object.entries(fields).filter(([key]) => !placed(key)));
+    if (Object.keys(state.otherErrors).length > 0 && result !== undefined) ctx.showError(result);
     paint();
-    const first = Object.keys(fields)[0]; if (first !== undefined) focusById(ctx.doc, `f-${first}`);
+    const first = Object.keys(fields).find(placed);
+    focusById(ctx.doc, first === undefined ? 'other-errors' : `f-${first}`);
   }
+
   /**
    * The file the owner picked for a slot; a repaint empties the input, so the last pick is kept in state.
    * @param {string} slot
@@ -161,7 +168,7 @@ async function showTemplateEditor(ctx, id, navigate) {
   }
   async function refreshSize() {
     const result = await ctx.api.post(`/api/admin/templates/${id}/download/refresh`, { rev: state.item.rev });
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields); else ctx.showError(result); return; }
+    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
     const body = plain(result.data) ? result.data : {};
     keep(plain(body.item) ? { ...body.item } : null, ['downloadBytes']); ctx.say('Download size updated.');
   }
@@ -171,32 +178,36 @@ async function showTemplateEditor(ctx, id, navigate) {
    * @param {string[]} [fresh]
    */
   function keep(next, fresh = []) {
+    state.otherErrors = {};
     if (!plain(next)) { paint(); return; }
     const edits = changedFields(state.item, state.draft, descriptors('template').map((field) => field.key).filter((key) => !fresh.includes(key)));
     state.item = next; state.draft = { ...next, ...edits }; paint();
   }
   /** @param {unknown} response */
   function accept(response) {
+    state.otherErrors = {};
     const body = plain(response) ? response : {};
     if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
   }
   async function save() {
+    state.otherErrors = {};
     const { fields, errors } = prepareSave('template', state.item, state.draft);
     if (Object.keys(errors).length > 0) { showFields(errors); return; }
     if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
     state.busy = true; paint();
     const result = await ctx.api.patch(`/api/admin/templates/${id}`, { rev: state.item.rev, fields });
     state.busy = false;
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields); else { paint(); ctx.showError(result); } return; }
+    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else { paint(); ctx.showError(result); } return; }
     accept(result.data); ctx.say('Saved.');
   }
   /** @param {string} to */
   async function transition(to) {
+    state.otherErrors = {};
     const result = await ctx.api.post(`/api/admin/templates/${id}/transition`, { to, rev: state.item.rev });
     if (!result.ok) {
       const required = Object.keys(result.fields).filter((key) => result.fields[key] === 'required');
       if (to === 'approved' && required.length > 0) state.missing = required;
-      if (Object.keys(result.fields).length > 0) showFields(result.fields); else ctx.showError(result);
+      if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result);
       return;
     }
     if (to === 'approved') state.missing = [];
