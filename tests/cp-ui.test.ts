@@ -334,10 +334,10 @@ it('refuses textarea value together with children (L-1)', () => {
 
 
 it.each([401, 403].flatMap((status) => ['html', 'empty', 'invalid'].map((kind) => ({ status, kind }))))(
-  'maps $status $kind bodies to unauthorized without throwing (I-2)', async ({ status, kind }) => {
+  'maps $status $kind bodies to the fixed access code without throwing (FU-b)', async ({ status, kind }) => {
     const body = kind === 'html' ? '<html>SENTINEL-HTML</html>' : kind === 'empty' ? '' : '{}';
     const api = createApi(async () => new Response(body, { status, headers: { 'Content-Type': kind === 'invalid' ? 'application/json' : 'text/html' } }));
-    await expect(api.get('/api/admin/review')).resolves.toMatchObject({ ok: false, code: 'unauthorized' });
+    await expect(api.get('/api/admin/review')).resolves.toMatchObject({ ok: false, code: status === 403 ? 'access_denied' : 'unauthorized' });
   },
 );
 
@@ -361,5 +361,17 @@ it('renders a fixed sign-in banner with Reload after an HTML 401, never the body
   expect(doc.body.textContent).not.toContain('SENTINEL-HTML');
   oneByText(doc.body, 'Reload', 'button').dispatch('click');
   expect(actions).toEqual(['reload']);
+});
+
+it('shows the fixed access denied banner and Reload after HTML 403 without exposing the body (FU-b)', async () => {
+  const api = createApi(async () => new Response('<html>SENTINEL-HTML</html>', { status: 403, headers: { 'Content-Type': 'text/html' } }));
+  const result = await api.get('/api/admin/review');
+  if (result.ok) throw new Error('expected an API failure');
+  const doc = new FakeDocument();
+  mount(doc, doc.body, renderBanner(result, { onReload: () => undefined, onDismiss: () => undefined }));
+  expect(doc.body.textContent).toContain('Access denied. Check you are signed in with the owner account.');
+  expect(doc.body.textContent).not.toContain('SENTINEL-HTML');
+  expect(byTag(doc.body, 'button').map((button) => button.textContent)).toEqual(['Reload', 'Dismiss']);
+  expect(bannerFor({ code: 'access_denied', retryAfter: null }).text).toBe('Access denied. Check you are signed in with the owner account.');
 });
 
