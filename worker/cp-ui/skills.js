@@ -119,6 +119,13 @@ async function showSkillEditor(ctx, id, navigate) {
     focusById(ctx.doc, first === undefined ? 'other-errors' : first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
   }
 
+  /** @param {unknown} next */
+  function keep(next) {
+    state.otherErrors = {};
+    if (!plain(next)) { paint(); return; }
+    const edits = changedFields(state.item, state.draft, descriptors('skill').map((field) => field.key));
+    state.item = next; state.draft = { ...next, ...edits }; paint();
+  }
   /** @param {unknown} response */
   function accept(response) {
     state.otherErrors = {};
@@ -152,7 +159,8 @@ async function showSkillEditor(ctx, id, navigate) {
     try {
       const result = await ctx.api.post(`/api/admin/skills/${id}/transition`, body);
       if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
-      accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+      const data = plain(result.data) ? result.data : {};
+      keep(data.item); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
     } finally {
       state.busy = false; paint();
       const first = Object.keys(state.errors)[0];

@@ -248,7 +248,8 @@ async function showTemplateEditor(ctx, id, navigate) {
         return;
       }
       if (to === 'approved') state.missing = [];
-      accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+      const data = plain(result.data) ? result.data : {};
+      keep(data.item); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
     } finally {
       state.busy = false; paint();
       const first = Object.keys(state.errors)[0];
