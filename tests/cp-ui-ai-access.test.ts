@@ -134,9 +134,9 @@ it('groups tokens by tool with state labels at a fixed now and hostile labels as
 
 it('disables and enables with one press and revokes only after the 4 s confirm', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  const h = harness((url, init) => init.method === 'PATCH' ? json({ token: token({ enabled: JSON.parse(String(init.body)).enabled === true }) }) : url.endsWith('/revoke') ? json({ token: token({ revokedAt: '2026-12-09T12:00:00Z' }) }) : json({ tokens: [token(), token({ id: 'tk_2', enabled: false })] }));
+  const h = harness((url, init) => init.method === 'PATCH' ? json({ token: token({ id: url.split('/')[4], enabled: JSON.parse(String(init.body)).enabled === true }) }) : url.endsWith('/revoke') ? json({ token: token({ id: url.split('/')[4], revokedAt: '2026-12-09T12:00:00Z' }) }) : json({ tokens: [token(), token({ id: 'tk_2', enabled: false })] }));
   await h.app.route('#/ai-access');
-  const row = (id: string) => byTag(h.main, 'li').find((el) => el.getAttribute('data-id') === id) ?? h.main;
+  const row = (id: string) => { const found = byTag(h.main, 'li').find((el) => el.getAttribute('data-id') === id); if (found === undefined) throw new Error(`missing token ${id}`); return found; };
   oneByText(row('tk_01HZX9ABCDEFGHJKMNPQRSTVWX'), 'Disable', 'button').dispatch('click');
   await vi.waitFor(() => expect(h.calls).toHaveLength(2));
   expect(h.calls[1]?.url).toBe('/api/admin/tokens/tk_01HZX9ABCDEFGHJKMNPQRSTVWX');
@@ -144,6 +144,8 @@ it('disables and enables with one press and revokes only after the 4 s confirm',
   oneByText(row('tk_2'), 'Enable', 'button').dispatch('click');
   await vi.waitFor(() => expect(h.calls).toHaveLength(3));
   expect(body(h.calls[2]?.init)).toEqual({ enabled: true });
+  await vi.waitFor(() => expect(byTag(row('tk_2'), 'button').map((el) => el.textContent)).toContain('Disable'));
+  expect(byTag(h.main, 'li')).toHaveLength(2);
   oneByText(row('tk_2'), 'Revoke', 'button').dispatch('click');
   expect(h.calls).toHaveLength(3);
   vi.advanceTimersByTime(4001);
@@ -154,5 +156,7 @@ it('disables and enables with one press and revokes only after the 4 s confirm',
   await vi.waitFor(() => expect(h.calls).toHaveLength(4));
   expect(h.calls[3]?.url).toBe('/api/admin/tokens/tk_2/revoke');
   expect(h.calls[3]?.init.method).toBe('POST');
+  await vi.waitFor(() => expect(row('tk_2').textContent).toContain('Revoked'));
+  expect(byTag(h.main, 'li')).toHaveLength(2);
   expect(body(h.calls[3]?.init)).toEqual({});
 });
