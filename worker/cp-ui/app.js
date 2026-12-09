@@ -5,19 +5,33 @@
 import { createApi } from './lib/api.js';
 import { h, mount } from './lib/dom.js';
 import { renderBanner } from './lib/errors.js';
+import { showAiAccess } from './ai-access.js';
 import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
 import { showReview } from './review.js';
+import { showPrompts } from './prompts.js';
+import { showSettings } from './settings.js';
+import { showSkills } from './skills.js';
 import { showSync } from './sync.js';
+import { showTemplates } from './templates.js';
 
 
-const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/sync': showSync, '#/audit': showAudit });
+// Skills, Templates, AI access and Settings take extra arguments, so route() calls them directly.
+const inRoute = () => undefined;
+const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': showPrompts, '#/skills': inRoute, '#/templates': inRoute, '#/sync': showSync, '#/ai-access': inRoute, '#/settings': inRoute, '#/audit': showAudit });
 
 /**
  * @param {string} hash
  * @returns {keyof typeof ROUTES}
  */
-const routeOf = (hash) => (hash === '#/review' || hash === '#/sync' || hash === '#/audit' ? hash : '#/overview');
+const routeOf = (hash) => {
+  if (hash === '#/overview' || hash === '#/review' || hash === '#/prompts' || hash === '#/skills' || hash === '#/templates' || hash === '#/sync' || hash === '#/ai-access' || hash === '#/settings' || hash === '#/audit') return hash;
+  if (/^#\/skills\/sk_[0-9A-HJKMNP-TV-Z]{26}$/.test(hash)) return '#/skills';
+  if (/^#\/templates\/tp_[0-9A-HJKMNP-TV-Z]{26}$/.test(hash)) return '#/templates';
+  if (hash.startsWith('#/skills/')) return '#/skills';
+  if (hash.startsWith('#/templates/')) return '#/templates';
+  return '#/overview';
+};
 
 /**
  * @param {Doc} doc
@@ -31,7 +45,7 @@ function region(doc, id) {
 }
 
 /**
- * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number }} deps
+ * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number, copyText?: (text: string) => Promise<boolean>, setHash?: (hash: string) => void }} deps
  */
 export function createApp(deps) {
   const nav = region(deps.doc, 'nav');
@@ -40,7 +54,13 @@ export function createApp(deps) {
   const main = region(deps.doc, 'main');
   /** @type {{ count: number | null, truncated: boolean }} */
   const badge = { count: null, truncated: false };
+  let routeId = 0;
+  /** @type {string | null} */
+  let pendingMessage = null;
   let current = '#/overview';
+  let shown = '';
+  /** @type {(() => void) | null} */
+  let leave = null;
 
   const paintNav = () => {
     const label = badge.count === null ? null : `${badge.count}${badge.truncated ? '+' : ''}`;
@@ -48,7 +68,12 @@ export function createApp(deps) {
       h('li', {}, h('a', { href: '#/overview' }, 'Overview')),
       h('li', {}, h('a', { href: '#/review', 'aria-label': label === null ? 'Review' : `Review, ${label} waiting` }, 'Review',
         label === null ? null : h('span', { class: 'badge' }, ` ${label}`))),
+      h('li', {}, h('a', { href: '#/prompts' }, 'Prompts')),
+      h('li', {}, h('a', { href: '#/skills' }, 'Skills')),
+      h('li', {}, h('a', { href: '#/templates' }, 'Templates')),
       h('li', {}, h('a', { href: '#/sync' }, 'YouTube sync')),
+      h('li', {}, h('a', { href: '#/ai-access' }, 'AI access')),
+      h('li', {}, h('a', { href: '#/settings' }, 'Settings')),
       h('li', {}, h('a', { href: '#/audit' }, 'Audit')),
       h('li', {}, h('a', { href: '/cdn-cgi/access/logout' }, 'Log out'))));
   };
@@ -62,11 +87,48 @@ export function createApp(deps) {
   };
   /** @param {string} hash */
   async function route(hash) {
+    const token = ++routeId;
+    // P25: the leaving screen drops its secrets before anything else renders.
+    leave?.();
+    leave = null;
+    shown = hash;
     current = routeOf(hash);
     clearBanner();
     mount(deps.doc, status, null);
+    if (pendingMessage !== null) { ctx.say(pendingMessage); pendingMessage = null; }
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
-    await ROUTES[routeOf(hash)](ctx);
+    const alive = () => token === routeId;
+    /** @type {El} */
+    const guarded = {
+      setAttribute: (name, value) => { if (alive()) main.setAttribute(name, value); },
+      addEventListener: (type, listener) => { if (alive()) main.addEventListener(type, listener); },
+      replaceChildren: (...nodes) => { if (alive()) main.replaceChildren(...nodes); },
+      append: (...nodes) => { if (alive()) main.append(...nodes); },
+      focus: () => { if (alive()) main.focus(); },
+    };
+    /** @type {ScreenCtx} */
+    const screen = { ...ctx, main: guarded, showError: (error) => { if (alive()) ctx.showError(error); }, say: (text) => { if (alive()) ctx.say(text); } };
+    /** @param {string} next @param {string} [message] */
+    const go = async (next, message) => {
+      if (!alive()) return;
+      pendingMessage = message ?? null;
+      await navigate(next);
+    };
+    if (current === '#/skills') await showSkills(screen, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
+    else if (current === '#/templates') await showTemplates(screen, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
+    else if (current === '#/settings' || current === '#/ai-access') {
+      const cleanup = current === '#/settings' ? await showSettings(screen) : await showAiAccess(screen, deps.copyText ?? (async () => false), alive);
+      if (alive()) leave = cleanup; else cleanup();
+    } else await ROUTES[routeOf(hash)](screen);
+    if (alive()) deps.doc.getElementById('screen-title')?.focus();
+  }
+  /**
+   * Screens open items here: the hash changes (Back and the address bar keep working) and the route renders once.
+   * @param {string} hash
+   */
+  async function navigate(hash) {
+    deps.setHash?.(hash);
+    await route(hash);
   }
   /** @param {string} hash */
   async function start(hash) {
@@ -80,7 +142,7 @@ export function createApp(deps) {
     }
     await route(hash);
   }
-  return { start, route };
+  return { start, route, shown: () => shown };
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -89,7 +151,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     fetchFn: (url, init) => fetch(url, init),
     timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => { if (typeof handle === 'number') clearTimeout(handle); } },
     now: () => Date.now(),
+    setHash: (hash) => { location.hash = hash; },
+    copyText: async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } },
   });
-  window.addEventListener('hashchange', () => { void app.route(location.hash); });
+  window.addEventListener('hashchange', () => { if (location.hash !== app.shown()) void app.route(location.hash); });
   void app.start(location.hash);
 }

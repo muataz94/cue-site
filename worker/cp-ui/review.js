@@ -170,28 +170,35 @@ export async function showReview(ctx) {
     const key = keyFor(id);
     if (inFlight[key]) return;
     inFlight[key] = true;
-    paint(null);
-    const order = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
-    const result = entity !== undefined
-      ? await ctx.api.post(`/api/admin/${entity.kind}s/${encodeURIComponent(entity.id)}/transition`, {
-        to, rev: entity.rev, ...(to === 'approved' && entity.kind === 'skill' && state.ticked[id] === true ? { approveAnyway: true } : {}),
-      })
-      : await ctx.api.post(`/api/admin/proposals/${encodeURIComponent(id)}/${to === 'approved' ? 'approve' : 'reject'}`, (state.notes[id] ?? '') === '' ? {} : { note: state.notes[id] });
-    delete inFlight[key];
-    if (!result.ok) {
-      if (result.code === 'validation_failed' && result.fields.approveAnyway !== undefined) state.fieldErrors[id] = fieldText(result.fields.approveAnyway);
-      ctx.showError(result);
+    /** @type {string | null} */
+    let focusId = null;
+    try {
       paint(null);
-      return;
+      const order = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
+      const result = entity !== undefined
+        ? await ctx.api.post(`/api/admin/${entity.kind}s/${encodeURIComponent(entity.id)}/transition`, {
+          to, rev: entity.rev, ...(to === 'approved' && entity.kind === 'skill' && state.ticked[id] === true ? { approveAnyway: true } : {}),
+        })
+        : await ctx.api.post(`/api/admin/proposals/${encodeURIComponent(id)}/${to === 'approved' ? 'approve' : 'reject'}`, (state.notes[id] ?? '') === '' ? {} : { note: state.notes[id] });
+      if (!result.ok) {
+        if (result.code === 'validation_failed' && result.fields.approveAnyway !== undefined) state.fieldErrors[id] = fieldText(result.fields.approveAnyway);
+        ctx.showError(result);
+        return;
+      }
+      state.entities = state.entities.filter((row) => row.id !== id);
+      state.proposals = state.proposals.filter((row) => row.id !== id);
+      delete state.fieldErrors[id];
+      badge();
+      ctx.say(to === 'approved' ? 'Approved.' : 'Rejected.');
+      const remaining = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
+      const next = remaining[Math.min(order.indexOf(id), remaining.length - 1)];
+      focusId = next === undefined ? 'review-empty' : cardId(next);
+    } catch {
+      ctx.showError({ code: 'internal', retryAfter: null });
+    } finally {
+      delete inFlight[key];
+      paint(focusId);
     }
-    state.entities = state.entities.filter((row) => row.id !== id);
-    state.proposals = state.proposals.filter((row) => row.id !== id);
-    delete state.fieldErrors[id];
-    badge();
-    ctx.say(to === 'approved' ? 'Approved.' : 'Rejected.');
-    const remaining = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
-    const next = remaining[Math.min(order.indexOf(id), remaining.length - 1)];
-    paint(next === undefined ? 'review-empty' : cardId(next));
   };
   /** @param {string} id */
   const confirmFor = (id) => {
