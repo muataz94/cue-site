@@ -262,3 +262,10 @@ for (const kind of ['skill', 'template']) it(`keeps unsaved ${kind} edits after 
   await vi.waitFor(() => expect(h.calls.filter((call) => call.init.method === 'PATCH')).toHaveLength(1));
   expect(JSON.parse(String(h.calls.find((call) => call.init.method === 'PATCH')?.init.body))).toEqual({ rev: 2, fields: { [key]: 'Unsaved' } });
 });
+
+it('keeps English names out of the Arabic skill preview (L4)', async () => {
+  const h = harness(() => json({ item: { id: skillId, displayName: 'EnglishOnly', descriptionAr: null } }));
+  await h.app.route(`#/skills/${skillId}`);
+  expect(h.field('arabic-preview').textContent).not.toContain('EnglishOnly');
+  expect(h.field('arabic-preview').textContent).toContain('(empty)');
+});
