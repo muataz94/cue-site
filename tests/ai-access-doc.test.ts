@@ -19,3 +19,9 @@ it('documents the AI client setup in ASCII with placeholders only', () => {
   expect(text).not.toMatch(/cue_(claude_code|codex|opencode|gemini_cli)_[A-Za-z0-9_-]{43}/);
   for (const tool of ['list_items', 'get_item', 'import_skill', 'propose_create', 'propose_update', 'propose_delete', 'list_my_proposals', 'withdraw_proposal']) expect(text).toContain(tool);
 });
+
+it('explains direct skill imports awaiting owner review (docs)', () => {
+  const text = readFileSync(path, 'utf8');
+  expect(text).toContain('`import_skill` creates the skill directly');
+  expect(text).toContain('pending_review');
+});
