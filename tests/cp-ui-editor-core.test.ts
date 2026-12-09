@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
-import { LANGUAGES, LICENSES, PROMPT_CATEGORIES, TEMPLATE_CATEGORIES, changedFields, descriptors, tagsFromText, tagsToText } from '../worker/cp-ui/lib/fields.js';
+import { LANGUAGES, LICENSES, PROMPT_CATEGORIES, TEMPLATE_CATEGORIES, changedFields, descriptors, prepareSave, tagsFromText, tagsToText } from '../worker/cp-ui/lib/fields.js';
 import { PROMPT_CATEGORIES as SITE_PROMPT_CATEGORIES } from '../src/lib/cp/site-data';
 import { TEMPLATE_CATEGORIES as SITE_TEMPLATE_CATEGORIES } from '../src/lib/cp/validate';
 import { renderEditor } from '../worker/cp-ui/lib/editor.js';
@@ -27,7 +27,7 @@ it('uses exactly the owner edit keys, with RTL on each Arabic field', () => {
 
 it('sends only changed values and parses tags as text', () => {
   expect(changedFields({ nameEn: 'Old', tags: ['a'], status: 'draft' }, { nameEn: 'New', tags: ['a'], status: 'approved' }, ['nameEn', 'tags'])).toEqual({ nameEn: 'New' });
-  expect(changedFields({ nameEn: 'Old' }, { nameEn: '' }, ['nameEn'])).toEqual({ nameEn: '' });
+  expect(prepareSave('template', { nameEn: 'Old' }, { nameEn: '' })).toEqual({ fields: { nameEn: '' }, errors: { nameEn: 'required' } });
   expect(tagsFromText(' a, b\n\nc ')).toEqual(['a', 'b', 'c']);
   expect(tagsToText(['a', 'b'])).toBe('a, b');
 });
