@@ -251,3 +251,14 @@ it('uses only click for the native Open button (L1)', () => {
   button.dispatch('keydown', { key: 'Enter' }); button.dispatch('keydown', { key: ' ' }); expect(go).not.toHaveBeenCalled();
   button.dispatch('click'); expect(go).toHaveBeenCalledTimes(1);
 });
+
+for (const kind of ['skill', 'template']) it(`keeps unsaved ${kind} edits after transition with the new rev (L2)`, async () => {
+  const id = kind === 'skill' ? skillId : templateId; const key = kind === 'skill' ? 'displayName' : 'nameEn';
+  const item = { id, rev: 1, status: 'draft', [key]: 'Old' };
+  const h = harness((_url, init) => json({ item: init.method === 'POST' ? { ...item, rev: 2, status: 'pending_review' } : item }));
+  await h.app.route(`#/${kind}s/${id}`); h.change(`f-${key}`, 'Unsaved'); h.click('Send to review');
+  await vi.waitFor(() => expect(oneByText(h.main, 'Save', 'button').hasAttribute('disabled')).toBe(false));
+  expect(h.field(`f-${key}`).value).toBe('Unsaved'); h.click('Save');
+  await vi.waitFor(() => expect(h.calls.filter((call) => call.init.method === 'PATCH')).toHaveLength(1));
+  expect(JSON.parse(String(h.calls.find((call) => call.init.method === 'PATCH')?.init.body))).toEqual({ rev: 2, fields: { [key]: 'Unsaved' } });
+});
