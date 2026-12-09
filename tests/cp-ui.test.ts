@@ -20,7 +20,7 @@ const root = fileURLToPath(new URL('../worker/cp-ui/', import.meta.url));
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
   .flatMap((entry) => entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]);
 const uiFiles = () => files(root).map((path) => ({ path: relative(root, path).replaceAll('\\', '/'), source: readFileSync(path, 'utf8') }));
-const P6 = ['index.html', 'app.js', 'cp.css', 'lib/dom.js', 'lib/api.js', 'lib/errors.js', 'lib/confirm.js', 'lib/status.js', 'lib/format.js', 'lib/diff.js', 'lib/editor.js', 'lib/fields.js', 'overview.js', 'review.js', 'sync.js', 'audit.js'];
+const P6 = ['index.html', 'app.js', 'cp.css', 'lib/dom.js', 'lib/api.js', 'lib/errors.js', 'lib/confirm.js', 'lib/status.js', 'lib/format.js', 'lib/diff.js', 'lib/editor.js', 'lib/fields.js', 'overview.js', 'prompts.js', 'review.js', 'sync.js', 'audit.js'];
 
 describe('mount (text only)', () => {
   it('renders hostile summary, diff value and audit detail as literal text and adds no element', () => {
