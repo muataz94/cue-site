@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
 import { prepareSave } from '../worker/cp-ui/lib/fields.js';
 import { setSelects } from '../worker/cp-ui/lib/selects.js';
-import { FakeDocument, oneByText } from './helpers/fake-dom';
+import { FakeDocument, elements, oneByText } from './helpers/fake-dom';
 
 const skillId = 'sk_00000000000000000000000001';
 const templateId = 'tp_00000000000000000000000001';
@@ -13,12 +13,13 @@ function harness(reply: (url: string, init: RequestInit) => Response | Promise<R
     const el = doc.createElement('div'); el.setAttribute('id', id); doc.body.append(el);
   }
   const calls: Array<{ url: string; init: RequestInit }> = [];
-  const app = createApp({ doc, fetchFn: async (url, init) => { calls.push({ url, init }); return reply(url, init); }, timers: { set: () => 0, clear: () => undefined }, now: () => 0 });
+  const hashes: string[] = [];
+  const app = createApp({ doc, setHash: (hash: string) => { hashes.push(hash); }, fetchFn: async (url, init) => { calls.push({ url, init }); return reply(url, init); }, timers: { set: () => 0, clear: () => undefined }, now: () => 0 });
   const main = doc.getElementById('main')!;
   const field = (id: string) => { const el = doc.getElementById(id); if (el === null) throw new Error(`missing ${id}`); return el; };
   const change = (id: string, value: string) => { const el = field(id); el.value = value; el.dispatch('change'); };
   const click = (text: string) => oneByText(main, text, 'button').dispatch('click');
-  return { doc, main, app, calls, field, change, click };
+  return { doc, main, app, calls, hashes, field, change, click };
 }
 
 it('sets select properties, skips missing ids and never sets attributes (H1)', () => {
@@ -127,4 +128,42 @@ for (const scenario of [
     await vi.waitFor(() => expect(h.field('e-displayName').textContent).toBe('Required.'));
     expect(h.field('banner').textContent).toBe('');
   }
+});
+
+function deferred() {
+  let resolve!: (value: Response) => void;
+  const promise = new Promise<Response>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+it('drops a late secret and does not reload tokens after leaving (M3)', async () => {
+  const slow = deferred(); const secret = 'cue_codex_' + 'A'.repeat(43);
+  const h = harness((url, init) => url === '/api/admin/tokens' ? init.method === 'POST' ? slow.promise : json({ tokens: [] }) : json({}));
+  await h.app.route('#/ai-access'); h.change('token-label', 'Label'); h.click('Create token');
+  await h.app.route('#/overview'); const count = h.calls.length;
+  slow.resolve(json({ secret })); await tick();
+  expect(h.main.textContent).toContain('Overview'); expect(h.main.textContent).not.toContain('AI access'); expect(h.main.textContent).not.toContain('New token');
+  expect(elements(h.doc.body).filter((el) => el.value.includes(secret) || el.textContent.includes(secret))).toHaveLength(0);
+  expect(h.field('status').textContent).not.toContain('Token created.'); expect(h.calls).toHaveLength(count);
+});
+it('drops a late skills list paint (M3)', async () => {
+  const slow = deferred(); const h = harness((url) => url === '/api/admin/skills' ? slow.promise : json({}));
+  const old = h.app.route('#/skills'); await h.app.route('#/overview'); slow.resolve(json({ items: [] })); await old;
+  expect(h.main.textContent).toContain('Overview'); expect(h.main.textContent).not.toContain('No skills yet.');
+});
+it('preserves the newer secret cleanup when an older settings route finishes (M3)', async () => {
+  const slow = deferred(); const secret = 'cue_codex_' + 'B'.repeat(43);
+  const h = harness((url, init) => url === '/api/admin/settings' ? slow.promise : url === '/api/admin/tokens' ? json(init.method === 'POST' ? { secret } : { tokens: [] }) : json({}));
+  const old = h.app.route('#/settings'); await h.app.route('#/ai-access'); h.change('token-label', 'Label'); h.click('Create token');
+  await vi.waitFor(() => expect(h.field('new-token').value).toBe(secret)); const input = h.field('new-token');
+  slow.resolve(json({ settings: {} })); await old; await h.app.route('#/overview');
+  expect(input.value).toBe('');
+  expect(elements(h.doc.body).filter((el) => el.value.includes(secret) || el.textContent.includes(secret))).toHaveLength(0);
+});
+it('does not navigate on a late skill import (M3)', async () => {
+  const slow = deferred(); const h = harness((url) => url.endsWith('/import') ? slow.promise : json({ items: [] }));
+  await h.app.route('#/skills'); h.change('skill-url', 'https://github.com/a/b'); h.click('Import');
+  await h.app.route('#/overview'); const count = h.calls.length;
+  slow.resolve(json({ skill: { id: skillId } })); await tick();
+  expect(h.hashes).toEqual([]); expect(h.calls).toHaveLength(count); expect(h.main.textContent).toContain('Overview');
 });
