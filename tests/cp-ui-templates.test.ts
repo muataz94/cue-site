@@ -83,8 +83,8 @@ it('renders exactly the template allowlist with RTL Arabic fields, option labels
   expect(byTag(h.main, 'img')).toHaveLength(0);
   expect(byTag(h.main, 'script')).toHaveLength(0);
   expect(h.main.textContent).toContain('<img src=x onerror=alert(1)>');
-  const preview = oneByText(h.main, 'Open preview', 'a');
-  expect(preview.getAttribute('href')).toBeNull();
+  expect(byTag(h.main, 'a').filter((el) => el.textContent === 'Open preview')).toHaveLength(0);
+  expect(h.main.textContent).toContain('No preview link yet.');
   expect(elements(h.main).some((el) => (el.getAttribute('href') ?? '').toLowerCase().startsWith('javascript'))).toBe(false);
   const arabic = byAttr(h.main, 'dir', 'rtl').filter((el) => el.tagName === 'section');
   expect(arabic).toHaveLength(1);
