@@ -20,7 +20,7 @@ const plain = (value) => typeof value === 'object' && value !== null && !Array.i
  * @param {string} label
  * @param {() => void} go
  */
-export const openButton = (label, go) => h('button', { type: 'button', on: { click: go, keydown: (info) => { if (info.key === 'Enter' || info.key === ' ') go(); } } }, label);
+export const openButton = (label, go) => h('button', { type: 'button', on: { click: go } }, label);
 
 /**
  * @param {ScreenCtx} ctx
