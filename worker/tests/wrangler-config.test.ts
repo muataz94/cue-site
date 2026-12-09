@@ -16,10 +16,10 @@ it('pins the two Workers to shared D1 without previews, vars or routes', () => {
   expect(ai).not.toHaveProperty('routes');
 });
 
-it('binds exactly one D1 database DB to cue-cp with the placeholder id in both Workers', () => {
+it('binds exactly one D1 database DB to cue-cp with the real id in both Workers', () => {
   for (const name of ['cp', 'ai']) {
     expect(jsonc(name).d1_databases, name).toEqual([
-      expect.objectContaining({ binding: 'DB', database_name: 'cue-cp', database_id: '00000000-0000-0000-0000-000000000000' }),
+      expect.objectContaining({ binding: 'DB', database_name: 'cue-cp', database_id: '00ef9aec-9d1f-48ce-b8fc-88f1682e4846' }),
     ]);
     expect(jsonc(name).d1_databases as unknown[], name).toHaveLength(1);
   }
