@@ -94,3 +94,35 @@ it('opens a skill row from a focusable button that sets the hash on click, Enter
   await vi.waitFor(() => expect(hashes).toHaveLength(3));
   expect(hashes.every((hash) => hash === `#/skills/${odd}`)).toBe(true);
 });
+
+it('deletes a skill only after Confirm delete, with the current rev', async () => {
+  const h = harness((url, init) => init.method === 'DELETE' ? json({ item: { ...skill, rev: 2 } }) : url.endsWith(`/${id}`) ? json({ item: skill }) : json({ items: [], nextCursor: null }));
+  await h.app.route(`#/skills/${id}`);
+  oneByText(h.main, 'Delete', 'button').dispatch('click');
+  await Promise.resolve();
+  expect(h.calls).toHaveLength(1);
+  oneByText(h.main, 'Confirm delete', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.calls.some((call) => call.init.method === 'DELETE')).toBe(true));
+  const remove = h.calls.find((call) => call.init.method === 'DELETE');
+  expect(remove?.url).toBe(`/api/admin/skills/${id}`);
+  expect(JSON.parse(String(remove?.init.body))).toEqual({ rev: 1 });
+});
+
+it('sends approveAnyway only when ticked and only with to approved', async () => {
+  const h = harness((_url, init) => init.method === 'POST'
+    ? JSON.parse(String(init.body)).approveAnyway === true ? json({ item: { ...skill, status: 'approved', rev: 2 } }) : json({ error: { code: 'validation_failed', fields: { approveAnyway: 'required' } } }, 400)
+    : json({ item: skill }));
+  await h.app.route(`#/skills/${id}`);
+  const posts = () => h.calls.filter((call) => call.init.method === 'POST').map((call) => JSON.parse(String(call.init.body)));
+  oneByText(h.main, 'Approve', 'button').dispatch('click');
+  await vi.waitFor(() => expect(byAttr(h.main, 'id', 'e-approveAnyway')[0]?.textContent).toBe('Required.'));
+  expect(posts()).toEqual([{ to: 'approved', rev: 1 }]);
+  oneByText(h.main, 'Back to draft', 'button').dispatch('click');
+  await vi.waitFor(() => expect(posts()).toHaveLength(2));
+  expect(posts()[1]).toEqual({ to: 'draft', rev: 1 });
+  const tick = byAttr(h.main, 'name', 'approveAnyway')[0]; if (tick === undefined) throw new Error('tick missing');
+  tick.checked = true; tick.dispatch('change');
+  oneByText(h.main, 'Approve', 'button').dispatch('click');
+  await vi.waitFor(() => expect(posts()).toHaveLength(3));
+  expect(posts()[2]).toEqual({ to: 'approved', rev: 1, approveAnyway: true });
+});
