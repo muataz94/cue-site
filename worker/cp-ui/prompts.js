@@ -1,6 +1,7 @@
 // @ts-check
 // Prompt list controls use only the owner-editable category override and transitions.
 /** @import { ScreenCtx } from './lib/dom.js' */
+import { setSelects } from './lib/selects.js';
 import { h, mount } from './lib/dom.js';
 import { PROMPT_CATEGORIES } from './lib/fields.js';
 import { statusInfo } from './lib/status.js';
@@ -41,7 +42,10 @@ export function renderPrompts(state, actions) {
 export async function showPrompts(ctx) {
   /** @type {{ items: Record<string, unknown>[], status: string, nextCursor: string | null, selected: string, overrides: Record<string, string>, now: number }} */
   const state = { items: [], status: '', nextCursor: null, selected: '', overrides: {}, now: ctx.now() };
-  const paint = () => mount(ctx.doc, ctx.main, renderPrompts(state, actions));
+  const paint = () => {
+    mount(ctx.doc, ctx.main, renderPrompts(state, actions));
+    setSelects(ctx.doc, promptSelects(state));
+  };
   /** @param {string | null} cursor */
   async function load(cursor = null) {
     const query = new URLSearchParams();
@@ -82,4 +86,12 @@ export async function showPrompts(ctx) {
     clear: () => { state.status = ''; state.selected = ''; void load(); },
   };
   await load();
+}
+
+/** @param {{ selected: string, items: Record<string, unknown>[], overrides: Record<string, string> }} state */
+export function promptSelects(state) {
+  return Object.fromEntries([['prompt-status', state.selected], ...state.items.map((item) => {
+    const id = String(item.videoId ?? item.id ?? '');
+    return [`category-${id}`, state.overrides[id] ?? item.categoryOverride ?? ''];
+  })]);
 }

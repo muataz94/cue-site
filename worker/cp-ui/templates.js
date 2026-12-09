@@ -1,10 +1,11 @@
 // @ts-check
 // Templates: a small create form, the list, and the shared editor with template-only hints.
 /** @import { ScreenCtx } from './lib/dom.js' */
+import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
 import { extLink, focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
-import { renderEditor } from './lib/editor.js';
+import { editorSelects, renderEditor } from './lib/editor.js';
 import { TEMPLATE_CATEGORIES, TEMPLATE_SLUG, changedFields, descriptors } from './lib/fields.js';
 import { formatValue } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
@@ -34,7 +35,8 @@ export async function showTemplates(ctx, id, navigate) {
   if (id !== null) { await showTemplateEditor(ctx, id, navigate); return; }
   /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, slug: string, kind: string, category: string, slugError: string }} */
   const state = { items: [], status: '', selected: '', cursor: null, slug: '', kind: 'own', category: TEMPLATE_CATEGORIES[0] ?? 'other', slugError: '' };
-  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+  const paint = () => {
+    mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, 'Templates'),
     h('form', { on: { submit: () => { void create(); } } }, h('h2', {}, 'New template'),
       h('label', { for: 'new-slug' }, 'Slug'),
@@ -54,6 +56,8 @@ export async function showTemplates(ctx, id, navigate) {
         h('p', {}, `Kind: ${String(item.kind ?? '')}; category: ${String(item.category ?? '')}`),
         h('p', {}, labelsOf(item, ctx.now())), openButton(`Open ${String(item.nameEn ?? item.slug ?? '')}`, () => { void navigate(`#/templates/${String(item.id ?? '')}`); })))),
     state.cursor === null ? null : h('button', { type: 'button', on: { click: () => { void load(state.cursor); } } }, 'Load more')));
+    setSelects(ctx.doc, { 'new-kind': state.kind, 'new-category': state.category, 'template-status': state.selected });
+  };
   /** @param {string | null} cursor */
   async function load(cursor = null) {
     const query = new URLSearchParams();
@@ -93,7 +97,8 @@ async function showTemplateEditor(ctx, id, navigate) {
   /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
   const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
-  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+  const paint = () => {
+    mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template')),
     state.missing.length === 0 ? null : h('div', { role: 'note' }, h('p', {}, 'Missing for Live:'), h('ul', {}, state.missing.map((key) => h('li', {}, missingLabel(key))))),
     renderEditor({ kind: 'template', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
@@ -111,6 +116,8 @@ async function showTemplateEditor(ctx, id, navigate) {
       h('button', { type: 'button', on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
       state.uploadErrors[slot] ? h('small', { id: `e-file-${slot}` }, state.uploadErrors[slot]) : null))),
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
+    setSelects(ctx.doc, editorSelects('template', state.draft));
+  };
   /** @param {Record<string, string>} fields */
   function showFields(fields) {
     state.errors = Object.fromEntries(Object.entries(fields).map(([key, rule]) => [key, fieldText(rule)]));

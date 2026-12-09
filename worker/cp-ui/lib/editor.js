@@ -41,3 +41,8 @@ export function renderEditor(state, actions) {
     h('section', { dir: 'rtl', lang: 'ar' }, h('h2', {}, 'Arabic preview'), h('p', {}, formatValue(state.draft.nameAr ?? state.draft.displayName)), h('p', {}, formatValue(state.draft.descAr ?? state.draft.descriptionAr))),
   );
 }
+
+/** @param {string} kind @param {Record<string, unknown>} draft */
+export function editorSelects(kind, draft) {
+  return Object.fromEntries(descriptors(kind).filter((field) => field.type === 'select').map((field) => [`f-${field.key}`, draft[field.key] ?? '']));
+}

@@ -1,6 +1,7 @@
 // @ts-check
 // AI access (13p 6.4): per-tool tokens. P25: the one-time secret lives only in this screen's state.
 /** @import { ScreenCtx, VNode } from './lib/dom.js' */
+import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
 import { extLink, focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
@@ -68,6 +69,7 @@ export async function showAiAccess(ctx, copyText) {
               status === 'Active' || status === 'Disabled' ? h('button', { type: 'button', on: { click: () => { void setEnabled(id, status !== 'Active'); } } }, status === 'Active' ? 'Disable' : 'Enable') : null,
               status === 'Revoked' ? null : h('button', { type: 'button', on: { click: () => revoke.press(), keydown: (info) => { if (info.key === 'Escape') revoke.cancel(); } } }, revoke.label()));
           }))))));
+    setSelects(ctx.doc, { 'token-tool': state.tool, 'token-scope': state.scope });
   };
   function forget() {
     state.secret = null;

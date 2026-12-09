@@ -1,10 +1,11 @@
 // @ts-check
 // Skills are imported from GitHub, then edited through the owner field allowlist.
 /** @import { ScreenCtx } from './lib/dom.js' */
+import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
 import { focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
-import { renderEditor } from './lib/editor.js';
+import { editorSelects, renderEditor } from './lib/editor.js';
 import { changedFields, descriptors, validGithubRepoUrl } from './lib/fields.js';
 import { formatUtc } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
@@ -29,7 +30,8 @@ export async function showSkills(ctx, id, navigate) {
   if (id !== null) { await showSkillEditor(ctx, id, navigate); return; }
   /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, url: string, urlError: string }} */
   const state = { items: [], status: '', selected: '', cursor: null, url: '', urlError: '' };
-  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+  const paint = () => {
+    mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, 'Skills'),
     h('form', { on: { submit: () => { void importSkill(); } } },
       h('label', { for: 'skill-url' }, 'GitHub repository URL'),
@@ -45,6 +47,8 @@ export async function showSkills(ctx, id, navigate) {
         h('p', {}, statusInfo({ kind: 'skill', status: String(item.status ?? ''), rev: Number(item.rev ?? 0), factsStatus: typeof item.factsStatus === 'string' ? item.factsStatus : undefined }, ctx.now()).labels.join(', ')),
         h('p', {}, `Updated: ${formatUtc(item.updatedAt)}`), openButton(`Open ${String(item.displayName ?? '')}`, () => { void navigate(`#/skills/${String(item.id ?? '')}`); })))),
     state.cursor === null ? null : h('button', { type: 'button', on: { click: () => { void load(state.cursor); } } }, 'Load more')));
+    setSelects(ctx.doc, { 'skill-status': state.selected });
+  };
   /** @param {string | null} cursor */
   async function load(cursor = null) {
     const query = new URLSearchParams();
@@ -84,7 +88,8 @@ async function showSkillEditor(ctx, id, navigate) {
   /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, approveAnyway: boolean }} */
   const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, approveAnyway: false };
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
-  const paint = () => mount(ctx.doc, ctx.main, h('section', {},
+  const paint = () => {
+    mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill')),
     renderEditor({ kind: 'skill', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
       change: (key, value) => { state.draft[key] = value; delete state.errors[key]; paint(); },
@@ -94,6 +99,8 @@ async function showSkillEditor(ctx, id, navigate) {
       h('input', { id: 'approve-anyway', name: 'approveAnyway', type: 'checkbox', checked: state.approveAnyway, on: { change: (info) => { state.approveAnyway = info.checked; } } }),
       state.errors.approveAnyway ? h('small', { id: 'e-approveAnyway' }, state.errors.approveAnyway) : null) : null,
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
+    setSelects(ctx.doc, editorSelects('skill', state.draft));
+  };
   /** @param {Record<string, string>} fields */
   function showFields(fields) {
     state.errors = Object.fromEntries(Object.entries(fields).map(([key, rule]) => [key, fieldText(rule)]));
