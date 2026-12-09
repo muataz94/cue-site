@@ -184,3 +184,27 @@ for (const action of ['token', 'template', 'import', 'transition', 'refresh', 's
   try { expect(h.calls.filter((call) => call.init.method !== 'GET')).toHaveLength(1); }
   finally { slow.resolve(json({ item })); await tick(); }
 });
+
+for (const action of ['import', 'skill-delete', 'create', 'template-delete']) {
+  const message = action === 'import' ? 'Imported. Check the fields marked Check it.' : action === 'create' ? 'Created.' : 'Deleted.';
+  for (const stale of [false, true]) it(`carries ${action} message once and rejects stale navigation ${stale} (M3 message)`, async () => {
+    const slow = deferred(); const skill = action === 'import' || action === 'skill-delete';
+    const id = skill ? skillId : templateId; const item = { id, rev: 1, status: 'draft', displayName: 'Name', nameEn: 'Name' };
+    const response = () => json({ item, skill: item });
+    const h = harness((_url, init) => init.method === 'GET' ? json({ item, items: [] }) : stale ? slow.promise : response());
+    await h.app.route(action === 'import' ? '#/skills' : action === 'create' ? '#/templates' : `#/${skill ? 'skills' : 'templates'}/${id}`);
+    if (action === 'import') { h.change('skill-url', 'https://github.com/a/b'); h.click('Import'); }
+    else if (action === 'create') { h.change('new-slug', 'valid-slug'); h.click('Create template'); }
+    else { h.click('Delete'); h.click('Confirm delete'); }
+    if (stale) {
+      await h.app.route('#/overview'); slow.resolve(response()); await tick();
+      expect(h.hashes).toEqual([]); expect(h.field('status').textContent).toBe('');
+      expect(h.main.textContent).toContain('Overview');
+    } else {
+      await vi.waitFor(() => expect(h.field('status').textContent).toBe(message));
+      expect(h.hashes).toHaveLength(1);
+      await h.app.route('#/overview'); expect(h.field('status').textContent).toBe('');
+      await h.app.route('#/overview'); expect(h.field('status').textContent).toBe('');
+    }
+  });
+}
