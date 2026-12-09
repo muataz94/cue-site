@@ -93,7 +93,7 @@ async function showSkillEditor(ctx, id, navigate) {
   if (!plain(data.item)) return;
   /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, otherErrors: Record<string, string>, busy: boolean, approveAnyway: boolean }} */
   const state = { item: data.item, draft: { ...data.item }, errors: {}, otherErrors: {}, busy: false, approveAnyway: false };
-  const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
+  const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: (label) => { paint(); if (label === 'Confirm delete') focusById(ctx.doc, 'confirm-delete'); } });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill')),
@@ -105,7 +105,7 @@ async function showSkillEditor(ctx, id, navigate) {
     state.item.licenseSpdx === null ? h('div', {}, h('label', { for: 'approve-anyway' }, 'Approve without a licence'),
       h('input', { id: 'approve-anyway', name: 'approveAnyway', type: 'checkbox', checked: state.approveAnyway, on: { change: (info) => { state.approveAnyway = info.checked; } } }),
       state.errors.approveAnyway ? h('small', { id: 'e-approveAnyway' }, state.errors.approveAnyway) : null) : null,
-    confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
+    confirm.armed() ? h('button', { id: 'confirm-delete', type: 'button', on: { click: () => confirm.press(), keydown: (info) => { if (info.key === 'Escape') { confirm.cancel(); focusById(ctx.doc, 'editor-delete'); } } } }, confirm.label()) : null));
     setSelects(ctx.doc, editorSelects('skill', state.draft));
   };
   /** @param {Record<string, string>} fields @param {ApiError} [result] */

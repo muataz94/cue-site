@@ -33,7 +33,7 @@ export function renderEditor(state, actions) {
         h('div', { id: `x-${field.key}` }, fieldExtras(state, field)));
     }), h('button', { type: 'button', disabled: state.busy, on: { click: actions.save } }, 'Save')),
     h('div', {}, transitions.map(([label, to]) => h('button', { type: 'button', disabled: state.busy, on: { click: () => actions.transition(to) } }, label)),
-      state.kind === 'prompt' ? null : h('button', { type: 'button', disabled: state.busy, on: { click: actions.delete } }, 'Delete')),
+      state.kind === 'prompt' ? null : h('button', { id: 'editor-delete', type: 'button', disabled: state.busy, on: { click: actions.delete } }, 'Delete')),
     h('section', {}, h('h2', {}, 'Read only'), h('ul', {}, facts.filter((key) => Object.hasOwn(state.item, key)).map((key) => h('li', {}, `${key}: ${formatValue(state.item[key])}`)))),
     h('section', { id: 'arabic-preview', dir: 'rtl', lang: 'ar' }, arabicPreview(state)),
   );

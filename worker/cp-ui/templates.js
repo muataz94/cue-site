@@ -104,7 +104,7 @@ async function showTemplateEditor(ctx, id, navigate) {
   const state = { item: data.item, draft: { ...data.item }, errors: {}, otherErrors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
   const placementsHint = () => PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.');
   const previewLink = () => extLink(formatValue(state.draft.previewUrl), 'Open preview');
-  const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
+  const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: (label) => { paint(); if (label === 'Confirm delete') focusById(ctx.doc, 'confirm-delete'); } });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template')),
@@ -126,7 +126,7 @@ async function showTemplateEditor(ctx, id, navigate) {
       h('input', { id: `file-${slot}`, type: 'file', on: { change: () => { chosen(slot); } }, 'aria-describedby': state.uploadErrors[slot] ? `e-file-${slot}` : undefined }),
       h('button', { type: 'button', disabled: state.busy, on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
       state.uploadErrors[slot] ? h('small', { id: `e-file-${slot}` }, state.uploadErrors[slot]) : null))),
-    confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
+    confirm.armed() ? h('button', { id: 'confirm-delete', type: 'button', on: { click: () => confirm.press(), keydown: (info) => { if (info.key === 'Escape') { confirm.cancel(); focusById(ctx.doc, 'editor-delete'); } } } }, confirm.label()) : null));
     setSelects(ctx.doc, editorSelects('template', state.draft));
   };
   /** @param {Record<string, string>} fields @param {ApiError} [result] */
