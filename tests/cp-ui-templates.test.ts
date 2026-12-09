@@ -284,3 +284,13 @@ it('mirrors the server slug rule (literal read from db.ts)', () => {
   const match = /const slug = \(input: unknown\): input is string =>\s*typeof input === 'string' && \/(.+?)\/\.test\(input\);/.exec(source);
   expect(match?.[1]).toBe(TEMPLATE_SLUG.source);
 });
+
+it('blocks a cleared required name and focuses the error (M1)', async () => {
+  const h = harness(() => json({ item: { id, rev: 1, nameEn: 'Name', category: 'other', slug: 'name', kind: 'own' } }));
+  await h.app.route(`#/templates/${id}`);
+  const input = h.doc.getElementById('f-nameEn'); if (input === null) throw new Error('name input missing');
+  input.value = ''; input.dispatch('change'); oneByText(h.main, 'Save', 'button').dispatch('click');
+  expect(h.doc.getElementById('e-nameEn')?.textContent).toBe('Required.');
+  expect(h.calls.filter((call) => call.init.method === 'PATCH')).toHaveLength(0);
+  expect(h.doc.activeElement).toBe(h.doc.getElementById('f-nameEn'));
+});

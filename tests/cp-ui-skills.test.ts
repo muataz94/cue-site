@@ -126,3 +126,13 @@ it('sends approveAnyway only when ticked and only with to approved', async () =>
   await vi.waitFor(() => expect(posts()).toHaveLength(3));
   expect(posts()[2]).toEqual({ to: 'approved', rev: 1, approveAnyway: true });
 });
+
+it('blocks a cleared required name and focuses the error (M1)', async () => {
+  const h = harness(() => json({ item: { id, rev: 1, displayName: 'Name', category: 'other', slug: 'name', kind: 'own' } }));
+  await h.app.route(`#/skills/${id}`);
+  const input = h.doc.getElementById('f-displayName'); if (input === null) throw new Error('name input missing');
+  input.value = ''; input.dispatch('change'); oneByText(h.main, 'Save', 'button').dispatch('click');
+  expect(h.doc.getElementById('e-displayName')?.textContent).toBe('Required.');
+  expect(h.calls.filter((call) => call.init.method === 'PATCH')).toHaveLength(0);
+  expect(h.doc.activeElement).toBe(h.doc.getElementById('f-displayName'));
+});

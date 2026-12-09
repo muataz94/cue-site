@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
+import { prepareSave } from '../worker/cp-ui/lib/fields.js';
 import { setSelects } from '../worker/cp-ui/lib/selects.js';
 import { FakeDocument, oneByText } from './helpers/fake-dom';
 
@@ -70,4 +71,34 @@ it('keeps list filters and new template selects after repaint (H1)', async () =>
       expect(h.field('new-kind').value).toBe('curated'); expect(h.field('new-category').value).toBe('docs');
     }
   }
+});
+
+it('normalizes cleared optional skill values and rejects an empty name (M1)', () => {
+  const item = { descriptionEn: 'x', homepageUrl: 'https://a.example/', installCommand: 'npm i', licenseSpdx: 'MIT' };
+  expect(prepareSave('skill', item, { descriptionEn: '', homepageUrl: '  ', installCommand: '', licenseSpdx: '' })).toEqual({ fields: { descriptionEn: null, homepageUrl: null, installCommand: null, licenseSpdx: null }, errors: {} });
+  expect(prepareSave('skill', { displayName: 'A' }, { displayName: '' }).errors.displayName).toBe('required');
+});
+it('normalizes template clears and validates numeric fields (M1)', () => {
+  const keys = ['nameAr', 'descEn', 'descAr', 'previewUrl', 'downloadUrl', 'showFrom', 'hideAfter'];
+  const item = Object.fromEntries(keys.map((key) => [key, 'old']));
+  const draft = Object.fromEntries(keys.map((key) => [key, '']));
+  expect(prepareSave('template', item, draft)).toEqual({ fields: Object.fromEntries(keys.map((key) => [key, null])), errors: {} });
+  expect(prepareSave('template', { downloadBytes: 5 }, { downloadBytes: null })).toEqual({ fields: { downloadBytes: null }, errors: {} });
+  expect(prepareSave('template', { downloadBytes: 5 }, { downloadBytes: '' })).toEqual({ fields: { downloadBytes: null }, errors: {} });
+  expect(prepareSave('template', { sortOrder: 3 }, { sortOrder: null }).errors.sortOrder).toBe('required');
+  expect(prepareSave('template', { sortOrder: 3 }, { sortOrder: 2.5 }).errors.sortOrder).toBe('invalid');
+  expect(prepareSave('template', { nameAr: null }, { nameAr: '' })).toEqual({ fields: {}, errors: {} });
+});
+it('blocks a cleared sort order and focuses its error (M1)', async () => {
+  const h = harness(() => json({ item: { id: templateId, sortOrder: 3, nameEn: 'Name' } }));
+  await h.app.route(`#/templates/${templateId}`); h.change('f-sortOrder', ''); h.click('Save');
+  expect(h.calls.filter((call) => call.init.method === 'PATCH')).toHaveLength(0);
+  expect(h.field('e-sortOrder').textContent).toBe('Required.'); expect(h.doc.activeElement).toBe(h.field('f-sortOrder'));
+});
+it('sends null for cleared skill URL and licence (M1)', async () => {
+  const item = { id: skillId, rev: 1, displayName: 'Name', category: 'other', homepageUrl: 'https://a.example/', licenseSpdx: 'MIT' };
+  const h = harness(() => json({ item })); await h.app.route(`#/skills/${skillId}`);
+  h.change('f-homepageUrl', ''); h.change('f-licenseSpdx', ''); h.click('Save');
+  await vi.waitFor(() => expect(h.calls.some((call) => call.init.method === 'PATCH')).toBe(true));
+  expect(JSON.parse(String(h.calls.find((call) => call.init.method === 'PATCH')?.init.body))).toEqual({ rev: 1, fields: { homepageUrl: null, licenseSpdx: null } });
 });
