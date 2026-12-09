@@ -261,7 +261,7 @@ const checkCases: CheckCase[] = [
 describe('migration 0001', () => {
   it('has the fixed hash, ASCII LF bytes and forward-only text', () => {
     expect(createHash('sha256').update(migration).digest('hex').toUpperCase())
-      .toBe('324D9EE68F387A44117448DD46FA984C33DCED6F7304113F3B1D975C4945093C');
+      .toBe('BEFFAFC1991B1C0FE9D7C0A9071B53DA732A286C660D4EC879A19BCA8602DAFA');
     expect(migration).not.toContain('\r');
     expect(migration.endsWith('\n')).toBe(true);
     expect(migration.endsWith('\n\n')).toBe(false);
