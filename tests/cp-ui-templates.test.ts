@@ -149,7 +149,7 @@ it('deletes only after the confirm press with the current rev', async () => {
   await vi.waitFor(() => expect(h.doc.getElementById('status')?.textContent).toBe('Deleted.'));
 });
 
-it('opens a template row from a focusable button that sets the hash on click, Enter and Space', async () => {
+it('opens a template row from a native button on click only (keyboard Enter and Space reach it as click)', async () => {
   const odd = 'tp_01HZX9ABCDEFGHJKMNPQRSTVWX';
   const doc = new FakeDocument();
   for (const name of ['nav', 'banner', 'status', 'main']) { const el = doc.createElement(name === 'main' ? 'main' : 'div'); el.setAttribute('id', name); doc.body.append(el); }
@@ -166,12 +166,11 @@ it('opens a template row from a focusable button that sets the hash on click, En
   open.dispatch('click');
   await vi.waitFor(() => expect(urls.at(-1)).toBe(`/api/admin/templates/${odd}`));
   await app.route('#/templates');
-  oneByText(main, 'Open Odd', 'button').dispatch('keydown', { key: 'Enter' });
-  await vi.waitFor(() => expect(hashes).toHaveLength(2));
-  await app.route('#/templates');
-  oneByText(main, 'Open Odd', 'button').dispatch('keydown', { key: ' ' });
-  await vi.waitFor(() => expect(hashes).toHaveLength(3));
-  expect(hashes.every((hash) => hash === `#/templates/${odd}`)).toBe(true);
+  const button = oneByText(main, 'Open Odd', 'button');
+  button.dispatch('keydown', { key: 'Enter' });
+  button.dispatch('keydown', { key: ' ' });
+  expect(hashes).toEqual([`#/templates/${odd}`]);
+  expect(urls.at(-1)).toBe('/api/admin/templates');
 });
 
 const png = (bytes: number) => new Blob([new Uint8Array(bytes)], { type: 'image/png' });
