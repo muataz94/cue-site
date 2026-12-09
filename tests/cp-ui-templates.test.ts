@@ -145,3 +145,28 @@ it('deletes only after the confirm press with the current rev', async () => {
   expect(body(remove?.init)).toEqual({ rev: 3 });
   await vi.waitFor(() => expect(h.doc.getElementById('status')?.textContent).toBe('Deleted.'));
 });
+
+it('opens a template row from a focusable button that sets the hash on click, Enter and Space', async () => {
+  const odd = 'tp_01HZX9ABCDEFGHJKMNPQRSTVWX';
+  const doc = new FakeDocument();
+  for (const name of ['nav', 'banner', 'status', 'main']) { const el = doc.createElement(name === 'main' ? 'main' : 'div'); el.setAttribute('id', name); doc.body.append(el); }
+  const hashes: string[] = [];
+  const urls: string[] = [];
+  const app = createApp({ doc, fetchFn: async (url) => { urls.push(url); return url.endsWith(odd) ? json(detail({ ...template, id: odd })) : json({ items: [{ ...template, id: odd, nameEn: 'Odd' }], nextCursor: null }); }, timers: { set: () => 1, clear: () => undefined }, now: () => NOW, setHash: (hash: string) => { hashes.push(hash); } });
+  const main = doc.getElementById('main'); if (main === null) throw new Error('main missing');
+  await app.route('#/templates');
+  const open = oneByText(main, 'Open Odd', 'button');
+  expect(open.getAttribute('type')).toBe('button');
+  expect(open.hasAttribute('href')).toBe(false);
+  expect(open.getAttribute('tabindex')).toBeNull();
+  expect(byAttr(main, 'href').filter((el) => (el.getAttribute('href') ?? '').includes(odd))).toHaveLength(0);
+  open.dispatch('click');
+  await vi.waitFor(() => expect(urls.at(-1)).toBe(`/api/admin/templates/${odd}`));
+  await app.route('#/templates');
+  oneByText(main, 'Open Odd', 'button').dispatch('keydown', { key: 'Enter' });
+  await vi.waitFor(() => expect(hashes).toHaveLength(2));
+  await app.route('#/templates');
+  oneByText(main, 'Open Odd', 'button').dispatch('keydown', { key: ' ' });
+  await vi.waitFor(() => expect(hashes).toHaveLength(3));
+  expect(hashes.every((hash) => hash === `#/templates/${odd}`)).toBe(true);
+});

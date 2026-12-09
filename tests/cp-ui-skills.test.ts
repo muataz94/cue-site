@@ -65,3 +65,32 @@ it('shows empty state and licence approval control', async () => {
   expect(h.main.textContent).toContain('Approve without a licence');
   expect(h.main.textContent).toContain('Write it');
 });
+
+it('opens a skill row from a focusable button that sets the hash on click, Enter and Space', async () => {
+  const odd = 'sk_01HZX9ABCDEFGHJKMNPQRSTVWX';
+  const doc = new FakeDocument();
+  for (const name of ['nav', 'banner', 'status', 'main']) { const el = doc.createElement(name === 'main' ? 'main' : 'div'); el.setAttribute('id', name); doc.body.append(el); }
+  const hashes: string[] = [];
+  const urls: string[] = [];
+  const app = createApp({ doc, fetchFn: async (url) => { urls.push(url); return url.endsWith(odd) ? json({ item: { ...skill, id: odd } }) : json({ items: [{ ...skill, id: odd }], nextCursor: null }); }, timers: { set: (fn, ms) => setTimeout(fn, ms), clear: () => undefined }, now: () => 0, setHash: (hash: string) => { hashes.push(hash); } });
+  const main = doc.getElementById('main'); if (main === null) throw new Error('main missing');
+  await app.route('#/skills');
+  const open = byTag(main, 'button').filter((el) => (el.textContent).startsWith('Open '));
+  expect(open).toHaveLength(1);
+  expect(open[0]?.textContent).toBe('Open <script>alert(1)</script>');
+  expect(open[0]?.getAttribute('type')).toBe('button');
+  expect(open[0]?.hasAttribute('href')).toBe(false);
+  expect(open[0]?.hasAttribute('disabled')).toBe(false);
+  expect(open[0]?.getAttribute('tabindex')).toBeNull();
+  expect(byAttr(main, 'href').filter((el) => (el.getAttribute('href') ?? '').includes(odd))).toHaveLength(0);
+  open[0]?.dispatch('click');
+  await vi.waitFor(() => expect(urls.at(-1)).toBe(`/api/admin/skills/${odd}`));
+  expect(hashes).toEqual([`#/skills/${odd}`]);
+  await app.route('#/skills');
+  byTag(main, 'button').find((el) => el.textContent.startsWith('Open '))?.dispatch('keydown', { key: 'Enter' });
+  await vi.waitFor(() => expect(hashes).toHaveLength(2));
+  await app.route('#/skills');
+  byTag(main, 'button').find((el) => el.textContent.startsWith('Open '))?.dispatch('keydown', { key: ' ' });
+  await vi.waitFor(() => expect(hashes).toHaveLength(3));
+  expect(hashes.every((hash) => hash === `#/skills/${odd}`)).toBe(true);
+});
