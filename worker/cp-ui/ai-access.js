@@ -19,9 +19,10 @@ const stateOf = (token, now) => token.revokedAt !== null && token.revokedAt !== 
 /**
  * @param {ScreenCtx} ctx
  * @param {(text: string) => Promise<boolean>} copyText
+ * @param {() => boolean} [alive]
  * @returns {Promise<() => void>} cleanup that app.js calls before the next screen renders
  */
-export async function showAiAccess(ctx, copyText) {
+export async function showAiAccess(ctx, copyText, alive = () => true) {
   /** @type {{ tokens: Record<string, unknown>[], tool: string, label: string, scope: string, errors: Record<string, string>, secret: string | null }} */
   const state = { tokens: [], tool: 'claude_code', label: '', scope: 'read', errors: {}, secret: null };
   /** @type {Map<string, ReturnType<typeof createConfirm>>} */
@@ -39,6 +40,7 @@ export async function showAiAccess(ctx, copyText) {
   /** @param {string} key */
   const described = (key) => (state.errors[key] ? `e-token-${key}` : undefined);
   const paint = () => {
+    if (!alive()) return;
     const now = ctx.now();
     mount(ctx.doc, ctx.main, h('section', {},
       h('h1', { id: 'screen-title', tabindex: -1 }, 'AI access'),
@@ -84,6 +86,7 @@ export async function showAiAccess(ctx, copyText) {
   }
   async function load() {
     const result = await ctx.api.get('/api/admin/tokens');
+    if (!alive()) return;
     if (!result.ok) { ctx.showError(result); return; }
     const data = plain(result.data) ? result.data : {};
     state.tokens = Array.isArray(data.tokens) ? data.tokens.filter(plain) : [];
@@ -92,6 +95,7 @@ export async function showAiAccess(ctx, copyText) {
   async function create() {
     state.errors = {};
     const result = await ctx.api.post('/api/admin/tokens', { tool: state.tool, label: state.label, scope: state.scope });
+    if (!alive()) return;
     if (!result.ok) {
       const keys = Object.keys(result.fields).filter((key) => key === 'tool' || key === 'label' || key === 'scope');
       if (keys.length === 0) { paint(); ctx.showError(result); return; }

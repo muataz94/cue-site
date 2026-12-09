@@ -54,6 +54,7 @@ export function createApp(deps) {
   const main = region(deps.doc, 'main');
   /** @type {{ count: number | null, truncated: boolean }} */
   const badge = { count: null, truncated: false };
+  let routeId = 0;
   let current = '#/overview';
   let shown = '';
   /** @type {(() => void) | null} */
@@ -84,6 +85,7 @@ export function createApp(deps) {
   };
   /** @param {string} hash */
   async function route(hash) {
+    const token = ++routeId;
     // P25: the leaving screen drops its secrets before anything else renders.
     leave?.();
     leave = null;
@@ -92,12 +94,26 @@ export function createApp(deps) {
     clearBanner();
     mount(deps.doc, status, null);
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
-    if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
-    else if (current === '#/templates') await showTemplates(ctx, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
-    else if (current === '#/settings') leave = await showSettings(ctx);
-    else if (current === '#/ai-access') leave = await showAiAccess(ctx, deps.copyText ?? (async () => false));
-    else await ROUTES[routeOf(hash)](ctx);
-    deps.doc.getElementById('screen-title')?.focus();
+    const alive = () => token === routeId;
+    /** @type {El} */
+    const guarded = {
+      setAttribute: (name, value) => { if (alive()) main.setAttribute(name, value); },
+      addEventListener: (type, listener) => { if (alive()) main.addEventListener(type, listener); },
+      replaceChildren: (...nodes) => { if (alive()) main.replaceChildren(...nodes); },
+      append: (...nodes) => { if (alive()) main.append(...nodes); },
+      focus: () => { if (alive()) main.focus(); },
+    };
+    /** @type {ScreenCtx} */
+    const screen = { ...ctx, main: guarded, showError: (error) => { if (alive()) ctx.showError(error); }, say: (text) => { if (alive()) ctx.say(text); } };
+    /** @param {string} next */
+    const go = async (next) => { if (alive()) await navigate(next); };
+    if (current === '#/skills') await showSkills(screen, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
+    else if (current === '#/templates') await showTemplates(screen, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
+    else if (current === '#/settings' || current === '#/ai-access') {
+      const cleanup = current === '#/settings' ? await showSettings(screen) : await showAiAccess(screen, deps.copyText ?? (async () => false), alive);
+      if (alive()) leave = cleanup; else cleanup();
+    } else await ROUTES[routeOf(hash)](screen);
+    if (alive()) deps.doc.getElementById('screen-title')?.focus();
   }
   /**
    * Screens open items here: the hash changes (Back and the address bar keep working) and the route renders once.
