@@ -44,3 +44,8 @@ it('keeps cue-cp on the same D1 binding, cron and no preview URLs after the AI b
   expect(jsonc('cp')).toMatchObject({ name: 'cue-cp', main: 'src/cp.ts', workers_dev: true, preview_urls: false, triggers: { crons: ['47 * * * *'] } });
   expect((jsonc('cp').d1_databases as unknown[]).length).toBe(1);
 });
+
+it('serves the CP UI from cue-cp static assets, Worker first, and gives cue-ai no assets (13o P5)', () => {
+  expect(jsonc('cp').assets).toEqual({ directory: './cp-ui', binding: 'ASSETS', run_worker_first: true, not_found_handling: 'none' });
+  expect(jsonc('ai')).not.toHaveProperty('assets');
+});

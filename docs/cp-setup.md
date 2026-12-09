@@ -61,6 +61,15 @@ Merging 13m changes nothing visible while `data/cp/site.json` has no skills: the
 6. Owner (PR #35 audit, L-3): Unauthenticated `/mcp` requests with a bad token each write one D1 row; an attacker rotating IPv6 addresses can use up the free D1 daily writes shared with cue-cp; clients on the same public IP (for example mobile carrier NAT) can block your tools for up to 10 minutes. Watch D1 usage; a rate-limiting rule needs a custom domain (owner decision later).
 7. Owner (PR #35 audit, I-4): Skills a token imports with empty text are drafted later by the cue-cp cron with Workers AI when AI drafting is on; turn AI drafting off to avoid that cost.
 8. Owner (PR #35 audit, L-1): Review shows each proposal's reason and token; proposals from a revoked token cannot be approved (reject them). Review lists at most 200 pending proposals (`proposalsTruncated` true when more exist); decide the oldest first.
-9. Owner (PR #35 re-audit, N-1): AI token reads are capped by D1 Free daily reads (5M rows). Live lists come from a 60-second cached export, so a new or changed live item can take up to a minute to show to tools. Watch D1 rows read for the first days after tokens go live.
+9. Owner (PR #35 re-audit, N-1): AI token reads are capped by D1 Free daily reads (5M rows). Live lists come from a 60-second cached export, so a new or changed live item can take up to a minute to show to tools. Watch D1 rows read for the first days after tokens go live. Removed or unpublished items can stay visible to token reads for up to a minute, the same as the public export.
 10. Owner (PR #35 re-audit, N-3): Keep fewer than 20 live templates until the export media fix lands (Bundle A M4): above that, live tool reads and the export fail.
 11. Owner: Rollback: revert the PR. Revoke all tokens in AI access (or turn off `cue-ai`) to stop every AI write at once. Until the 13p screen exists, use the owner token revoke API. Tables/migrations are unchanged.
+
+### 13o (CP UI part 1)
+
+1. Owner: After merge, the next `cue-cp` deploy serves the UI from `worker/cp-ui/` (no build command; the deploy command is unchanged) [verify that Workers Builds for `cue-cp` uses `worker/wrangler.cp.jsonc` and `assets.directory` resolves to `worker/cp-ui`]. Open the `cue-cp` workers.dev URL, sign in through Access, check Overview loads, Log out works.
+2. Owner: The same deploy command runs `d1 migrations apply` first, so migration `0002_created_by_indexes.sql` (two indexes, no data change) is applied then if the build token has D1 permission [verify]; otherwise apply it from the dashboard. Item 11 of 13n ("Tables/migrations are unchanged") is superseded by this line.
+3. Owner: Live checks, pending [verify]: the `assets` keys and `run_worker_first`; the CSP blocks nothing in the UI (browser console); module scripts served as JavaScript; Access also covers the `cue-cp` preview URLs; Workers Free requests with the UI (each asset request runs the Worker).
+4. Owner: Keep every `auto_publish` at 0 (owner decision); the toggle exists but needs a 4-second confirm.
+5. Owner: Rollback: revert the PR (the indexes may stay; they are harmless).
+6. Owner: `/index.html` may answer 404 after the L-3 patch; open the CP at `/` [verify].

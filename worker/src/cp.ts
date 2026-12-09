@@ -1,7 +1,8 @@
 import { guardAdminRequest } from './auth';
 import { createAccessKeyCache, getAccessKeys, type AccessKeyCache } from './access-certs';
 import type { CpEnv, ExecutionContextLike, ScheduledControllerLike } from './env';
-import { errorResponse, readJsonBody } from './http';
+import type { CsrfBody } from './csrf';
+import { cpSecurityHeaders, errorResponse, readJsonBody } from './http';
 import { hitRateLimit, pruneRateLimits } from './ratelimit';
 import { getSettings } from './db';
 import { refreshStaleSkill } from './skill-facts';
@@ -35,24 +36,45 @@ const validId = (kind: 'prompt' | 'skill' | 'template', id: string): boolean =>
     : kind === 'skill' ? /^sk_[0-9A-HJKMNP-TV-Z]{26}$/.test(id) : /^tp_[0-9A-HJKMNP-TV-Z]{26}$/.test(id);
 
 export function createCpApp(deps: AppDeps): { fetch(req: Request): Promise<Response>; scheduled(): Promise<void> } {
+  // The one Access owner check, shared by the API and the UI assets: null means the owner passed.
+  const ownerCheck = async (req: Request, nowMs: number, bodyType: CsrfBody): Promise<Response | null> => {
+    let loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: false });
+    if (!loaded.ok) return errorResponse('upstream_unavailable');
+    let guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
+    if (!guarded.ok && 'reason' in guarded && guarded.reason === 'unknown_kid') {
+      loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: true });
+      if (!loaded.ok) return errorResponse('upstream_unavailable');
+      guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
+    }
+    return guarded.ok ? null : errorResponse(guarded.status === 401 ? 'unauthorized' : guarded.status === 403 ? 'forbidden' : 'internal');
+  };
+  // 13o P5: CP UI files from the ASSETS binding, owner only. No rate limit or other D1 work here:
+  // a page load is about 15 files and each would cost a D1 write.
+  const serveUi = async (req: Request): Promise<Response> => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return errorResponse('not_found');
+    const denied = await ownerCheck(req, deps.clock(), 'json');
+    if (denied !== null) return denied;
+    if (deps.env.ASSETS === undefined) return errorResponse('not_found');
+    const asset = await deps.env.ASSETS.fetch(req);
+    if (asset.status !== 200) return errorResponse('not_found');
+    const headers = new Headers();
+    const type = asset.headers.get('Content-Type');
+    if (type !== null) headers.set('Content-Type', type);
+    for (const [name, value] of Object.entries(cpSecurityHeaders)) headers.set(name, value);
+    return new Response(req.method === 'HEAD' ? null : asset.body, { status: asset.status, headers });
+  };
   const fetchRequest = async (req: Request): Promise<Response> => {
     try {
       const url = new URL(req.url);
       const protectedPath = url.pathname === '/media' || /^\/media\//.test(url.pathname) ||
         url.pathname === '/api/admin' || /^\/api\/admin\//.test(url.pathname);
+      if (!protectedPath && (url.pathname === '/' || /^\/(?:lib\/)?[a-z0-9-]{1,40}\.(?:html|js|css)$/.test(url.pathname))) return await serveUi(req);
       if (!protectedPath) return errorResponse('not_found');
 
       const nowMs = deps.clock();
-      let loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: false });
-      if (!loaded.ok) return errorResponse('upstream_unavailable');
       const bodyType = req.method === 'PUT' && /^\/api\/admin\/templates\/[^/]+\/media\/(?:desktop|phone)$/.test(url.pathname) ? 'image' : 'json';
-      let guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
-      if (!guarded.ok && 'reason' in guarded && guarded.reason === 'unknown_kid') {
-        loaded = await getAccessKeys(deps.keyCache, deps.env, deps.fetchFn, nowMs, { force: true });
-        if (!loaded.ok) return errorResponse('upstream_unavailable');
-        guarded = await guardAdminRequest(req, deps.env, { keys: loaded.keys, now: Math.floor(nowMs / 1000) }, bodyType);
-      }
-      if (!guarded.ok) return errorResponse(guarded.status === 401 ? 'unauthorized' : guarded.status === 403 ? 'forbidden' : 'internal');
+      const denied = await ownerCheck(req, nowMs, bodyType);
+      if (denied !== null) return denied;
 
       const limited = await hitRateLimit(deps.env.DB, 'owner', 600, 600, nowMs / 1000);
       if (!limited.ok) return errorResponse('rate_limited', { retryAfter: limited.retryAfter });
