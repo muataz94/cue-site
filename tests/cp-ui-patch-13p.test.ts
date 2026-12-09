@@ -1,4 +1,6 @@
 import { expect, it, vi } from 'vitest';
+import { openButton } from '../worker/cp-ui/skills.js';
+import { mount } from '../worker/cp-ui/lib/dom.js';
 import { createApp } from '../worker/cp-ui/app.js';
 import { prepareSave } from '../worker/cp-ui/lib/fields.js';
 import { setSelects } from '../worker/cp-ui/lib/selects.js';
@@ -239,4 +241,13 @@ it('keeps the chosen screenshot through a validation repaint (M5)', async () => 
   h.change('f-sortOrder', ''); h.click('Save'); expect(h.field('e-sortOrder').textContent).toBe('Required.');
   h.click('Upload desktop'); await vi.waitFor(() => expect(h.calls.filter((call) => call.init.method === 'PUT')).toHaveLength(1));
   expect(h.calls.find((call) => call.init.method === 'PUT')?.init.body).toBe(blob);
+});
+
+it('uses only click for the native Open button (L1)', () => {
+  const go = vi.fn(); const node = openButton('x', go);
+  expect(node.attrs.on).toEqual({ click: go });
+  const doc = new FakeDocument(); mount(doc, doc.body, node);
+  const button = byTag(doc.body, 'button')[0]!;
+  button.dispatch('keydown', { key: 'Enter' }); button.dispatch('keydown', { key: ' ' }); expect(go).not.toHaveBeenCalled();
+  button.dispatch('click'); expect(go).toHaveBeenCalledTimes(1);
 });
