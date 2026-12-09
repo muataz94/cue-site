@@ -1,6 +1,9 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
-import { descriptors } from '../worker/cp-ui/lib/fields.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createApi } from '../worker/cp-ui/lib/api.js';
+import { TEMPLATE_SLUG, descriptors } from '../worker/cp-ui/lib/fields.js';
 import { FakeDocument, byAttr, byTag, byText, elements, oneByText } from './helpers/fake-dom';
 
 beforeAll(() => { vi.stubGlobal('fetch', () => Promise.reject(new Error('network is not allowed in unit tests'))); });
@@ -169,4 +172,115 @@ it('opens a template row from a focusable button that sets the hash on click, En
   oneByText(main, 'Open Odd', 'button').dispatch('keydown', { key: ' ' });
   await vi.waitFor(() => expect(hashes).toHaveLength(3));
   expect(hashes.every((hash) => hash === `#/templates/${odd}`)).toBe(true);
+});
+
+const png = (bytes: number) => new Blob([new Uint8Array(bytes)], { type: 'image/png' });
+const choose = (root: ReturnType<typeof harness>['main'], slot: string, files: Blob[]) => {
+  const el = byAttr(root, 'id', `file-${slot}`)[0]; if (el === undefined) throw new Error(`file-${slot} missing`);
+  Object.assign(el, { files });
+};
+const sha = 'ab'.repeat(32);
+const media = { desktop: { sha256: sha, mime: 'image/png', bytes: 1234, width: 1280, height: 800, createdAt: '2026-12-09T10:00:00Z' }, phone: null };
+
+it('putImage sends one PUT with the file, its mime and only the two headers (A1 rev query)', async () => {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const api = createApi(async (url, init) => { calls.push({ url, init }); return json({ item: template, media }); });
+  const file = png(10);
+  if (api.putImage === undefined) throw new Error('putImage missing');
+  const result = await api.putImage(`/api/admin/templates/${id}/media/desktop?rev=3`, file, 'image/png');
+  expect(result.ok).toBe(true);
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.url).toBe(`/api/admin/templates/${id}/media/desktop?rev=3`);
+  expect(calls[0]?.init).toEqual({ method: 'PUT', credentials: 'same-origin', redirect: 'manual', cache: 'no-store', headers: { 'Content-Type': 'image/png', 'X-Cue-CSRF': '1' }, body: file });
+  expect(calls[0]?.init.body).toBe(file);
+  const put = api.putImage;
+  for (const path of [`/api/admin/templates/${id}/media/desktop`, `/api/admin/templates/${id}/media/desktop?rev=0`, `/api/admin/templates/${id}/media/desktop?rev=-1`, `/api/admin/templates/${id}/media/desktop?rev=1.5`, `/api/admin/templates/${id}/media/desktop?rev=01`, `/api/admin/templates/${id}/media/desktop?rev=3&x=1`, `/api/admin/templates/${id}/media/other?rev=3`, `/api/admin/skills/${id}/media/desktop?rev=3`, `/api/admin/templates/../media/desktop?rev=3`, `https://evil.example/api/admin/templates/${id}/media/desktop?rev=3`]) {
+    await expect(put(path, file, 'image/png'), path).rejects.toThrow();
+  }
+  for (const mime of ['image/gif', 'image/svg+xml', 'text/html', '']) await expect(put(`/api/admin/templates/${id}/media/phone?rev=3`, file, mime), mime).rejects.toThrow();
+  expect(calls).toHaveLength(1);
+});
+
+it('upload hints send nothing for no file, a wrong type or an oversize image', async () => {
+  const h = harness(() => json(detail()));
+  await h.app.route(`#/templates/${id}`);
+  expect(h.main.textContent).toContain('Desktop (required for Live)');
+  expect(h.main.textContent).toContain('Phone (optional)');
+  expect(byAttr(h.main, 'id', 'file-desktop')[0]?.getAttribute('type')).toBe('file');
+  expect(byAttr(h.main, 'for', 'file-desktop')[0]?.textContent).toBe('Choose an image for desktop');
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  expect(h.main.textContent).toContain('Choose a file first.');
+  choose(h.main, 'desktop', [new Blob(['GIF89a'], { type: 'image/gif' })]);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  expect(h.main.textContent).toContain('Use a WebP, PNG or JPEG image.');
+  choose(h.main, 'phone', [png(409601)]);
+  oneByText(h.main, 'Upload phone', 'button').dispatch('click');
+  expect(h.main.textContent).toContain('Too large. Images must be 400 KB or less.');
+  await Promise.resolve();
+  expect(h.calls).toHaveLength(1);
+});
+
+it('uploads a good PNG with the current rev, shows facts as text and sends the new rev next time', async () => {
+  const h = harness((_url, init) => init.method === 'PUT' ? json({ item: { ...template, rev: Number(new URL(_url, 'https://x').searchParams.get('rev')) + 1 }, media }) : json(detail()));
+  await h.app.route(`#/templates/${id}`);
+  const file = png(409600);
+  choose(h.main, 'desktop', [file]);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.doc.getElementById('status')?.textContent).toBe('Screenshot saved.'));
+  const puts = h.calls.filter((call) => call.init.method === 'PUT');
+  expect(puts).toHaveLength(1);
+  expect(puts[0]?.url).toBe(`/api/admin/templates/${id}/media/desktop?rev=3`);
+  expect(puts[0]?.init.body).toBe(file);
+  expect(puts[0]?.init.headers).toEqual({ 'Content-Type': 'image/png', 'X-Cue-CSRF': '1' });
+  expect(h.main.textContent).toContain('image/png, 1234 bytes, 1280 x 800, sha256 abababababab');
+  expect(byTag(h.main, 'img')).toHaveLength(0);
+  choose(h.main, 'desktop', [png(10)]);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.calls.filter((call) => call.init.method === 'PUT')).toHaveLength(2));
+  expect(h.calls.filter((call) => call.init.method === 'PUT')[1]?.url).toBe(`/api/admin/templates/${id}/media/desktop?rev=4`);
+});
+
+it('shows the stale-rev, too large and invalid image texts without retrying', async () => {
+  let reply = json({ error: { code: 'conflict', current_rev: 9 } }, 409);
+  const h = harness((_url, init) => init.method === 'PUT' ? reply : json(detail()));
+  await h.app.route(`#/templates/${id}`);
+  choose(h.main, 'desktop', [png(10)]);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.main.textContent).toContain('This template changed. Reload and try again.'));
+  reply = json({ error: { code: 'too_large' } }, 413);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.main.textContent).toContain('Too large. Images must be 400 KB or less.'));
+  reply = json({ error: { code: 'validation_failed', fields: { image: 'invalid' } } }, 400);
+  oneByText(h.main, 'Upload desktop', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.main.textContent).toContain('Not a valid value.'));
+  expect(h.calls.filter((call) => call.init.method === 'PUT')).toHaveLength(3);
+});
+
+it('refreshes the download size once with the rev and shows upstream failure as a banner', async () => {
+  let fail = false;
+  const h = harness((_url, init) => init.method === 'POST' ? fail ? json({ error: { code: 'upstream_unavailable' } }, 502) : json({ item: { ...template, rev: 4, downloadBytes: 5555 } }) : json(detail()));
+  await h.app.route(`#/templates/${id}`);
+  oneByText(h.main, 'Refresh size', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.doc.getElementById('status')?.textContent).toBe('Download size updated.'));
+  const posts = h.calls.filter((call) => call.init.method === 'POST');
+  expect(posts).toHaveLength(1);
+  expect(posts[0]?.url).toBe(`/api/admin/templates/${id}/download/refresh`);
+  expect(body(posts[0]?.init)).toEqual({ rev: 3 });
+  expect(input(h.main, 'downloadBytes').value).toBe('5555');
+  fail = true;
+  oneByText(h.main, 'Refresh size', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.doc.getElementById('banner')?.textContent).toContain('GitHub or YouTube did not answer. Try again later.'));
+  expect(body(h.calls.at(-1)?.init)).toEqual({ rev: 4 });
+});
+
+it('keeps image elements and blob URLs out of the CP UI sources', () => {
+  const root = join(process.cwd(), 'worker', 'cp-ui');
+  const files = [...readdirSync(root).map((name) => join(root, name)), ...readdirSync(join(root, 'lib')).map((name) => join(root, 'lib', name))].filter((path) => /\.(?:js|html)$/i.test(path));
+  for (const path of files) expect(readFileSync(path, 'utf8'), path).not.toMatch(/<img\b|['"]img['"]|blob:/i);
+});
+
+it('mirrors the server slug rule (literal read from db.ts)', () => {
+  const source = readFileSync(join(process.cwd(), 'worker', 'src', 'db.ts'), 'utf8');
+  const match = /const slug = \(input: unknown\): input is string =>\s*typeof input === 'string' && \/(.+?)\/\.test\(input\);/.exec(source);
+  expect(match?.[1]).toBe(TEMPLATE_SLUG.source);
 });
