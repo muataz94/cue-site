@@ -5,7 +5,7 @@ import { changedFields, descriptors, tagsFromText, tagsToText } from '../worker/
 import { renderEditor } from '../worker/cp-ui/lib/editor.js';
 import { formatBaghdad } from '../worker/cp-ui/lib/format.js';
 import { h, mount } from '../worker/cp-ui/lib/dom.js';
-import { FakeDocument, byAttr, byTag } from './helpers/fake-dom';
+import { FakeDocument, byAttr, byTag, oneByText } from './helpers/fake-dom';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 
@@ -58,4 +58,25 @@ it('adds the editor routes to the shell navigation in order', async () => {
   const nav = doc.getElementById('nav');
   if (nav === null) throw new Error('missing nav');
   expect(byTag(nav, 'a').map((link) => link.getAttribute('href'))).toEqual(['#/overview', '#/review', '#/prompts', '#/skills', '#/templates', '#/sync', '#/ai-access', '#/settings', '#/audit', '/cdn-cgi/access/logout']);
+});
+
+it('links required errors and offers only the current status transitions', () => {
+  const doc = new FakeDocument();
+  const item = { id: 'tp_00000000000000000000000001', status: 'draft', rev: 2, slug: '' };
+  mount(doc, doc.body, renderEditor({ kind: 'template', item, draft: item, errors: { slug: 'Required.' }, busy: false }, { change: () => undefined, save: () => undefined, transition: () => undefined, delete: () => undefined }));
+  expect(byAttr(doc.body, 'id', 'f-slug')[0]?.getAttribute('aria-describedby')).toBe('e-slug');
+  expect(byAttr(doc.body, 'id', 'e-slug')[0]?.textContent).toBe('Required.');
+  expect(oneByText(doc.body, 'Send to review', 'button')).toBeDefined();
+  expect(byTag(doc.body, 'button').map((button) => button.textContent)).not.toContain('Approve');
+  expect(oneByText(doc.body, 'Delete', 'button')).toBeDefined();
+});
+
+it('shows a separate read-only facts list and the Baghdad schedule hints', () => {
+  const doc = new FakeDocument();
+  const item = { id: 'tp_00000000000000000000000001', status: 'approved', rev: 2, repoOwner: 'owner', showFrom: '2026-12-31T22:30:00Z', hideAfter: '2026-12-31T22:00:00Z' };
+  mount(doc, doc.body, renderEditor({ kind: 'template', item, draft: item, errors: {}, busy: false }, { change: () => undefined, save: () => undefined, transition: () => undefined, delete: () => undefined }));
+  expect(doc.body.textContent).toContain('Read only');
+  expect(doc.body.textContent).toContain('Baghdad time: 2027-01-01 01:30 (UTC+3)');
+  expect(doc.body.textContent).toContain('Hide after must be later than Show from.');
+  expect(oneByText(doc.body, 'Hide', 'button')).toBeDefined();
 });
