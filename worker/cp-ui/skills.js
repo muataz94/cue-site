@@ -117,6 +117,7 @@ async function showSkillEditor(ctx, id, navigate) {
     accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
   }
   async function remove() {
+    if (ctx.api.delete === undefined) return;
     const result = await ctx.api.delete(`/api/admin/skills/${id}`, { rev: state.item.rev });
     if (!result.ok) { ctx.showError(result); return; }
     await navigate('#/skills'); ctx.say('Deleted.');

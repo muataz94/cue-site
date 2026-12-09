@@ -19,8 +19,12 @@ const plain = (value) => typeof value === 'object' && value !== null && !Array.i
  */
 const failure = (status, code) => ({ ok: false, status, code, fields: {}, retryAfter: null, currentRev: null });
 
+/** @typedef {(path: string, body: Record<string, unknown>) => Promise<ApiResult>} BodyCall */
+
 /**
+ * delete is optional in the type so 13o-era screen stubs without it still type-check.
  * @param {FetchFn} fetchFn
+ * @returns {{ get: (path: string) => Promise<ApiResult>, post: BodyCall, patch: BodyCall, delete?: BodyCall }}
  */
 export function createApi(fetchFn) {
   /**
@@ -64,7 +68,6 @@ export function createApi(fetchFn) {
     post: (path, body) => call('POST', path, body),
     /** @param {string} path @param {Record<string, unknown>} body */
     patch: (path, body) => call('PATCH', path, body),
-    /** @param {string} path @param {Record<string, unknown>} body */
     delete: (path, body) => call('DELETE', path, body),
   };
 }
