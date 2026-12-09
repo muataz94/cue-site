@@ -55,7 +55,7 @@ it('hides and unhides only allowed row statuses', async () => {
   oneByText(h.main, 'Hide', 'button').dispatch('click');
   await vi.waitFor(() => expect(h.calls.at(-1)?.init.method).toBe('POST'));
   expect(JSON.parse(String(h.calls.at(-1)?.init.body))).toEqual({ to: 'hidden', rev: 3 });
-  expect(h.main.textContent).toContain('Unhide');
+  await vi.waitFor(() => expect(h.main.textContent).toContain('Unhide'));
   current = { ...item, status: 'draft' };
   await h.app.route('#/prompts');
   expect(byTag(h.main, 'button').map((button) => button.textContent)).not.toContain('Hide');
