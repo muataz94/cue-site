@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
 import { prepareSave } from '../worker/cp-ui/lib/fields.js';
 import { setSelects } from '../worker/cp-ui/lib/selects.js';
-import { FakeDocument, elements, oneByText } from './helpers/fake-dom';
+import { FakeDocument, byTag, elements, oneByText } from './helpers/fake-dom';
 
 const skillId = 'sk_00000000000000000000000001';
 const templateId = 'tp_00000000000000000000000001';
@@ -166,4 +166,21 @@ it('does not navigate on a late skill import (M3)', async () => {
   await h.app.route('#/overview'); const count = h.calls.length;
   slow.resolve(json({ skill: { id: skillId } })); await tick();
   expect(h.hashes).toEqual([]); expect(h.calls).toHaveLength(count); expect(h.main.textContent).toContain('Overview');
+});
+
+for (const action of ['token', 'template', 'import', 'transition', 'refresh', 'save']) it(`sends one ${action} request while pending (M4)`, async () => {
+  const slow = deferred();
+  const item = { id: action === 'refresh' ? templateId : skillId, rev: 1, status: 'draft', displayName: 'Old', nameEn: 'Old' };
+  const h = harness((_url, init) => init.method === 'GET' ? json({ tokens: [], items: [], item }) : slow.promise);
+  const route = action === 'token' ? '#/ai-access' : action === 'template' ? '#/templates' : action === 'import' ? '#/skills' : action === 'refresh' ? `#/templates/${templateId}` : `#/skills/${skillId}`;
+  await h.app.route(route);
+  if (action === 'token') h.change('token-label', 'Label');
+  if (action === 'template') h.change('new-slug', 'valid-slug');
+  if (action === 'import') h.change('skill-url', 'https://github.com/a/b');
+  if (action === 'save') h.change('f-displayName', 'New');
+  const button = action === 'token' ? 'Create token' : action === 'template' ? 'Create template' : action === 'import' ? 'Import' : action === 'transition' ? 'Send to review' : action === 'refresh' ? 'Refresh size' : 'Save';
+  h.click(button);
+  if (action === 'save') byTag(h.main, 'form')[0]!.dispatch('submit'); else h.click(button);
+  try { expect(h.calls.filter((call) => call.init.method !== 'GET')).toHaveLength(1); }
+  finally { slow.resolve(json({ item })); await tick(); }
 });
