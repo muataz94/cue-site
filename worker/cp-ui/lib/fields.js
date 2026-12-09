@@ -16,7 +16,11 @@ const NUMBERS = new Set(['downloadBytes', 'sortOrder']);
 const URLS = new Set(['homepageUrl', 'previewUrl', 'downloadUrl']);
 const DATES = new Set(['showFrom', 'hideAfter']);
 /** @type {Readonly<Record<string, string>>} */
-const LABELS = Object.freeze({ nameEn: 'Name (English)', nameAr: 'Name (Arabic)', descEn: 'Description (English)', descAr: 'Description (Arabic)', descriptionEn: 'Description (English)', descriptionAr: 'Description (Arabic)', placeTemplatesPage: 'Show on the Templates page', placeSkillsPage: 'Show on the Skills page', placeHome: 'Show on the Home page', placeCategory: 'Show on the Category page', placeSearch: 'Search results (no effect until site search exists)', showFrom: 'Show from (UTC)', hideAfter: 'Hide after (UTC)' });
+const LABELS = Object.freeze({ nameEn: 'Name (English)', nameAr: 'Name (Arabic)', descEn: 'Description (English)', descAr: 'Description (Arabic)', descriptionEn: 'Description (English)', descriptionAr: 'Description (Arabic)', placeTemplatesPage: 'Show on the Templates page', placeSkillsPage: 'Show on the Skills page', placeHome: 'Show on the Home page', placeCategory: 'Show on the Category page', placeSearch: 'Search results (no effect until site search exists)', showFrom: 'Show from (UTC)', hideAfter: 'Hide after (UTC)', previewUrl: 'Preview URL', downloadUrl: 'Download URL', downloadBytes: 'Download size (bytes)', homepageUrl: 'Homepage URL', licenseSpdx: 'Licence' });
+/** @type {Readonly<Record<string, string>>} */
+export const OPTION_LABELS = Object.freeze({ '': '(none)', en_ar: 'English and Arabic', en: 'English only', ar: 'Arabic only' });
+// Mirrors the slug rule in worker/src/db.ts (not exported; parity reads the literal from the file).
+export const TEMPLATE_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 /** @param {string} kind */
 export function descriptors(kind) {

@@ -1,7 +1,7 @@
 // @ts-check
 // Pure descriptor-based editor tree; the screen owns requests and state.
 import { h } from './dom.js';
-import { descriptors, tagsFromText, tagsToText } from './fields.js';
+import { OPTION_LABELS, descriptors, tagsFromText, tagsToText } from './fields.js';
 import { formatBaghdad, formatValue } from './format.js';
 import { statusInfo } from './status.js';
 
@@ -24,7 +24,7 @@ export function renderEditor(state, actions) {
       const value = state.draft[field.key];
       const attrs = { id: `f-${field.key}`, name: field.key, ...(field.ar ? { dir: 'rtl', lang: 'ar' } : {}), ...(field.maxlength ? { maxlength: field.maxlength } : {}), ...(field.rows ? { rows: field.rows } : {}), ...(state.errors[field.key] ? { 'aria-describedby': `e-${field.key}` } : {}) };
       const input = field.type === 'textarea' ? h('textarea', { ...attrs, value: value ?? '', on: { change: (info) => actions.change(field.key, info.value) } })
-        : field.type === 'select' ? h('select', { ...attrs, value: value ?? '', on: { change: (info) => actions.change(field.key, info.value) } }, (field.options ?? []).map((option) => h('option', { value: option }, option === '' ? '(none)' : option)))
+        : field.type === 'select' ? h('select', { ...attrs, value: value ?? '', on: { change: (info) => actions.change(field.key, info.value) } }, (field.options ?? []).map((option) => h('option', { value: option }, OPTION_LABELS[option] ?? option)))
           : h('input', { ...attrs, type: field.type === 'checkbox' ? 'checkbox' : field.type === 'number' ? 'number' : field.type === 'url' ? 'url' : 'text', placeholder: field.type === 'datetime' ? '2026-12-31T09:00:00Z' : undefined, value: field.type === 'tags' && Array.isArray(value) ? tagsToText(value) : value ?? '', checked: field.type === 'checkbox' ? value === true : undefined, on: { change: (info) => actions.change(field.key, field.type === 'checkbox' ? info.checked : field.type === 'tags' ? tagsFromText(info.value) : field.type === 'number' ? Number(info.value) : info.value) } });
       const date = field.type === 'datetime' && typeof value === 'string' ? formatBaghdad(value) : '';
       const sourceKey = field.key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);

@@ -11,6 +11,7 @@ import { showReview } from './review.js';
 import { showPrompts } from './prompts.js';
 import { showSkills } from './skills.js';
 import { showSync } from './sync.js';
+import { showTemplates } from './templates.js';
 
 
 /** @param {string} title @returns {(ctx: ScreenCtx) => void} */
@@ -85,6 +86,7 @@ export function createApp(deps) {
     mount(deps.doc, status, null);
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
     if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
+    else if (current === '#/templates') await showTemplates(ctx, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
     else await ROUTES[routeOf(hash)](ctx);
     deps.doc.getElementById('screen-title')?.focus();
   }
