@@ -218,3 +218,25 @@ it('drops a late say from the previous screen (M3 message)', async () => {
   h.click('Copy'); await h.app.route('#/overview'); finish(true); await tick();
   expect(h.field('status').textContent).toBe('');
 });
+
+it('keeps the edited skill input attached and focused (M5)', async () => {
+  const h = harness(() => json({ item: { id: skillId, displayName: 'Old' } })); await h.app.route(`#/skills/${skillId}`);
+  const input = h.field('f-displayName'); input.focus(); h.change('f-displayName', 'New');
+  expect(h.doc.activeElement).toBe(input); expect(elements(h.main)).toContain(input);
+});
+it('updates the date hint without replacing the focused input (M5)', async () => {
+  const h = harness(() => json({ item: { id: templateId, showFrom: '2026-12-09T10:00:00Z', hideAfter: '2026-12-09T09:00:00Z' } }));
+  await h.app.route(`#/templates/${templateId}`); expect(h.main.textContent).toContain('Hide after must be later than Show from.');
+  const input = h.field('f-hideAfter'); input.focus(); h.change('f-hideAfter', '2026-12-09T11:00:00Z');
+  expect(h.doc.activeElement).toBe(input); expect(elements(h.main)).toContain(input);
+  expect(h.main.textContent).not.toContain('Hide after must be later than Show from.');
+});
+it('keeps the chosen screenshot through a validation repaint (M5)', async () => {
+  const item = { id: templateId, rev: 1, sortOrder: 3, nameEn: 'Name' };
+  const h = harness(() => json({ item })); await h.app.route(`#/templates/${templateId}`);
+  const blob = new Blob(['png'], { type: 'image/png' }); const input = h.field('file-desktop');
+  Object.assign(input, { files: [blob] }); input.dispatch('change');
+  h.change('f-sortOrder', ''); h.click('Save'); expect(h.field('e-sortOrder').textContent).toBe('Required.');
+  h.click('Upload desktop'); await vi.waitFor(() => expect(h.calls.filter((call) => call.init.method === 'PUT')).toHaveLength(1));
+  expect(h.calls.find((call) => call.init.method === 'PUT')?.init.body).toBe(blob);
+});
