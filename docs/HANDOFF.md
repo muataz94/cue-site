@@ -12,7 +12,7 @@ Last updated: 2026-12-09 (UTC+3) by Claude Code (Opus 5.5), group C4: 13p (Codex
 | Current task | `feat: CP UI part 2, editors, AI access and settings (task 13p)` |
 | Branch | `task-13p-cp-ui-part2`, base `ba238da`, worktree `E:\Cue Clips Website\cue-site-c4` |
 | Step | P1-P6 done; mutations 30/30 killed; final gate and hand-off |
-| Status | P6 docs committed; final gate and push next |
+| Status | branch pushed, waiting for Claude to open the PR |
 | PR | not opened; no PR action by the builder |
 | Agent | Codex (P1, P2), then Claude Code (Opus 5.5) after the Codex usage limit (P3-P6) |
 | PR body and squash message | `docs/pr-body.md` (git-ignored); `$env:TEMP\cue-squash-13p.txt` |
