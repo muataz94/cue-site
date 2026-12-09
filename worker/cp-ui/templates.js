@@ -12,6 +12,11 @@ import { openButton } from './skills.js';
 
 const STATUSES = ['draft', 'pending_review', 'approved', 'published', 'rejected', 'hidden'];
 const PLACEMENTS = ['placeTemplatesPage', 'placeHome', 'placeCategory', 'placeSearch'];
+const SLOTS = [['desktop', 'Desktop (required for Live)'], ['phone', 'Phone (optional)']];
+const MIMES = ['image/webp', 'image/png', 'image/jpeg'];
+/** @param {unknown} meta */
+const mediaFacts = (meta) => plain(meta) && typeof meta.sha256 === 'string'
+  ? `${String(meta.mime)}, ${String(meta.bytes)} bytes, ${String(meta.width)} x ${String(meta.height)}, sha256 ${meta.sha256.slice(0, 12)}` : 'No image yet.';
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const plain = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 /** @param {Record<string, unknown>} item @param {number} now */
@@ -85,8 +90,8 @@ async function showTemplateEditor(ctx, id, navigate) {
   const data = plain(loaded.data) ? loaded.data : {};
   if (!plain(data.item)) return;
   const live = plain(data.live) && Array.isArray(data.live.missing) ? data.live.missing.filter((key) => typeof key === 'string') : [];
-  /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, missing: string[] }} */
-  const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, missing: live };
+  /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
+  const state = { item: data.item, draft: { ...data.item }, errors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
   const paint = () => mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template')),
@@ -98,12 +103,70 @@ async function showTemplateEditor(ctx, id, navigate) {
     h('p', {}, 'Up to 8 tags: lowercase letters, digits and hyphens.'),
     PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.'),
     h('p', {}, extLink(formatValue(state.draft.previewUrl), 'Open preview')),
+    h('p', {}, h('button', { type: 'button', on: { click: () => { void refreshSize(); } } }, 'Refresh size')),
+    h('section', {}, h('h2', {}, 'Screenshots'), SLOTS.map(([slot, title]) => h('div', {}, h('h3', {}, title),
+      h('p', {}, mediaFacts(state.media[slot])),
+      h('label', { for: `file-${slot}` }, `Choose an image for ${slot}`),
+      h('input', { id: `file-${slot}`, type: 'file', 'aria-describedby': state.uploadErrors[slot] ? `e-file-${slot}` : undefined }),
+      h('button', { type: 'button', on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
+      state.uploadErrors[slot] ? h('small', { id: `e-file-${slot}` }, state.uploadErrors[slot]) : null))),
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
   /** @param {Record<string, string>} fields */
   function showFields(fields) {
     state.errors = Object.fromEntries(Object.entries(fields).map(([key, rule]) => [key, fieldText(rule)]));
     paint();
     const first = Object.keys(fields)[0]; if (first !== undefined) focusById(ctx.doc, `f-${first}`);
+  }
+  /**
+   * The file the owner picked for a slot; a repaint empties the input, so the last pick is kept in state.
+   * @param {string} slot
+   * @returns {Blob | null}
+   */
+  function chosen(slot) {
+    const el = ctx.doc.getElementById(`file-${slot}`);
+    const files = el !== null && 'files' in el ? el.files : null;
+    const file = typeof files === 'object' && files !== null && 0 in files ? files[0] : null;
+    if (file instanceof Blob) state.files[slot] = file;
+    return state.files[slot] ?? null;
+  }
+  /** @param {string} slot @param {string} text */
+  function uploadError(slot, text) { state.uploadErrors[slot] = text; paint(); focusById(ctx.doc, `file-${slot}`); }
+  /** @param {string} slot */
+  async function upload(slot) {
+    const file = chosen(slot);
+    if (file === null) { uploadError(slot, 'Choose a file first.'); return; }
+    if (!MIMES.includes(file.type)) { uploadError(slot, 'Use a WebP, PNG or JPEG image.'); return; }
+    if (file.size > 409600) { uploadError(slot, 'Too large. Images must be 400 KB or less.'); return; }
+    if (ctx.api.putImage === undefined) return;
+    const result = await ctx.api.putImage(`/api/admin/templates/${id}/media/${slot}?rev=${Number(state.item.rev)}`, file, file.type);
+    if (!result.ok) {
+      const rule = Object.values(result.fields)[0];
+      if (result.code === 'conflict') uploadError(slot, 'This template changed. Reload and try again.');
+      else if (result.code === 'too_large') uploadError(slot, 'Too large. Images must be 400 KB or less.');
+      else if (rule !== undefined) uploadError(slot, fieldText(rule));
+      else ctx.showError(result);
+      return;
+    }
+    const body = plain(result.data) ? result.data : {};
+    if (plain(body.media)) state.media = body.media;
+    delete state.files[slot]; delete state.uploadErrors[slot];
+    keep(body.item); ctx.say('Screenshot saved.');
+  }
+  async function refreshSize() {
+    const result = await ctx.api.post(`/api/admin/templates/${id}/download/refresh`, { rev: state.item.rev });
+    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields); else ctx.showError(result); return; }
+    const body = plain(result.data) ? result.data : {};
+    keep(plain(body.item) ? { ...body.item } : null, ['downloadBytes']); ctx.say('Download size updated.');
+  }
+  /**
+   * Takes a new item from the server but keeps the owner's unsaved edits (except the keys the server just set).
+   * @param {unknown} next
+   * @param {string[]} [fresh]
+   */
+  function keep(next, fresh = []) {
+    if (!plain(next)) { paint(); return; }
+    const edits = changedFields(state.item, state.draft, descriptors('template').map((field) => field.key).filter((key) => !fresh.includes(key)));
+    state.item = next; state.draft = { ...next, ...edits }; paint();
   }
   /** @param {unknown} response */
   function accept(response) {
