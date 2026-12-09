@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../worker/cp-ui/app.js';
-import { changedFields, descriptors, tagsFromText, tagsToText } from '../worker/cp-ui/lib/fields.js';
+import { LANGUAGES, LICENSES, PROMPT_CATEGORIES, TEMPLATE_CATEGORIES, changedFields, descriptors, tagsFromText, tagsToText } from '../worker/cp-ui/lib/fields.js';
+import { PROMPT_CATEGORIES as SITE_PROMPT_CATEGORIES } from '../src/lib/cp/site-data';
+import { TEMPLATE_CATEGORIES as SITE_TEMPLATE_CATEGORIES } from '../src/lib/cp/validate';
 import { renderEditor } from '../worker/cp-ui/lib/editor.js';
 import { formatBaghdad } from '../worker/cp-ui/lib/format.js';
 import { h, mount } from '../worker/cp-ui/lib/dom.js';
@@ -79,4 +81,16 @@ it('shows a separate read-only facts list and the Baghdad schedule hints', () =>
   expect(doc.body.textContent).toContain('Baghdad time: 2027-01-01 01:30 (UTC+3)');
   expect(doc.body.textContent).toContain('Hide after must be later than Show from.');
   expect(oneByText(doc.body, 'Hide', 'button')).toBeDefined();
+});
+
+it('keeps the UI enum copies equal to their TS sources (P22)', () => {
+  expect([...PROMPT_CATEGORIES]).toEqual([...SITE_PROMPT_CATEGORIES]);
+  expect([...TEMPLATE_CATEGORIES]).toEqual([...SITE_TEMPLATE_CATEGORIES]);
+  // Not exported: read the licence set literal from validate.ts and the language guard from db.ts.
+  const validate = readFileSync(new URL('../src/lib/cp/validate.ts', import.meta.url), 'utf8');
+  const licenses = /const licenses = new Set\(\[([^\]]*)\]\)/.exec(validate)?.[1] ?? '';
+  expect([...LICENSES]).toEqual([...licenses.matchAll(/'([^']+)'/g)].map((match) => match[1]));
+  const db = readFileSync(new URL('../worker/src/db.ts', import.meta.url), 'utf8');
+  const language = /const language = \(input: unknown\)[^;]*;/.exec(db)?.[0] ?? '';
+  expect([...LANGUAGES]).toEqual([...language.matchAll(/input === '([^']+)'/g)].map((match) => match[1]));
 });
