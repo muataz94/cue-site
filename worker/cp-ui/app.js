@@ -55,6 +55,8 @@ export function createApp(deps) {
   /** @type {{ count: number | null, truncated: boolean }} */
   const badge = { count: null, truncated: false };
   let routeId = 0;
+  /** @type {string | null} */
+  let pendingMessage = null;
   let current = '#/overview';
   let shown = '';
   /** @type {(() => void) | null} */
@@ -93,6 +95,7 @@ export function createApp(deps) {
     current = routeOf(hash);
     clearBanner();
     mount(deps.doc, status, null);
+    if (pendingMessage !== null) { ctx.say(pendingMessage); pendingMessage = null; }
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
     const alive = () => token === routeId;
     /** @type {El} */
@@ -105,8 +108,12 @@ export function createApp(deps) {
     };
     /** @type {ScreenCtx} */
     const screen = { ...ctx, main: guarded, showError: (error) => { if (alive()) ctx.showError(error); }, say: (text) => { if (alive()) ctx.say(text); } };
-    /** @param {string} next */
-    const go = async (next) => { if (alive()) await navigate(next); };
+    /** @param {string} next @param {string} [message] */
+    const go = async (next, message) => {
+      if (!alive()) return;
+      pendingMessage = message ?? null;
+      await navigate(next);
+    };
     if (current === '#/skills') await showSkills(screen, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
     else if (current === '#/templates') await showTemplates(screen, /^#\/templates\/(tp_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, go);
     else if (current === '#/settings' || current === '#/ai-access') {

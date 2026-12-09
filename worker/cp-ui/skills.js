@@ -25,12 +25,12 @@ export const openButton = (label, go) => h('button', { type: 'button', on: { cli
 /**
  * @param {ScreenCtx} ctx
  * @param {string | null} id
- * @param {(hash: string) => Promise<void>} navigate
+ * @param {(hash: string, message?: string) => Promise<void>} navigate
  */
 export async function showSkills(ctx, id, navigate) {
   if (id !== null) { await showSkillEditor(ctx, id, navigate); return; }
-  /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, url: string, urlError: string }} */
-  const state = { items: [], status: '', selected: '', cursor: null, url: '', urlError: '' };
+  /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, url: string, urlError: string, importing: boolean }} */
+  const state = { items: [], status: '', selected: '', cursor: null, url: '', urlError: '', importing: false };
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, 'Skills'),
@@ -38,7 +38,7 @@ export async function showSkills(ctx, id, navigate) {
       h('label', { for: 'skill-url' }, 'GitHub repository URL'),
       h('input', { id: 'skill-url', name: 'url', type: 'url', required: true, maxlength: 300, value: state.url, 'aria-describedby': state.urlError ? 'skill-url-error' : undefined, on: { change: (info) => { state.url = info.value; state.urlError = ''; } } }),
       state.urlError ? h('small', { id: 'skill-url-error' }, state.urlError) : null,
-      h('button', { type: 'button', on: { click: () => { void importSkill(); } } }, 'Import')),
+      h('button', { type: 'button', disabled: state.importing, on: { click: () => { void importSkill(); } } }, 'Import')),
     h('label', { for: 'skill-status' }, 'Status'),
     h('select', { id: 'skill-status', name: 'status', value: state.selected, on: { change: (info) => { state.selected = info.value; } } }, h('option', { value: '' }, 'All'), STATUSES.map((status) => h('option', { value: status }, status))),
     h('button', { type: 'button', on: { click: () => { state.status = state.selected; void load(); } } }, 'Apply'),
@@ -64,23 +64,28 @@ export async function showSkills(ctx, id, navigate) {
     paint();
   }
   async function importSkill() {
+    if (state.importing) return;
     if (!validGithubRepoUrl(state.url)) { state.urlError = 'Not a GitHub repository link.'; paint(); focusById(ctx.doc, 'skill-url'); return; }
-    const result = await ctx.api.post('/api/admin/skills/import', { url: state.url });
-    if (!result.ok) {
-      if (result.fields.url !== undefined) { state.urlError = fieldText(result.fields.url); paint(); focusById(ctx.doc, 'skill-url'); }
-      else ctx.showError(result);
-      return;
+    state.importing = true; paint();
+    try {
+      const result = await ctx.api.post('/api/admin/skills/import', { url: state.url });
+      if (!result.ok) {
+        if (result.fields.url !== undefined) { state.urlError = fieldText(result.fields.url); paint(); focusById(ctx.doc, 'skill-url'); }
+        else ctx.showError(result);
+        return;
+      }
+      const data = plain(result.data) ? result.data : {};
+      const skill = plain(data.skill) ? data.skill : null;
+      if (skill === null || typeof skill.id !== 'string') return;
+      await navigate(`#/skills/${skill.id}`, 'Imported. Check the fields marked Check it.');
+    } finally {
+      state.importing = false; paint();
     }
-    const data = plain(result.data) ? result.data : {};
-    const skill = plain(data.skill) ? data.skill : null;
-    if (skill === null || typeof skill.id !== 'string') return;
-    await navigate(`#/skills/${skill.id}`);
-    ctx.say('Imported. Check the fields marked Check it.');
   }
   await load();
 }
 
-/** @param {ScreenCtx} ctx @param {string} id @param {(hash: string) => Promise<void>} navigate */
+/** @param {ScreenCtx} ctx @param {string} id @param {(hash: string, message?: string) => Promise<void>} navigate */
 async function showSkillEditor(ctx, id, navigate) {
   const loaded = await ctx.api.get(`/api/admin/skills/${id}`);
   if (!loaded.ok) { ctx.showError(loaded); return; }
@@ -121,29 +126,54 @@ async function showSkillEditor(ctx, id, navigate) {
     if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
   }
   async function save() {
+    if (state.busy) return;
     state.otherErrors = {};
     const { fields, errors } = prepareSave('skill', state.item, state.draft);
     if (Object.keys(errors).length > 0) { showFields(errors); return; }
     if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
     state.busy = true; paint();
-    const result = await ctx.api.patch(`/api/admin/skills/${id}`, { rev: state.item.rev, fields });
-    state.busy = false;
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
-    accept(result.data); ctx.say('Saved.');
+    try {
+      const result = await ctx.api.patch(`/api/admin/skills/${id}`, { rev: state.item.rev, fields });
+      if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
+      accept(result.data); ctx.say('Saved.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   /** @param {string} to */
   async function transition(to) {
+    if (state.busy) return;
     state.otherErrors = {};
     const body = { to, rev: state.item.rev, ...(to === 'approved' && state.approveAnyway ? { approveAnyway: true } : {}) };
-    const result = await ctx.api.post(`/api/admin/skills/${id}/transition`, body);
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
-    accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.post(`/api/admin/skills/${id}/transition`, body);
+      if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
+      accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   async function remove() {
+    if (state.busy) return;
     if (ctx.api.delete === undefined) return;
-    const result = await ctx.api.delete(`/api/admin/skills/${id}`, { rev: state.item.rev });
-    if (!result.ok) { ctx.showError(result); return; }
-    await navigate('#/skills'); ctx.say('Deleted.');
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.delete(`/api/admin/skills/${id}`, { rev: state.item.rev });
+      if (!result.ok) { ctx.showError(result); return; }
+      await navigate('#/skills', 'Deleted.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   paint();
 }

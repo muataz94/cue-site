@@ -30,12 +30,12 @@ const missingLabel = (key) => key === 'media.desktop' ? 'Desktop screenshot' : k
 /**
  * @param {ScreenCtx} ctx
  * @param {string | null} id
- * @param {(hash: string) => Promise<void>} navigate
+ * @param {(hash: string, message?: string) => Promise<void>} navigate
  */
 export async function showTemplates(ctx, id, navigate) {
   if (id !== null) { await showTemplateEditor(ctx, id, navigate); return; }
-  /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, slug: string, kind: string, category: string, slugError: string }} */
-  const state = { items: [], status: '', selected: '', cursor: null, slug: '', kind: 'own', category: TEMPLATE_CATEGORIES[0] ?? 'other', slugError: '' };
+  /** @type {{ items: Record<string, unknown>[], status: string, selected: string, cursor: string | null, slug: string, kind: string, category: string, slugError: string, creating: boolean }} */
+  const state = { items: [], status: '', selected: '', cursor: null, slug: '', kind: 'own', category: TEMPLATE_CATEGORIES[0] ?? 'other', slugError: '', creating: false };
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
     h('h1', { id: 'screen-title', tabindex: -1 }, 'Templates'),
@@ -47,7 +47,7 @@ export async function showTemplates(ctx, id, navigate) {
       h('select', { id: 'new-kind', name: 'kind', value: state.kind, on: { change: (info) => { state.kind = info.value; } } }, ['own', 'curated'].map((kind) => h('option', { value: kind }, kind))),
       h('label', { for: 'new-category' }, 'Category'),
       h('select', { id: 'new-category', name: 'category', value: state.category, on: { change: (info) => { state.category = info.value; } } }, TEMPLATE_CATEGORIES.map((category) => h('option', { value: category }, category))),
-      h('button', { type: 'button', on: { click: () => { void create(); } } }, 'Create template')),
+      h('button', { type: 'button', disabled: state.creating, on: { click: () => { void create(); } } }, 'Create template')),
     h('label', { for: 'template-status' }, 'Status'),
     h('select', { id: 'template-status', name: 'status', value: state.selected, on: { change: (info) => { state.selected = info.value; } } }, h('option', { value: '' }, 'All'), STATUSES.map((status) => h('option', { value: status }, status))),
     h('button', { type: 'button', on: { click: () => { state.status = state.selected; void load(); } } }, 'Apply'),
@@ -73,22 +73,27 @@ export async function showTemplates(ctx, id, navigate) {
     paint();
   }
   async function create() {
+    if (state.creating) return;
     if (!TEMPLATE_SLUG.test(state.slug)) { state.slugError = 'Use lowercase letters, digits and hyphens.'; paint(); focusById(ctx.doc, 'new-slug'); return; }
-    const result = await ctx.api.post('/api/admin/templates', { slug: state.slug, kind: state.kind, category: state.category });
-    if (!result.ok) {
-      if (result.fields.slug !== undefined) { state.slugError = fieldText(result.fields.slug); paint(); focusById(ctx.doc, 'new-slug'); }
-      else ctx.showError(result);
-      return;
+    state.creating = true; paint();
+    try {
+      const result = await ctx.api.post('/api/admin/templates', { slug: state.slug, kind: state.kind, category: state.category });
+      if (!result.ok) {
+        if (result.fields.slug !== undefined) { state.slugError = fieldText(result.fields.slug); paint(); focusById(ctx.doc, 'new-slug'); }
+        else ctx.showError(result);
+        return;
+      }
+      const data = plain(result.data) ? result.data : {};
+      if (!plain(data.item) || typeof data.item.id !== 'string') return;
+      await navigate(`#/templates/${data.item.id}`, 'Created.');
+    } finally {
+      state.creating = false; paint();
     }
-    const data = plain(result.data) ? result.data : {};
-    if (!plain(data.item) || typeof data.item.id !== 'string') return;
-    await navigate(`#/templates/${data.item.id}`);
-    ctx.say('Created.');
   }
   await load();
 }
 
-/** @param {ScreenCtx} ctx @param {string} id @param {(hash: string) => Promise<void>} navigate */
+/** @param {ScreenCtx} ctx @param {string} id @param {(hash: string, message?: string) => Promise<void>} navigate */
 async function showTemplateEditor(ctx, id, navigate) {
   const loaded = await ctx.api.get(`/api/admin/templates/${id}`);
   if (!loaded.ok) { ctx.showError(loaded); return; }
@@ -110,12 +115,12 @@ async function showTemplateEditor(ctx, id, navigate) {
     h('p', {}, 'Up to 8 tags: lowercase letters, digits and hyphens.'),
     PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.'),
     h('p', {}, extLink(formatValue(state.draft.previewUrl), 'Open preview')),
-    h('p', {}, h('button', { type: 'button', on: { click: () => { void refreshSize(); } } }, 'Refresh size')),
+    h('p', {}, h('button', { type: 'button', disabled: state.busy, on: { click: () => { void refreshSize(); } } }, 'Refresh size')),
     h('section', {}, h('h2', {}, 'Screenshots'), SLOTS.map(([slot, title]) => h('div', {}, h('h3', {}, title),
       h('p', {}, mediaFacts(state.media[slot])),
       h('label', { for: `file-${slot}` }, `Choose an image for ${slot}`),
       h('input', { id: `file-${slot}`, type: 'file', 'aria-describedby': state.uploadErrors[slot] ? `e-file-${slot}` : undefined }),
-      h('button', { type: 'button', on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
+      h('button', { type: 'button', disabled: state.busy, on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
       state.uploadErrors[slot] ? h('small', { id: `e-file-${slot}` }, state.uploadErrors[slot]) : null))),
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
     setSelects(ctx.doc, editorSelects('template', state.draft));
@@ -147,30 +152,48 @@ async function showTemplateEditor(ctx, id, navigate) {
   function uploadError(slot, text) { state.uploadErrors[slot] = text; paint(); focusById(ctx.doc, `file-${slot}`); }
   /** @param {string} slot */
   async function upload(slot) {
+    if (state.busy) return;
     const file = chosen(slot);
     if (file === null) { uploadError(slot, 'Choose a file first.'); return; }
     if (!MIMES.includes(file.type)) { uploadError(slot, 'Use a WebP, PNG or JPEG image.'); return; }
     if (file.size > 409600) { uploadError(slot, 'Too large. Images must be 400 KB or less.'); return; }
     if (ctx.api.putImage === undefined) return;
-    const result = await ctx.api.putImage(`/api/admin/templates/${id}/media/${slot}?rev=${Number(state.item.rev)}`, file, file.type);
-    if (!result.ok) {
-      const rule = Object.values(result.fields)[0];
-      if (result.code === 'conflict') uploadError(slot, 'This template changed. Reload and try again.');
-      else if (result.code === 'too_large') uploadError(slot, 'Too large. Images must be 400 KB or less.');
-      else if (rule !== undefined) uploadError(slot, fieldText(rule));
-      else ctx.showError(result);
-      return;
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.putImage(`/api/admin/templates/${id}/media/${slot}?rev=${Number(state.item.rev)}`, file, file.type);
+      if (!result.ok) {
+        const rule = Object.values(result.fields)[0];
+        if (result.code === 'conflict') uploadError(slot, 'This template changed. Reload and try again.');
+        else if (result.code === 'too_large') uploadError(slot, 'Too large. Images must be 400 KB or less.');
+        else if (rule !== undefined) uploadError(slot, fieldText(rule));
+        else ctx.showError(result);
+        return;
+      }
+      const body = plain(result.data) ? result.data : {};
+      if (plain(body.media)) state.media = body.media;
+      delete state.files[slot]; delete state.uploadErrors[slot];
+      keep(body.item); ctx.say('Screenshot saved.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
     }
-    const body = plain(result.data) ? result.data : {};
-    if (plain(body.media)) state.media = body.media;
-    delete state.files[slot]; delete state.uploadErrors[slot];
-    keep(body.item); ctx.say('Screenshot saved.');
   }
   async function refreshSize() {
-    const result = await ctx.api.post(`/api/admin/templates/${id}/download/refresh`, { rev: state.item.rev });
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
-    const body = plain(result.data) ? result.data : {};
-    keep(plain(body.item) ? { ...body.item } : null, ['downloadBytes']); ctx.say('Download size updated.');
+    if (state.busy) return;
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.post(`/api/admin/templates/${id}/download/refresh`, { rev: state.item.rev });
+      if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result); return; }
+      const body = plain(result.data) ? result.data : {};
+      keep(plain(body.item) ? { ...body.item } : null, ['downloadBytes']); ctx.say('Download size updated.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   /**
    * Takes a new item from the server but keeps the owner's unsaved edits (except the keys the server just set).
@@ -190,34 +213,59 @@ async function showTemplateEditor(ctx, id, navigate) {
     if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
   }
   async function save() {
+    if (state.busy) return;
     state.otherErrors = {};
     const { fields, errors } = prepareSave('template', state.item, state.draft);
     if (Object.keys(errors).length > 0) { showFields(errors); return; }
     if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
     state.busy = true; paint();
-    const result = await ctx.api.patch(`/api/admin/templates/${id}`, { rev: state.item.rev, fields });
-    state.busy = false;
-    if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else { paint(); ctx.showError(result); } return; }
-    accept(result.data); ctx.say('Saved.');
+    try {
+      const result = await ctx.api.patch(`/api/admin/templates/${id}`, { rev: state.item.rev, fields });
+      if (!result.ok) { if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else { paint(); ctx.showError(result); } return; }
+      accept(result.data); ctx.say('Saved.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   /** @param {string} to */
   async function transition(to) {
+    if (state.busy) return;
     state.otherErrors = {};
-    const result = await ctx.api.post(`/api/admin/templates/${id}/transition`, { to, rev: state.item.rev });
-    if (!result.ok) {
-      const required = Object.keys(result.fields).filter((key) => result.fields[key] === 'required');
-      if (to === 'approved' && required.length > 0) state.missing = required;
-      if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result);
-      return;
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.post(`/api/admin/templates/${id}/transition`, { to, rev: state.item.rev });
+      if (!result.ok) {
+        const required = Object.keys(result.fields).filter((key) => result.fields[key] === 'required');
+        if (to === 'approved' && required.length > 0) state.missing = required;
+        if (Object.keys(result.fields).length > 0) showFields(result.fields, result); else ctx.showError(result);
+        return;
+      }
+      if (to === 'approved') state.missing = [];
+      accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
     }
-    if (to === 'approved') state.missing = [];
-    accept(result.data); ctx.say(to === 'hidden' ? 'Hidden.' : to === 'approved' ? 'Approved.' : 'Updated.');
   }
   async function remove() {
+    if (state.busy) return;
     if (ctx.api.delete === undefined) return;
-    const result = await ctx.api.delete(`/api/admin/templates/${id}`, { rev: state.item.rev });
-    if (!result.ok) { ctx.showError(result); return; }
-    await navigate('#/templates'); ctx.say('Deleted.');
+    state.busy = true; paint();
+    try {
+      const result = await ctx.api.delete(`/api/admin/templates/${id}`, { rev: state.item.rev });
+      if (!result.ok) { ctx.showError(result); return; }
+      await navigate('#/templates', 'Deleted.');
+    } finally {
+      state.busy = false; paint();
+      const first = Object.keys(state.errors)[0];
+      if (first !== undefined) focusById(ctx.doc, first === 'approveAnyway' ? 'approve-anyway' : `f-${first}`);
+      else if (Object.keys(state.otherErrors).length > 0) focusById(ctx.doc, 'other-errors');
+    }
   }
   paint();
 }

@@ -23,8 +23,8 @@ const stateOf = (token, now) => token.revokedAt !== null && token.revokedAt !== 
  * @returns {Promise<() => void>} cleanup that app.js calls before the next screen renders
  */
 export async function showAiAccess(ctx, copyText, alive = () => true) {
-  /** @type {{ tokens: Record<string, unknown>[], tool: string, label: string, scope: string, errors: Record<string, string>, secret: string | null }} */
-  const state = { tokens: [], tool: 'claude_code', label: '', scope: 'read', errors: {}, secret: null };
+  /** @type {{ tokens: Record<string, unknown>[], tool: string, label: string, scope: string, errors: Record<string, string>, creating: boolean, secret: string | null }} */
+  const state = { tokens: [], tool: 'claude_code', label: '', scope: 'read', errors: {}, creating: false, secret: null };
   /** @type {Map<string, ReturnType<typeof createConfirm>>} */
   const revokes = new Map();
   /** @param {string} id */
@@ -50,7 +50,7 @@ export async function showAiAccess(ctx, copyText, alive = () => true) {
         labelled('tool', 'Tool', h('select', { id: 'token-tool', name: 'tool', value: state.tool, 'aria-describedby': described('tool'), on: { change: (info) => { state.tool = info.value; } } }, TOOLS.map(([value, text]) => h('option', { value }, text)))),
         labelled('label', 'Label', h('input', { id: 'token-label', name: 'label', type: 'text', required: true, maxlength: 40, value: state.label, 'aria-describedby': described('label'), on: { change: (info) => { state.label = info.value; } } })),
         labelled('scope', 'Access', h('select', { id: 'token-scope', name: 'scope', value: state.scope, 'aria-describedby': described('scope'), on: { change: (info) => { state.scope = info.value; } } }, SCOPES.map(([value, text]) => h('option', { value }, text)))),
-        h('button', { type: 'button', on: { click: () => { void create(); } } }, 'Create token')),
+        h('button', { type: 'button', disabled: state.creating, on: { click: () => { void create(); } } }, 'Create token')),
       state.secret === null ? null : h('section', { role: 'region', 'aria-labelledby': 'new-token-title' },
         h('h2', { id: 'new-token-title' }, 'New token'),
         h('label', { for: 'new-token' }, 'Token (shown once)'),
@@ -93,21 +93,27 @@ export async function showAiAccess(ctx, copyText, alive = () => true) {
     paint();
   }
   async function create() {
+    if (state.creating) return;
     state.errors = {};
-    const result = await ctx.api.post('/api/admin/tokens', { tool: state.tool, label: state.label, scope: state.scope });
-    if (!alive()) return;
-    if (!result.ok) {
-      const keys = Object.keys(result.fields).filter((key) => key === 'tool' || key === 'label' || key === 'scope');
-      if (keys.length === 0) { paint(); ctx.showError(result); return; }
-      state.errors = Object.fromEntries(keys.map((key) => [key, key === 'tool' && result.fields.tool === 'limit' ? 'This tool already has 3 active tokens. Revoke one first.' : fieldText(result.fields[key] ?? 'invalid')]));
-      paint(); focusById(ctx.doc, `token-${keys[0]}`);
-      return;
+    state.creating = true; paint();
+    try {
+      const result = await ctx.api.post('/api/admin/tokens', { tool: state.tool, label: state.label, scope: state.scope });
+      if (!alive()) return;
+      if (!result.ok) {
+        const keys = Object.keys(result.fields).filter((key) => key === 'tool' || key === 'label' || key === 'scope');
+        if (keys.length === 0) { paint(); ctx.showError(result); return; }
+        state.errors = Object.fromEntries(keys.map((key) => [key, key === 'tool' && result.fields.tool === 'limit' ? 'This tool already has 3 active tokens. Revoke one first.' : fieldText(result.fields[key] ?? 'invalid')]));
+        paint(); focusById(ctx.doc, `token-${keys[0]}`);
+        return;
+      }
+      const data = plain(result.data) ? result.data : {};
+      state.secret = typeof data.secret === 'string' ? data.secret : null;
+      state.label = '';
+      ctx.say('Token created.');
+      await load();
+    } finally {
+      state.creating = false; paint();
     }
-    const data = plain(result.data) ? result.data : {};
-    state.secret = typeof data.secret === 'string' ? data.secret : null;
-    state.label = '';
-    ctx.say('Token created.');
-    await load();
   }
   /** @param {string} id @param {boolean} enabled */
   async function setEnabled(id, enabled) {
