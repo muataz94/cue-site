@@ -1024,16 +1024,17 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] cue-ai Access stays OFF; preview URLs OFF (HANDOFF B84), setting name and actual live state. Config preview_urls is already false. Tokens only on the production hostname. Result: pending, owner.
 - [verify] Protocol revision sent by each real MCP client, and compatibility with the two specified revisions. Result: pending, owner.
 - [verify] CF-Connecting-IP is present on cue-ai; record presence only, never the IP. Result: pending, owner.
-- [verify] Workers CPU and D1 invocation limits for real MCP reads/imports. Result: pending, owner.
+- [verify] Workers CPU and D1 invocation limits for real MCP reads/imports. Result: verified 2026-12-09/10 (B97, live `cue-ai`, real D1, Workers Free): `list_items mine` and Review loaded fine, every call HTTP 200; D1 over the 24 h baseline +17 to +55 rows read and +11 to +48 queries (limit 50 queries per invocation). Calls were reads and proposals; no `import_skill` call is recorded. No Workers CPU figure is recorded.
 - [verify] PR ci/security (including CodeQL) and the separate Opus security audit after the owner's Claude opens the PR. Result: pending.
 
 ### Task 13o owner verification
 
-- [verify] Workers Builds for `cue-cp` uses `worker/wrangler.cp.jsonc` and `assets.directory` resolves to `worker/cp-ui`. Result: pending, owner.
-- [verify] Migration 0002 applied by the deploy command (build token D1 permission), or from the dashboard. Result: pending, owner.
+- [verify] Workers Builds for `cue-cp` uses `worker/wrangler.cp.jsonc` and `assets.directory` resolves to `worker/cp-ui`. Result: verified 2026-12-09/10: Workers Build #2fabe278 for `cue-cp` on `e3dd5ff` succeeded (migrations, then deploy with `worker/wrangler.cp.jsonc`); the panel UI is served. `cue-ai` is deploy-only (build #4272eee1).
+- [verify] Migration 0002 applied by the deploy command (build token D1 permission), or from the dashboard. Result: build passed, table not read (2026-12-09/10): the migration step of `cue-cp` build #2fabe278 passed; that 0001 and 0002 are both applied is not yet read from the `d1_migrations` table.
 - [verify] The `assets` keys and `run_worker_first` behave live; the CSP blocks nothing in the UI (browser console); module scripts are served as JavaScript. Result: pending, owner.
 - [verify] Access also covers the `cue-cp` preview URLs. Result: pending, owner.
-- [verify] Workers Free requests with the UI (each asset request runs the Worker). Result: pending, owner.
+- [verify] Workers Free requests with the UI (each asset request runs the Worker). Result: verified 2026-12-09/10: the panel loads through Access and all 9 screens render; Review load +11 queries (B97).
+- Note 2026-12-09/10: `cue-cp` Observability showed no events (logs likely off), so the "Too many API requests" check rests on the D1 query counts (B97), not on logs.
 
 - [verify] `/index.html` returns 404 (assets redirect mapped by L-3); open the CP at `/`. Result: pending, owner; no live assets request made.
 
@@ -1042,7 +1043,7 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 - [verify] After the `cue-cp` deploy: Prompts, Skills, Templates, AI access and Settings load at `/`; keyboard-only pass. Result: pending, owner.
 - [verify] Screenshot upload through Access (CSRF `image/*` rule, `?rev=` query, stale-rev text). Result: pending, owner.
 - [verify] Clipboard prompt on "Copy" in AI access; RTL rendering of Arabic inputs; Back and the address bar after "Open" on Skills and Templates rows. Result: pending, owner.
-- [verify] AI client Claude Code: config from `docs/ai-access.md`, test prompt (13p acceptance). Result: pending, owner.
+- [verify] AI client Claude Code: config from `docs/ai-access.md`, test prompt (13p acceptance). Result: verified 2026-12-09/10 (B97): run from PowerShell with `Authorization: Bearer` and no Origin header, every call HTTP 200; a browser request gets 403 (Origin rule in `docs/ai-access.md`). PowerShell 5.1 drops quotes in JSON passed as a child-process argument; pass the JSON through an environment variable.
 - [verify] AI client Codex CLI: config from `docs/ai-access.md`, test prompt (13p acceptance). Result: pending, owner.
 - [verify] AI client OpenCode: config from `docs/ai-access.md` (v2 `mcp.servers` shape), test prompt (13p acceptance). Result: pending, owner.
 - [verify] AI client Gemini CLI: config from `docs/ai-access.md`; header variable expansion not stated in its docs. Result: pending, owner.
