@@ -66,7 +66,7 @@ it('shows empty state and licence approval control', async () => {
   expect(h.main.textContent).toContain('Write it');
 });
 
-it('opens a skill row from a focusable button that sets the hash on click, Enter and Space', async () => {
+it('opens a skill row from a native button on click only (keyboard Enter and Space reach it as click)', async () => {
   const odd = 'sk_01HZX9ABCDEFGHJKMNPQRSTVWX';
   const doc = new FakeDocument();
   for (const name of ['nav', 'banner', 'status', 'main']) { const el = doc.createElement(name === 'main' ? 'main' : 'div'); el.setAttribute('id', name); doc.body.append(el); }
@@ -87,12 +87,11 @@ it('opens a skill row from a focusable button that sets the hash on click, Enter
   await vi.waitFor(() => expect(urls.at(-1)).toBe(`/api/admin/skills/${odd}`));
   expect(hashes).toEqual([`#/skills/${odd}`]);
   await app.route('#/skills');
-  byTag(main, 'button').find((el) => el.textContent.startsWith('Open '))?.dispatch('keydown', { key: 'Enter' });
-  await vi.waitFor(() => expect(hashes).toHaveLength(2));
-  await app.route('#/skills');
-  byTag(main, 'button').find((el) => el.textContent.startsWith('Open '))?.dispatch('keydown', { key: ' ' });
-  await vi.waitFor(() => expect(hashes).toHaveLength(3));
-  expect(hashes.every((hash) => hash === `#/skills/${odd}`)).toBe(true);
+  const button = byTag(main, 'button').find((el) => el.textContent.startsWith('Open '));
+  button?.dispatch('keydown', { key: 'Enter' });
+  button?.dispatch('keydown', { key: ' ' });
+  expect(hashes).toEqual([`#/skills/${odd}`]);
+  expect(urls.at(-1)).toBe('/api/admin/skills');
 });
 
 it('deletes a skill only after Confirm delete, with the current rev', async () => {
