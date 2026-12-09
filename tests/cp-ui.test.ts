@@ -375,3 +375,10 @@ it('shows the fixed access denied banner and Reload after HTML 403 without expos
   expect(bannerFor({ code: 'access_denied', retryAfter: null }).text).toBe('Access denied. Check you are signed in with the owner account.');
 });
 
+
+it('keeps navigator in app.js only and console out of the CP UI (13p)', () => {
+  for (const { path, source } of uiFiles().filter((file) => file.path.endsWith('.js'))) {
+    if (path !== 'app.js') expect(source, path).not.toMatch(/\bnavigator\b/);
+    expect(source, path).not.toMatch(/\bconsole\./);
+  }
+});
