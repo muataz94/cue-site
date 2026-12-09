@@ -380,7 +380,7 @@ describe('CP UI files', () => {
   const list = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? list(join(dir, entry.name)) : [join(dir, entry.name)]);
   it('contains exactly the P6 files', () => {
     expect(list(root).map((path) => relative(root, path).replaceAll('\\', '/')).sort()).toEqual(
-      ['app.js', 'audit.js', 'cp.css', 'index.html', 'lib/api.js', 'lib/confirm.js', 'lib/diff.js', 'lib/dom.js', 'lib/editor.js', 'lib/errors.js', 'lib/fields.js', 'lib/format.js', 'lib/status.js', 'overview.js', 'prompts.js', 'review.js', 'skills.js', 'sync.js', 'templates.js'],
+      ['ai-access.js', 'app.js', 'audit.js', 'cp.css', 'index.html', 'lib/api.js', 'lib/confirm.js', 'lib/diff.js', 'lib/dom.js', 'lib/editor.js', 'lib/errors.js', 'lib/fields.js', 'lib/format.js', 'lib/status.js', 'overview.js', 'prompts.js', 'review.js', 'skills.js', 'sync.js', 'templates.js'],
     );
   });
   it('serves a shell with noindex, one module script, the skip link first and no inline script, style or handler', () => {
