@@ -6,7 +6,7 @@ import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
 import { focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
-import { editorSelects, renderEditor } from './lib/editor.js';
+import { editorSelects, refreshEditor, renderEditor } from './lib/editor.js';
 import { changedFields, descriptors, prepareSave, validGithubRepoUrl } from './lib/fields.js';
 import { formatUtc } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
@@ -99,7 +99,7 @@ async function showSkillEditor(ctx, id, navigate) {
     h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill')),
     Object.keys(state.otherErrors).length === 0 ? null : h('ul', { id: 'other-errors', tabindex: -1 }, Object.entries(state.otherErrors).map(([key, rule]) => h('li', {}, `${key}: ${fieldText(rule)}`))),
     renderEditor({ kind: 'skill', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
-      change: (key, value) => { state.draft[key] = value; delete state.errors[key]; paint(); },
+      change: (key, value) => { state.draft[key] = value; delete state.errors[key]; refreshEditor(ctx.doc, { kind: 'skill', ...state, now: ctx.now() }, key); },
       save: () => { void save(); }, transition: (to) => { void transition(to); }, delete: () => confirm.press(),
     }),
     state.item.licenseSpdx === null ? h('div', {}, h('label', { for: 'approve-anyway' }, 'Approve without a licence'),

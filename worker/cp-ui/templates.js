@@ -6,7 +6,7 @@ import { setSelects } from './lib/selects.js';
 import { createConfirm } from './lib/confirm.js';
 import { extLink, focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
-import { editorSelects, renderEditor } from './lib/editor.js';
+import { editorSelects, refreshEditor, renderEditor } from './lib/editor.js';
 import { TEMPLATE_CATEGORIES, TEMPLATE_SLUG, changedFields, descriptors, prepareSave } from './lib/fields.js';
 import { formatValue } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
@@ -102,6 +102,8 @@ async function showTemplateEditor(ctx, id, navigate) {
   const live = plain(data.live) && Array.isArray(data.live.missing) ? data.live.missing.filter((key) => typeof key === 'string') : [];
   /** @type {{ item: Record<string, unknown>, draft: Record<string, unknown>, errors: Record<string, string>, otherErrors: Record<string, string>, busy: boolean, missing: string[], media: Record<string, unknown>, uploadErrors: Record<string, string>, files: Record<string, Blob> }} */
   const state = { item: data.item, draft: { ...data.item }, errors: {}, otherErrors: {}, busy: false, missing: live, media: plain(data.media) ? data.media : {}, uploadErrors: {}, files: {} };
+  const placementsHint = () => PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.');
+  const previewLink = () => extLink(formatValue(state.draft.previewUrl), 'Open preview');
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: () => paint() });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
@@ -109,17 +111,19 @@ async function showTemplateEditor(ctx, id, navigate) {
     Object.keys(state.otherErrors).length === 0 ? null : h('ul', { id: 'other-errors', tabindex: -1 }, Object.entries(state.otherErrors).map(([key, rule]) => h('li', {}, `${missingLabel(key)}: ${fieldText(rule)}`))),
     state.missing.length === 0 ? null : h('div', { role: 'note' }, h('p', {}, 'Missing for Live:'), h('ul', {}, state.missing.map((key) => h('li', {}, missingLabel(key))))),
     renderEditor({ kind: 'template', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
-      change: (key, value) => { state.draft[key] = value; delete state.errors[key]; paint(); },
+      change: (key, value) => { state.draft[key] = value; delete state.errors[key]; refreshEditor(ctx.doc, { kind: 'template', ...state, now: ctx.now() }, key);
+        if (PLACEMENTS.includes(key)) { const target = ctx.doc.getElementById('placements-hint'); if (target !== null) mount(ctx.doc, target, placementsHint()); }
+        if (key === 'previewUrl') { const target = ctx.doc.getElementById('preview-link'); if (target !== null) mount(ctx.doc, target, previewLink()); } },
       save: () => { void save(); }, transition: (to) => { void transition(to); }, delete: () => confirm.press(),
     }),
     h('p', {}, 'Up to 8 tags: lowercase letters, digits and hyphens.'),
-    PLACEMENTS.some((key) => state.draft[key] === true) ? null : h('p', {}, 'Choose at least one.'),
-    h('p', {}, extLink(formatValue(state.draft.previewUrl), 'Open preview')),
+    h('div', { id: 'placements-hint' }, placementsHint()),
+    h('div', { id: 'preview-link' }, previewLink()),
     h('p', {}, h('button', { type: 'button', disabled: state.busy, on: { click: () => { void refreshSize(); } } }, 'Refresh size')),
     h('section', {}, h('h2', {}, 'Screenshots'), SLOTS.map(([slot, title]) => h('div', {}, h('h3', {}, title),
       h('p', {}, mediaFacts(state.media[slot])),
       h('label', { for: `file-${slot}` }, `Choose an image for ${slot}`),
-      h('input', { id: `file-${slot}`, type: 'file', 'aria-describedby': state.uploadErrors[slot] ? `e-file-${slot}` : undefined }),
+      h('input', { id: `file-${slot}`, type: 'file', on: { change: () => { chosen(slot); } }, 'aria-describedby': state.uploadErrors[slot] ? `e-file-${slot}` : undefined }),
       h('button', { type: 'button', disabled: state.busy, on: { click: () => { void upload(slot); } } }, `Upload ${slot}`),
       state.uploadErrors[slot] ? h('small', { id: `e-file-${slot}` }, state.uploadErrors[slot]) : null))),
     confirm.armed() ? h('button', { type: 'button', on: { click: () => confirm.press() } }, confirm.label()) : null));
