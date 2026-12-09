@@ -27,3 +27,11 @@ export function formatUtc(iso) {
  * @param {string} field
  */
 export const isArField = (field) => /Ar$/.test(field);
+
+/** @param {string} value */
+export function formatBaghdad(value) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return '';
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || new Date(time).toISOString().replace('.000Z', 'Z') !== value) return '';
+  return `${new Date(time + 3 * 3600000).toISOString().slice(0, 16).replace('T', ' ')} (UTC+3)`;
+}

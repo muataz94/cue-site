@@ -11,13 +11,22 @@ import { showReview } from './review.js';
 import { showSync } from './sync.js';
 
 
-const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/sync': showSync, '#/audit': showAudit });
+/** @param {string} title @returns {(ctx: ScreenCtx) => void} */
+const pendingScreen = (title) => (ctx) => { mount(ctx.doc, ctx.main, h('h1', { id: 'screen-title', tabindex: -1 }, title)); };
+const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': pendingScreen('Prompts'), '#/skills': pendingScreen('Skills'), '#/templates': pendingScreen('Templates'), '#/sync': showSync, '#/ai-access': pendingScreen('AI access'), '#/settings': pendingScreen('Settings'), '#/audit': showAudit });
 
 /**
  * @param {string} hash
  * @returns {keyof typeof ROUTES}
  */
-const routeOf = (hash) => (hash === '#/review' || hash === '#/sync' || hash === '#/audit' ? hash : '#/overview');
+const routeOf = (hash) => {
+  if (hash === '#/overview' || hash === '#/review' || hash === '#/prompts' || hash === '#/skills' || hash === '#/templates' || hash === '#/sync' || hash === '#/ai-access' || hash === '#/settings' || hash === '#/audit') return hash;
+  if (/^#\/skills\/sk_[0-9A-HJKMNP-TV-Z]{26}$/.test(hash)) return '#/skills';
+  if (/^#\/templates\/tp_[0-9A-HJKMNP-TV-Z]{26}$/.test(hash)) return '#/templates';
+  if (hash.startsWith('#/skills/')) return '#/skills';
+  if (hash.startsWith('#/templates/')) return '#/templates';
+  return '#/overview';
+};
 
 /**
  * @param {Doc} doc
@@ -31,7 +40,7 @@ function region(doc, id) {
 }
 
 /**
- * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number }} deps
+ * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number, copyText?: (text: string) => Promise<boolean> }} deps
  */
 export function createApp(deps) {
   const nav = region(deps.doc, 'nav');
@@ -48,7 +57,12 @@ export function createApp(deps) {
       h('li', {}, h('a', { href: '#/overview' }, 'Overview')),
       h('li', {}, h('a', { href: '#/review', 'aria-label': label === null ? 'Review' : `Review, ${label} waiting` }, 'Review',
         label === null ? null : h('span', { class: 'badge' }, ` ${label}`))),
+      h('li', {}, h('a', { href: '#/prompts' }, 'Prompts')),
+      h('li', {}, h('a', { href: '#/skills' }, 'Skills')),
+      h('li', {}, h('a', { href: '#/templates' }, 'Templates')),
       h('li', {}, h('a', { href: '#/sync' }, 'YouTube sync')),
+      h('li', {}, h('a', { href: '#/ai-access' }, 'AI access')),
+      h('li', {}, h('a', { href: '#/settings' }, 'Settings')),
       h('li', {}, h('a', { href: '#/audit' }, 'Audit')),
       h('li', {}, h('a', { href: '/cdn-cgi/access/logout' }, 'Log out'))));
   };
@@ -67,6 +81,7 @@ export function createApp(deps) {
     mount(deps.doc, status, null);
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
     await ROUTES[routeOf(hash)](ctx);
+    deps.doc.getElementById('screen-title')?.focus();
   }
   /** @param {string} hash */
   async function start(hash) {
@@ -89,6 +104,7 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     fetchFn: (url, init) => fetch(url, init),
     timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => { if (typeof handle === 'number') clearTimeout(handle); } },
     now: () => Date.now(),
+    copyText: async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } },
   });
   window.addEventListener('hashchange', () => { void app.route(location.hash); });
   void app.start(location.hash);
