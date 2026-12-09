@@ -115,7 +115,7 @@ it('groups tokens by tool with state labels at a fixed now and hostile labels as
   await h.app.route('#/ai-access');
   expect(byTag(h.main, 'h2').map((el) => el.textContent)).toEqual(expect.arrayContaining(['Codex CLI', 'Claude Code']));
   const rows = byTag(h.main, 'li');
-  expect(rows[0]?.textContent).toContain('<img src=x onerror=alert(1)>');
+  expect(rows.find((row) => row.getAttribute('data-id') === 'tk_01HZX9ABCDEFGHJKMNPQRSTVWX')?.textContent).toContain('<img src=x onerror=alert(1)>');
   expect(byTag(h.main, 'img')).toHaveLength(0);
   const text = (id: string) => rows.find((row) => row.getAttribute('data-id') === id)?.textContent ?? '';
   expect(text('tk_01HZX9ABCDEFGHJKMNPQRSTVWX')).toContain('Active');
