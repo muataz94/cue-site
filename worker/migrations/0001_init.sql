@@ -4,7 +4,7 @@
 CREATE TABLE settings(
   key TEXT PRIMARY KEY CHECK(length(key) BETWEEN 1 AND 64),
   value TEXT NOT NULL CHECK(length(value) BETWEEN 1 AND 64),
-  updated_at TEXT NOT NULL CHECK(updated_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
+  updated_at TEXT NOT NULL CHECK(substr(updated_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(updated_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
 INSERT INTO settings(key, value, updated_at) VALUES
   ('youtube.auto_publish', '0', '1970-01-01T00:00:00Z'),
   ('skills.auto_publish', '0', '1970-01-01T00:00:00Z'),
@@ -20,12 +20,12 @@ CREATE TABLE prompts(
   approved_sha256 TEXT CHECK(approved_sha256 IS NULL OR (length(approved_sha256) = 64 AND approved_sha256 NOT GLOB '*[^0-9a-f]*')),
   category TEXT NOT NULL CHECK(category IN ('ugc', 'product', 'portrait', 'asmr', 'wildlife', 'other')),
   category_override TEXT CHECK(category_override IS NULL OR category_override IN ('ugc', 'product', 'portrait', 'asmr', 'wildlife', 'other')),
-  published_at TEXT NOT NULL CHECK(length(published_at) BETWEEN 20 AND 32 AND published_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]*'),
+  published_at TEXT NOT NULL CHECK(length(published_at) BETWEEN 20 AND 32 AND substr(published_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(published_at, 11, 9) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]'),
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'pending_review', 'approved', 'published', 'rejected', 'hidden')),
   rev INTEGER NOT NULL DEFAULT 1 CHECK(typeof(rev) = 'integer' AND rev >= 1),
   published_rev INTEGER CHECK(published_rev IS NULL OR typeof(published_rev) = 'integer'),
-  first_seen_at TEXT NOT NULL CHECK(first_seen_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  updated_at TEXT NOT NULL CHECK(updated_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  first_seen_at TEXT NOT NULL CHECK(substr(first_seen_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(first_seen_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  updated_at TEXT NOT NULL CHECK(substr(updated_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(updated_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   CHECK(published_rev IS NULL OR published_rev BETWEEN 1 AND rev),
   CHECK((has_prompt = 1) = (prompt_sha256 IS NOT NULL)));
 CREATE INDEX prompts_status ON prompts(status, published_at DESC);
@@ -37,9 +37,9 @@ CREATE TABLE skills(
   published_rev INTEGER CHECK(published_rev IS NULL OR typeof(published_rev) = 'integer'),
   created_by TEXT NOT NULL CHECK(created_by = 'owner' OR (length(created_by) = 35 AND substr(created_by, 1, 9) = 'token:tk_' AND substr(created_by, 10) NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*')),
   needs_check TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(needs_check) AND json_type(needs_check) = 'array'),
-  created_at TEXT NOT NULL CHECK(created_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  updated_at TEXT NOT NULL CHECK(updated_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  deleted_at TEXT CHECK(deleted_at IS NULL OR deleted_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  created_at TEXT NOT NULL CHECK(substr(created_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(created_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  updated_at TEXT NOT NULL CHECK(substr(updated_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(updated_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  deleted_at TEXT CHECK(deleted_at IS NULL OR substr(deleted_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(deleted_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   repo_id INTEGER CHECK(repo_id IS NULL OR (typeof(repo_id) = 'integer' AND repo_id >= 1)),
   repo_owner TEXT NOT NULL CHECK(length(repo_owner) BETWEEN 1 AND 39 AND repo_owner NOT GLOB '*[^A-Za-z0-9-]*' AND repo_owner NOT GLOB '-*'),
   repo_name TEXT NOT NULL CHECK(length(repo_name) BETWEEN 1 AND 100 AND repo_name NOT GLOB '*[^A-Za-z0-9._-]*' AND repo_name NOT IN ('.', '..')),
@@ -51,13 +51,13 @@ CREATE TABLE skills(
   license_spdx TEXT CHECK(license_spdx IS NULL OR (length(license_spdx) BETWEEN 1 AND 40 AND license_spdx NOT GLOB '*[^A-Za-z0-9.-]*')),
   stars INTEGER CHECK(stars IS NULL OR (typeof(stars) = 'integer' AND stars >= 0)),
   forks INTEGER CHECK(forks IS NULL OR (typeof(forks) = 'integer' AND forks >= 0)),
-  pushed_at TEXT CHECK(pushed_at IS NULL OR pushed_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  pushed_at TEXT CHECK(pushed_at IS NULL OR substr(pushed_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(pushed_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0, 1)),
   is_fork INTEGER NOT NULL DEFAULT 0 CHECK(is_fork IN (0, 1)),
   homepage_url TEXT CHECK(homepage_url IS NULL OR (length(homepage_url) BETWEEN 9 AND 300 AND homepage_url GLOB 'https://?*')),
   install_command TEXT CHECK(install_command IS NULL OR length(install_command) BETWEEN 1 AND 300),
   facts_status TEXT NOT NULL DEFAULT 'pending' CHECK(facts_status IN ('ok', 'pending', 'rate_limited', 'not_found')),
-  facts_fetched_at TEXT CHECK(facts_fetched_at IS NULL OR facts_fetched_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  facts_fetched_at TEXT CHECK(facts_fetched_at IS NULL OR substr(facts_fetched_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(facts_fetched_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   place_skills_page INTEGER NOT NULL DEFAULT 1 CHECK(place_skills_page IN (0, 1)),
   place_home INTEGER NOT NULL DEFAULT 0 CHECK(place_home IN (0, 1)),
   language TEXT NOT NULL DEFAULT 'en_ar' CHECK(language IN ('en_ar', 'en', 'ar')),
@@ -76,9 +76,9 @@ CREATE TABLE templates(
   published_rev INTEGER CHECK(published_rev IS NULL OR typeof(published_rev) = 'integer'),
   created_by TEXT NOT NULL CHECK(created_by = 'owner' OR (length(created_by) = 35 AND substr(created_by, 1, 9) = 'token:tk_' AND substr(created_by, 10) NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*')),
   needs_check TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(needs_check) AND json_type(needs_check) = 'array'),
-  created_at TEXT NOT NULL CHECK(created_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  updated_at TEXT NOT NULL CHECK(updated_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  deleted_at TEXT CHECK(deleted_at IS NULL OR deleted_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  created_at TEXT NOT NULL CHECK(substr(created_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(created_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  updated_at TEXT NOT NULL CHECK(substr(updated_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(updated_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  deleted_at TEXT CHECK(deleted_at IS NULL OR substr(deleted_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(deleted_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   slug TEXT NOT NULL CHECK(length(slug) BETWEEN 1 AND 64 AND slug NOT GLOB '*[^a-z0-9-]*' AND slug NOT GLOB '-*' AND slug NOT GLOB '*-'),
   kind TEXT NOT NULL CHECK(kind IN ('own', 'curated')),
   name_en TEXT CHECK(name_en IS NULL OR length(name_en) BETWEEN 1 AND 80),
@@ -96,8 +96,8 @@ CREATE TABLE templates(
   place_category INTEGER NOT NULL DEFAULT 1 CHECK(place_category IN (0, 1)),
   place_search INTEGER NOT NULL DEFAULT 1 CHECK(place_search IN (0, 1)),
   language TEXT NOT NULL DEFAULT 'en_ar' CHECK(language IN ('en_ar', 'en', 'ar')),
-  show_from TEXT CHECK(show_from IS NULL OR show_from GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  hide_after TEXT CHECK(hide_after IS NULL OR hide_after GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  show_from TEXT CHECK(show_from IS NULL OR substr(show_from, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(show_from, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  hide_after TEXT CHECK(hide_after IS NULL OR substr(hide_after, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(hide_after, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   pinned INTEGER NOT NULL DEFAULT 0 CHECK(pinned IN (0, 1)),
   sort_order INTEGER NOT NULL DEFAULT 1000 CHECK(typeof(sort_order) = 'integer' AND sort_order BETWEEN 0 AND 9999),
   CHECK(published_rev IS NULL OR published_rev BETWEEN 1 AND rev),
@@ -112,7 +112,7 @@ CREATE TABLE media(
   width INTEGER NOT NULL CHECK(typeof(width) = 'integer' AND width BETWEEN 1 AND 2560),
   height INTEGER NOT NULL CHECK(typeof(height) = 'integer' AND height BETWEEN 1 AND 2560),
   data BLOB NOT NULL CHECK(typeof(data) = 'blob' AND length(data) = bytes),
-  created_at TEXT NOT NULL CHECK(created_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
+  created_at TEXT NOT NULL CHECK(substr(created_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(created_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
 CREATE TABLE template_media(
   template_id TEXT NOT NULL REFERENCES templates(id),
   slot TEXT NOT NULL CHECK(slot IN ('desktop', 'phone')),
@@ -127,10 +127,10 @@ CREATE TABLE tool_tokens(
   hash TEXT NOT NULL UNIQUE CHECK((length(hash) = 64 AND hash NOT GLOB '*[^0-9a-f]*')),
   scope TEXT NOT NULL CHECK(scope IN ('read', 'draft')),
   enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0, 1)),
-  created_at TEXT NOT NULL CHECK(created_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  expires_at TEXT NOT NULL CHECK(expires_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  last_used_at TEXT CHECK(last_used_at IS NULL OR last_used_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  revoked_at TEXT CHECK(revoked_at IS NULL OR revoked_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  created_at TEXT NOT NULL CHECK(substr(created_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(created_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  expires_at TEXT NOT NULL CHECK(substr(expires_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(expires_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  last_used_at TEXT CHECK(last_used_at IS NULL OR substr(last_used_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(last_used_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  revoked_at TEXT CHECK(revoked_at IS NULL OR substr(revoked_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(revoked_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   CHECK(expires_at > created_at));
 CREATE TABLE proposals(
   id TEXT PRIMARY KEY CHECK(length(id) = 29 AND substr(id, 1, 3) = 'pr_' AND substr(id, 4) NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*'),
@@ -142,8 +142,8 @@ CREATE TABLE proposals(
   reason TEXT CHECK(reason IS NULL OR length(reason) <= 500),
   status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected', 'conflict', 'withdrawn')),
   token_id TEXT NOT NULL REFERENCES tool_tokens(id),
-  created_at TEXT NOT NULL CHECK(created_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  decided_at TEXT CHECK(decided_at IS NULL OR decided_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  created_at TEXT NOT NULL CHECK(substr(created_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(created_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  decided_at TEXT CHECK(decided_at IS NULL OR substr(decided_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(decided_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   CHECK((action = 'create') = (target_id IS NULL)));
 CREATE INDEX proposals_queue ON proposals(status, created_at);
 CREATE INDEX proposals_token ON proposals(token_id, status);
@@ -154,7 +154,7 @@ CREATE TABLE rate_limits(
   PRIMARY KEY(bucket, window_start));
 CREATE TABLE audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  at TEXT NOT NULL CHECK(at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  at TEXT NOT NULL CHECK(substr(at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   actor TEXT NOT NULL CHECK(actor IN ('owner', 'system') OR (length(actor) = 35 AND substr(actor, 1, 9) = 'token:tk_' AND substr(actor, 10) NOT GLOB '*[^0-9A-HJKMNP-TV-Z]*')),
   action TEXT NOT NULL CHECK(length(action) BETWEEN 1 AND 64),
   kind TEXT CHECK(kind IS NULL OR length(kind) BETWEEN 1 AND 32),
@@ -166,8 +166,8 @@ CREATE INDEX audit_target ON audit_log(target_id);
 CREATE TABLE sync_runs(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source TEXT NOT NULL CHECK(source IN ('youtube', 'publish_check', 'skill_facts')),
-  started_at TEXT NOT NULL CHECK(started_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
-  finished_at TEXT CHECK(finished_at IS NULL OR finished_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  started_at TEXT NOT NULL CHECK(substr(started_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(started_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
+  finished_at TEXT CHECK(finished_at IS NULL OR substr(finished_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(finished_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'),
   status TEXT CHECK(status IS NULL OR status IN ('ok', 'no_change', 'error')),
   found INTEGER CHECK(found IS NULL OR (typeof(found) = 'integer' AND found >= 0)),
   added INTEGER CHECK(added IS NULL OR (typeof(added) = 'integer' AND added >= 0)),
@@ -179,4 +179,4 @@ CREATE TABLE github_cache(
   etag TEXT CHECK(etag IS NULL OR length(etag) <= 256),
   body TEXT CHECK(body IS NULL OR length(body) <= 300000),
   http_status INTEGER CHECK(http_status IS NULL OR (typeof(http_status) = 'integer' AND http_status BETWEEN 100 AND 599)),
-  fetched_at TEXT NOT NULL CHECK(fetched_at GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
+  fetched_at TEXT NOT NULL CHECK(substr(fetched_at, 1, 10) GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]' AND substr(fetched_at, 11) GLOB 'T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z'));
