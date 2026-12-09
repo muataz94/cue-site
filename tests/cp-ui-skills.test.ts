@@ -1,0 +1,67 @@
+import { expect, it, vi } from 'vitest';
+import { parseGithubRepoUrl } from '../src/lib/cp/validate';
+import { createApp } from '../worker/cp-ui/app.js';
+import { validGithubRepoUrl } from '../worker/cp-ui/lib/fields.js';
+import { FakeDocument, byAttr, byTag, oneByText } from './helpers/fake-dom';
+
+const id = 'sk_00000000000000000000000001';
+const skill = { id, status: 'pending_review', rev: 1, displayName: '<script>alert(1)</script>', repoOwner: 'owner', repoName: 'repo', descriptionEn: null, descriptionAr: null, category: 'other', tags: [], licenseSpdx: null, needsCheck: ['description_en'], factsStatus: 'pending', updatedAt: '2026-12-09T09:00:00Z' };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+function harness(reply: (url: string, init: RequestInit) => Response) {
+  const doc = new FakeDocument();
+  for (const name of ['nav', 'banner', 'status', 'main']) { const el = doc.createElement(name === 'main' ? 'main' : 'div'); el.setAttribute('id', name); doc.body.append(el); }
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const app = createApp({ doc, fetchFn: async (url, init) => { calls.push({ url, init }); return reply(url, init); }, timers: { set: (fn, ms) => setTimeout(fn, ms), clear: () => undefined }, now: () => 0 });
+  const main = doc.getElementById('main'); if (main === null) throw new Error('main missing');
+  return { doc, app, calls, main };
+}
+
+it('matches the server GitHub URL parser over good and hostile forms', () => {
+  const urls = ['https://github.com/a/b', 'https://github.com/a/b.git', 'https://github.com/a/b/tree/main/x', 'http://github.com/a/b', 'https://github.com.evil/a/b', 'https://user@github.com/a/b', 'https://github.com/a/%2e%2e', 'https://gist.github.com/a/b', 'https://raw.githubusercontent.com/a/b/c', 'https://1.2.3.4/a/b', 'https://github.com/./x', 'https://github.com/a/b?x=1'];
+  for (const url of urls) expect(validGithubRepoUrl(url), url).toBe(parseGithubRepoUrl(url) !== null);
+});
+
+it('lists skills, rejects a bad import and opens a successful import', async () => {
+  const h = harness((url, init) => url.endsWith('/import') ? json({ skill }) : url.endsWith(`/${id}`) ? json({ item: skill }) : json({ items: [skill], nextCursor: null }));
+  await h.app.route('#/skills');
+  expect(h.calls[0]?.url).toBe('/api/admin/skills');
+  expect(h.main.textContent).toContain('GitHub facts pending');
+  expect(byTag(h.main, 'script')).toHaveLength(0);
+  const input = byAttr(h.main, 'name', 'url')[0]; if (input === undefined) throw new Error('URL input missing');
+  input.value = 'https://github.com.evil/a/b'; input.dispatch('change');
+  oneByText(h.main, 'Import', 'button').dispatch('click');
+  expect(h.calls).toHaveLength(1);
+  expect(h.main.textContent).toContain('Not a GitHub repository link.');
+  input.value = 'https://github.com/a/b'; input.dispatch('change');
+  oneByText(h.main, 'Import', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.calls.at(-1)?.url).toBe('/api/admin/skills/import'));
+  expect(JSON.parse(String(h.calls.at(-1)?.init.body))).toEqual({ url: 'https://github.com/a/b' });
+  await vi.waitFor(() => expect(h.main.textContent).toContain('Check it'));
+  expect(h.main.textContent).toContain('Imported. Check the fields marked Check it.');
+});
+
+it('edits only owner fields and maps server field errors', async () => {
+  const h = harness((_url, init) => init.method === 'PATCH' ? json({ error: { code: 'validation_failed', fields: { displayName: 'required' } } }, 400) : json({ item: skill }));
+  await h.app.route(`#/skills/${id}`);
+  expect(h.calls[0]?.url).toBe(`/api/admin/skills/${id}`);
+  expect(byAttr(h.main, 'name', 'repoOwner')).toHaveLength(0);
+  expect(byAttr(h.main, 'name', 'status')).toHaveLength(0);
+  const input = byAttr(h.main, 'name', 'displayName')[0]; if (input === undefined) throw new Error('name input missing');
+  input.value = 'New name'; input.dispatch('change');
+  oneByText(h.main, 'Save', 'button').dispatch('click');
+  await vi.waitFor(() => expect(h.calls.at(-1)?.init.method).toBe('PATCH'));
+  expect(JSON.parse(String(h.calls.at(-1)?.init.body))).toEqual({ rev: 1, fields: { displayName: 'New name' } });
+  await vi.waitFor(() => expect(byAttr(h.main, 'id', 'e-displayName')[0]?.textContent).toBe('Required.'));
+  expect(h.doc.activeElement?.getAttribute('id')).toBe('f-displayName');
+});
+
+it('shows empty state and licence approval control', async () => {
+  const empty = harness(() => json({ items: [], nextCursor: null }));
+  await empty.app.route('#/skills');
+  expect(empty.main.textContent).toContain('No skills yet. Import one from a GitHub link above.');
+  const h = harness(() => json({ item: skill }));
+  await h.app.route(`#/skills/${id}`);
+  expect(h.main.textContent).toContain('Approve without a licence');
+  expect(h.main.textContent).toContain('Write it');
+});
