@@ -278,3 +278,9 @@ for (const kind of ['skill', 'template']) it(`focuses and cancels ${kind} Delete
   expect(h.doc.getElementById('confirm-delete')).toBeNull(); expect(h.doc.activeElement).toBe(h.field('editor-delete'));
   expect(h.calls.filter((call) => call.init.method !== 'GET')).toHaveLength(0);
 });
+
+it('shows no preview link for a null URL (L7)', async () => {
+  const h = harness(() => json({ item: { id: templateId, previewUrl: null } })); await h.app.route(`#/templates/${templateId}`);
+  expect(byTag(h.main, 'a').filter((el) => el.textContent === 'Open preview')).toHaveLength(0);
+  expect(h.main.textContent).toContain('No preview link yet.');
+});
