@@ -106,3 +106,25 @@ it('sends null for cleared skill URL and licence (M1)', async () => {
   await vi.waitFor(() => expect(h.calls.some((call) => call.init.method === 'PATCH')).toBe(true));
   expect(JSON.parse(String(h.calls.find((call) => call.init.method === 'PATCH')?.init.body))).toEqual({ rev: 1, fields: { homepageUrl: null, licenseSpdx: null } });
 });
+
+for (const scenario of [
+  { kind: 'skill', key: 'body', rule: 'unknown_key', action: 'Save', text: 'body: This field cannot be changed here.' },
+  { kind: 'skill', key: 'to', rule: 'not_allowed', action: 'Send to review', text: 'to: This change is not allowed from the current status.' },
+  { kind: 'template', key: 'media.desktop', rule: 'required', action: 'Save', text: 'Desktop screenshot: Required.' },
+  { kind: 'skill', key: 'displayName', rule: 'required', action: 'Save', text: '' },
+]) it(`places or lists ${scenario.kind} ${scenario.key} errors (M2)`, async () => {
+  const id = scenario.kind === 'skill' ? skillId : templateId;
+  const item = { id, rev: 1, status: 'draft', displayName: 'Old', nameEn: 'Old' };
+  const h = harness((_url, init) => init.method === 'GET' ? json({ item }) : json({ error: { code: 'validation_failed', fields: { [scenario.key]: scenario.rule } } }, 400));
+  await h.app.route(`#/${scenario.kind}s/${id}`);
+  if (scenario.action === 'Save') h.change(scenario.kind === 'skill' ? 'f-displayName' : 'f-nameEn', 'New');
+  h.click(scenario.action);
+  if (scenario.text) {
+    await vi.waitFor(() => expect(h.field('other-errors').textContent).toContain(scenario.text));
+    expect(h.field('banner').textContent).toContain('Check the fields marked below.');
+    expect(h.doc.activeElement).toBe(h.field('other-errors'));
+  } else {
+    await vi.waitFor(() => expect(h.field('e-displayName').textContent).toBe('Required.'));
+    expect(h.field('banner').textContent).toBe('');
+  }
+});
