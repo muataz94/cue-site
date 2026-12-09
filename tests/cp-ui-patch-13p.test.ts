@@ -7,14 +7,14 @@ import { FakeDocument, byTag, elements, oneByText } from './helpers/fake-dom';
 const skillId = 'sk_00000000000000000000000001';
 const templateId = 'tp_00000000000000000000000001';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-function harness(reply: (url: string, init: RequestInit) => Response | Promise<Response>) {
+function harness(reply: (url: string, init: RequestInit) => Response | Promise<Response>, copyText?: (text: string) => Promise<boolean>) {
   const doc = new FakeDocument();
   for (const id of ['nav', 'banner', 'status', 'main']) {
     const el = doc.createElement('div'); el.setAttribute('id', id); doc.body.append(el);
   }
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const hashes: string[] = [];
-  const app = createApp({ doc, setHash: (hash: string) => { hashes.push(hash); }, fetchFn: async (url, init) => { calls.push({ url, init }); return reply(url, init); }, timers: { set: () => 0, clear: () => undefined }, now: () => 0 });
+  const app = createApp({ doc, copyText, setHash: (hash: string) => { hashes.push(hash); }, fetchFn: async (url, init) => { calls.push({ url, init }); return reply(url, init); }, timers: { set: () => 0, clear: () => undefined }, now: () => 0 });
   const main = doc.getElementById('main')!;
   const field = (id: string) => { const el = doc.getElementById(id); if (el === null) throw new Error(`missing ${id}`); return el; };
   const change = (id: string, value: string) => { const el = field(id); el.value = value; el.dispatch('change'); };
@@ -208,3 +208,13 @@ for (const action of ['import', 'skill-delete', 'create', 'template-delete']) {
     }
   });
 }
+
+it('drops a late say from the previous screen (M3 message)', async () => {
+  let finish!: (ok: boolean) => void;
+  const copy = new Promise<boolean>((resolve) => { finish = resolve; });
+  const h = harness((_url, init) => json(init.method === 'POST' ? { secret: 'cue_codex_' + 'C'.repeat(43) } : { tokens: [] }), () => copy);
+  await h.app.route('#/ai-access'); h.change('token-label', 'Label'); h.click('Create token');
+  await vi.waitFor(() => expect(h.field('new-token').value).not.toBe(''));
+  h.click('Copy'); await h.app.route('#/overview'); finish(true); await tick();
+  expect(h.field('status').textContent).toBe('');
+});
