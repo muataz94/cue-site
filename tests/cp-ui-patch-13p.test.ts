@@ -56,7 +56,9 @@ it('shows stored template editor selects (H1)', async () => {
 it('keeps prompt overrides and status after reload (H1)', async () => {
   const h = harness(() => json({ items: [{ videoId: 'abcdefghijk', categoryOverride: 'asmr' }] }));
   await h.app.route('#/prompts'); expect(h.field('category-abcdefghijk').value).toBe('asmr');
+  const old = h.field('prompt-status');
   h.change('prompt-status', 'hidden'); h.click('Apply');
+  await vi.waitFor(() => expect(h.field('prompt-status')).not.toBe(old));
   await vi.waitFor(() => expect(h.field('prompt-status').value).toBe('hidden'));
 });
 
@@ -64,7 +66,9 @@ it('keeps list filters and new template selects after repaint (H1)', async () =>
   for (const kind of ['skills', 'templates']) {
     const h = harness(() => json({ items: [] })); await h.app.route(`#/${kind}`);
     const id = kind === 'skills' ? 'skill-status' : 'template-status';
+    const old = h.field(id);
     h.change(id, 'approved'); h.click('Apply');
+    await vi.waitFor(() => expect(h.field(id)).not.toBe(old));
     await vi.waitFor(() => expect(h.field(id).value).toBe('approved'));
     if (kind === 'templates') {
       h.change('new-kind', 'curated'); h.change('new-category', 'docs'); h.change('new-slug', 'BAD'); h.click('Create template');
