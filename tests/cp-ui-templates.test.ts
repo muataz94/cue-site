@@ -11,7 +11,7 @@ beforeAll(() => { vi.stubGlobal('fetch', () => Promise.reject(new Error('network
 const id = 'tp_00000000000000000000000001';
 const NOW = Date.parse('2026-12-09T12:00:00Z');
 const template = {
-  id, slug: 't-one', kind: 'own', status: 'draft', rev: 3, nameEn: '<img src=x onerror=alert(1)>', nameAr: 'مرحبا‮',
+  id, slug: 't-one', kind: 'own', status: 'draft', rev: 3, nameEn: '<img src=x onerror=alert(1)>', nameAr: '\u0645\u0631\u062D\u0628\u0627\u202E',
   descEn: '<script>alert(1)</script>', descAr: null, category: 'landing', tags: ['a', 'b'], previewUrl: 'javascript:alert(1)', downloadUrl: null,
   downloadBytes: null, licenseSpdx: null, placeTemplatesPage: false, placeHome: false, placeCategory: false, placeSearch: false, language: 'en_ar',
   showFrom: '2026-12-31T22:30:00Z', hideAfter: '2026-12-30T00:00:00Z', pinned: false, sortOrder: 0, needsCheck: [], updatedAt: '2026-12-09T09:00:00Z',
