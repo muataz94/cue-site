@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-09 (UTC+3) by Codex, PR #38 audit patch P7-P10.
+Last updated: 2026-12-10 (UTC+3) by Codex, docs/handoff-cleanup (D1 ID line, row 164 correction, five section 6 results).
 
 ## 1. Where we are
 
@@ -746,7 +746,7 @@ Run the PR command in `E:\Cue Clips Website\cue-site-c2`: `gh pr create --base m
 | 161 | Task 13c Q11: adapter and D1 types | Minimal D1 interfaces in `worker/src/db.ts`; SQLite adapter is atomic and returns BLOBs as number arrays. Approved: all 12 Task 13c defaults | 2026-11-28 |
 | 162 | Task 13c Q12: rules and tests | Exact AGENTS authorization; Vitest includes worker tests; two worker test files. Approved: all 12 Task 13c defaults | 2026-11-28 |
 | 163 | Task 13d Q1: keys | Injected, no network: `importAccessJwks(json)` imports a caller-supplied JWKS; `verifyAccessJwt(req, env, deps)` with `deps = { keys, now }`; certs fetch, 1 h cache, unknown_kid refetch and the "certs fetched once" test move to 13e. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
-| 164 | Task 13d Q2: config | `ACCESS_TEAM_DOMAIN` bare `<team>.cloudflareaccess.com` host, `ACCESS_AUD` 64 lower-case hex, `OWNER_EMAIL` 1-5 comma-separated addresses (trimmed, ASCII lower-cased, pattern, no `..`); any bad value gives 500 `config_invalid`; `iss` = `https://` + team. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
+| 164 | Task 13d Q2: config | `ACCESS_TEAM_DOMAIN` bare `<team>.cloudflareaccess.com` host, `ACCESS_AUD` 64 lower-case hex, `OWNER_EMAIL` 1-5 comma-separated addresses (trimmed, ASCII lower-cased, pattern, no `..`); any bad value gives 500 `config_invalid`; `iss` = `https://` + team. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") Correction 2026-12-10 (code and live, B165): the response is not `config_invalid`. A missing `ACCESS_TEAM_DOMAIN`, or one that is not a bare lower-case `<team>.cloudflareaccess.com` host, gives 502 `upstream_unavailable` (`access-certs.ts` `getAccessKeys`, before any JWT check; seen live with the secret missing). With a valid team domain, a bad `ACCESS_AUD` or `OWNER_EMAIL` gives 500 `internal`; `config_invalid` is only the internal reason in `auth.ts` and is never sent. | 2026-11-28 |
 | 165 | Task 13d Q3: algorithm and header | `alg` exactly `RS256` (checked first, else `alg_not_allowed`); header members only `alg`, `kid`, `typ`; `typ` `JWT` when present; `kid` `^[A-Za-z0-9_-]{1,128}$` and in the set, no fallback key. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
 | 166 | Task 13d Q4: key set | 1-8 RSA keys, unique kid, `e` `AQAB`, canonical `n` of 2048-4096 bits, `alg` absent or RS256, `use` absent or sig, no private members; any bad entry gives `keys_invalid`; opaque frozen set only this module creates; input never mutated. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
 | 167 | Task 13d Q5: signature, claims, clock | Signature over the received `<h>.<p>` bytes, length equal to the modulus; payload parsed only after it verifies; integer `exp`/`iat` (`nbf` optional), `iat < exp`, `aud` string or 1-8 strings, `type` `app` when present; 60 s skew; caller-supplied integer `now`. Recommended default applied by owner delegation ("Approved: all 12 Task 13d defaults, applied by owner delegation") | 2026-11-28 |
@@ -1003,7 +1003,7 @@ Applied by owner delegation (2026-12-09).
 
 All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 
-- Owner facts not needed to build, to be confirmed by the owner: whether `cue-ai` is deployed and `https://cue-ai.muatazthaaer.workers.dev/export/v1/site.json` answers 200; whether `cue-cp` is deployed with Access on, D1 created and the placeholder D1 ID PR merged; the current `youtube.auto_publish` value. The agent never called the export.
+- Owner facts not needed to build, to be confirmed by the owner: whether `cue-ai` is deployed and `https://cue-ai.muatazthaaer.workers.dev/export/v1/site.json` answers 200; whether `cue-cp` is deployed with Access on and D1 created; the current `youtube.auto_publish` value. The agent never called the export. The placeholder D1 ID PR is done: PR #40, merged as `dd6e5ec` (section 3).
 - [verify] The export URL answers 200 from GitHub runners. Result: pending.
 - [verify] Sync CPU at about 1 MB of `items.json` (carried over from bundle A, B18). Result: pending.
 - [verify] GitHub unauthenticated limit for `cue-cp` and 304 accounting. Result: pending.
