@@ -120,6 +120,7 @@ it('sends approveAnyway only when ticked and only with to approved', async () =>
   oneByText(h.main, 'Back to draft', 'button').dispatch('click');
   await vi.waitFor(() => expect(posts()).toHaveLength(2));
   expect(posts()[1]).toEqual({ to: 'draft', rev: 1 });
+  await vi.waitFor(() => expect(oneByText(h.main, 'Approve', 'button').hasAttribute('disabled')).toBe(false));
   const tick = byAttr(h.main, 'name', 'approveAnyway')[0]; if (tick === undefined) throw new Error('tick missing');
   tick.checked = true; tick.dispatch('change');
   oneByText(h.main, 'Approve', 'button').dispatch('click');
