@@ -2,22 +2,22 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-08 (UTC+3) by Codex (PR #37 audit patch, group C3: 13o)
+Last updated: 2026-12-09 (UTC+3) by Claude Code (Opus 5.5), group C4: 13p (Codex built P1-P2)
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13 bundle C, group C3 (13o) |
-| Current task | `feat: CP UI part 1, shell, review, sync and audit (task 13o)` |
-| Branch | `task-13o-cp-ui-part1`, base `3590472`, worktree `E:\Cue Clips Website\cue-site-c3` |
-| Step | PR #37 audit patch code/tests complete; 13 fault mutations killed and restored plus the I-4 probe proof; final P3 gate before push |
-| Status | PR #37 open; audit patch pushed (head e72f8ed for code/tests; final docs head in report); waiting for CI/CodeQL check and the Opus re-audit |
-| PR | #37 OPEN; no PR action by Codex |
-| Agent | Codex (audit patch) |
-| PR body and squash message | `docs/pr-body.md` (git-ignored), Audit patch section; `$env:TEMP\cue-squash-13o.txt` |
-| Task prompt | `CODEX-TASK-13-C-CORE.md` and `CODEX-TASK-13-C3-PATCH.md` (2026-12-08, not committed); owner I-1/amend decisions in B122/B123 |
-| Previous | 13n merged into `main` as `3590472` (PR #35) |
+| Phase | Task 13 bundle C, group C4 (13p) |
+| Current task | `feat: CP UI part 2, editors, AI access and settings (task 13p)` |
+| Branch | `task-13p-cp-ui-part2`, base `ba238da`, worktree `E:\Cue Clips Website\cue-site-c4` |
+| Step | P1-P6 done; mutations 30/30 killed; final gate and hand-off |
+| Status | P6 docs committed; final gate and push next |
+| PR | not opened; no PR action by the builder |
+| Agent | Codex (P1, P2), then Claude Code (Opus 5.5) after the Codex usage limit (P3-P6) |
+| PR body and squash message | `docs/pr-body.md` (git-ignored); `$env:TEMP\cue-squash-13p.txt` |
+| Task prompt | `CODEX-TASK-13-C-CORE.md` and `CODEX-TASK-13-C4-13P.md` (2026-12-09, not committed) |
+| Previous | 13o merged into `main` as `ba238da` (PR #37) |
 
 ## 2. Done in this task
 
@@ -490,9 +490,24 @@ Last updated: 2026-12-08 (UTC+3) by Codex (PR #37 audit patch, group C3: 13o)
 - [ ] P3 is the final docs-commit push gate: full --testTimeout=30000 suite (expected 94 / 2405, 2404 passed and 1 existing skip), build, audit, tsc <=53 with zero patch-file errors, scope/frozen/ASCII/LF/type/secret/message checks. Push only after GATE_PASS. The final report records the actual P3 output and final documentation head.
 - [ ] CI/CodeQL on the final remote head and Opus re-audit belong to Claude/orchestrator. Live Access/assets, real browser textarea/CSP and D1 production checks are not performed. No live token, Worker, deploy, migration apply or settings action; every auto_publish stays 0.
 
+### Task 13 bundle C, group C4 (13p)
+
+- [x] Tasks 13a-13p authorised; PR #30 audit follow-ups and OAuth MCP not authorised (AGENTS.md section 6, `db346f2`).
+- [x] Step 0 by Codex on worktree `cue-site-c4` from `ba238da`; its printed counts are not in the repo (B145). Prompt expectation: 94 files / 2405 tests (2404 passed, 1 skip), tsc 53.
+- [x] P1 (Codex, pushed at `35e2a38`): FU-a red `a949858`, correction `3d4d774`, fix `2a2deb7`; FU-b red `4d777b6` (E3), fix `35e2a38`.
+- [x] P2 (Codex, pushed at `e31ebb7`): shell/editor core red `3bba5f2`, pin `7dea283` (E1), red `232a655`, feat `32fb357`; prompts red `492f798`, correction `5a9e112`, feat `e31ebb7`.
+- [x] P3 (Codex red, Claude Code green; pushed at `8bd12f4`): red `38683cc`, correction `9a92b4d`, feat `cac1d53`, extra fix `8bd12f4` (B142). Gate 97 files / 2425 tests (2424 passed, 1 skip), tsc 53.
+- [x] P4 (pushed at `2d55f08`): red `0e530e6`, correction `f5d3978` (E1); open-button red `7f56916`, correction `8fdb8b2`, fix `c340932` (B141); feat `e8ae1f7`; screenshots red `17b9c59`, feat `c596de8` (A1, B140); correction `2d55f08` (ASCII escapes). Gate 98 / 2442 (2441 passed, 1 skip), tsc 53.
+- [x] P5 (pushed at `05ff78b`): AI access red `ab242f7`, correction `e6aa043`, feat `be50525`; settings red `7f40110`, feat `05ff78b`. Gate 100 / 2457 (2456 passed, 1 skip), tsc 53.
+- [x] P6: doc red `08a93c4`, docs `48f1245`; mutation run 30 (section 9 rows 1-28 plus two A1 rows): 26 killed on the first run; survivors 11, 13, 15, 27 got pins `0d478f7`, `8d7c53c`, `f7e1a65` and are killed (B143). Every mutation restored with a clean tree.
+- [x] Every gate: build Complete!, audit 0, tsc 53 with zero errors in changed files, no frozen diff, no non-ASCII added, no secret pattern, every commit message checked (no trailer, no `Word:` body line).
+- [ ] Separate Opus audit (AI access secret handling, putImage, FU-b, editor allowlists and rev reviewed separately) and the owner live checks in section 6.
+
 ## 4. Exact next command
 
-Claude (Sonnet) checks CI and CodeQL on the new head; Opus re-audits the patch; merge only on the owner's exact words 'merge PR #37'; then tell Codex AUDIT DONE.
+Claude (Sonnet) opens the PR from `task-13p-cp-ui-part2` with the body from the final report; an Opus audit follows; merge only on the owner's exact words 'merge PR #<n>'; then tell Codex AUDIT DONE.
+
+Earlier (done): PR #37 merged as `ba238da` (13o with its audit patch).
 
 Codex has made no PR action. Final code/test head is e72f8ed; the final docs commit/full remote head and gate output are in the final report. No live token; every auto_publish stays 0. Pending owner checks remain in section 6.
 
@@ -746,6 +761,25 @@ Existing 13o defaults remain applied by owner delegation (2026-12-07). The patch
 | 213 | I-1 clarification | UI intentionally hides Approve for both revoked and disabled tokens whenever tokenActive is false; Reject stays available; server behavior and admin-review.ts/proposals.ts stay unchanged (B122) | 2026-12-08 |
 | 214 | Single message-only amend | One unpushed commit message corrected with equal trees, no prior push and empty trailers; full old/new SHAs and tree hash in B123. No later history rewrite authorised | 2026-12-08 |
 
+### Bundle C 13p
+
+Applied by owner delegation (2026-12-09).
+
+| # | Decision | Answer | Date |
+|---|---|---|---|
+| 215 | P16 | No server change: no file under `worker/src/`, no wrangler file, no migration | 2026-12-09 |
+| 216 | P17 | No image element; screenshots are text facts (mime, bytes, width x height, short sha256); `lib/dom.js` unchanged | 2026-12-09 |
+| 217 | P18 | Per-tool toggle = per-token Enable/Disable, tokens grouped per tool; no bulk action | 2026-12-09 |
+| 218 | P19 | Skills only by import; templates by a small create form (slug, kind, category) | 2026-12-09 |
+| 219 | P20 | Prompts: no create, no delete; only category override, Hide, Unhide | 2026-12-09 |
+| 220 | P21 | Settings shows `skills.auto_publish`, `templates.auto_publish`, `ai.drafting`; auto_publish ON needs "Confirm turn on" and a warning | 2026-12-09 |
+| 221 | P22 | UI caps, enums and regexes are hints with parity tests; the server decides | 2026-12-09 |
+| 222 | P23 | Show from / Hide after as UTC text inputs with a Baghdad (UTC+3) hint and an order hint | 2026-12-09 |
+| 223 | P24 | Non-JSON 403 = `access_denied`, banner "Access denied. Check you are signed in with the owner account." with Reload | 2026-12-09 |
+| 224 | P25 | The one-time secret lives only in the AI access screen state; gone on "I stored it", any route change and reload; copy only on press | 2026-12-09 |
+| 225 | A1 (owner) | `putImage` path allows only `?rev=<positive integer>`; the item's current rev is sent; a stale rev shows "This template changed. Reload and try again."; server unchanged (B140) | 2026-12-09 |
+| 226 | Open button (owner) | List rows open from a `button` that sets `location.hash` through app.js; no id in any href; `dom.js`/`safeHref` unchanged (B141) | 2026-12-09 |
+
 ## 6. [verify] items and results
 
 | Item | How checked | Result | Date |
@@ -945,6 +979,17 @@ All pending; the owner steps are in `docs/cp-setup.md` section "Bundle B".
 
 - [verify] `/index.html` returns 404 (assets redirect mapped by L-3); open the CP at `/`. Result: pending, owner; no live assets request made.
 
+### Task 13p owner verification
+
+- [verify] After the `cue-cp` deploy: Prompts, Skills, Templates, AI access and Settings load at `/`; keyboard-only pass. Result: pending, owner.
+- [verify] Screenshot upload through Access (CSRF `image/*` rule, `?rev=` query, stale-rev text). Result: pending, owner.
+- [verify] Clipboard prompt on "Copy" in AI access; RTL rendering of Arabic inputs; Back and the address bar after "Open" on Skills and Templates rows. Result: pending, owner.
+- [verify] AI client Claude Code: config from `docs/ai-access.md`, test prompt (13p acceptance). Result: pending, owner.
+- [verify] AI client Codex CLI: config from `docs/ai-access.md`, test prompt (13p acceptance). Result: pending, owner.
+- [verify] AI client OpenCode: config from `docs/ai-access.md` (v2 `mcp.servers` shape), test prompt (13p acceptance). Result: pending, owner.
+- [verify] AI client Gemini CLI: config from `docs/ai-access.md`; header variable expansion not stated in its docs. Result: pending, owner.
+- [verify] `cue-ai` preview URLs off. Result: pending, owner.
+
 ## 7. Known issues and deviations
 
 13n mapping: prompt B31 = HANDOFF B64; prompt B32 = HANDOFF B65; prompt B33 = HANDOFF B66; prompt B34 = HANDOFF B67; prompt B35 = HANDOFF B68; prompt B36 = HANDOFF B69; prompt B37 = HANDOFF B70; prompt B38 = HANDOFF B71; prompt B39 = HANDOFF B72; prompt B40 = HANDOFF B73; prompt B41 = HANDOFF B74; prompt B42 = HANDOFF B75; prompt B43 = HANDOFF B76; prompt B44 = HANDOFF B77; prompt B45 = HANDOFF B78; prompt B46 = HANDOFF B79; prompt B47 = HANDOFF B80; prompt B48 = HANDOFF B81; prompt B49 = HANDOFF B82; prompt B50 = HANDOFF B83; prompt B51 = HANDOFF B84. Existing C1 rows remain historical. New 13n rows use these HANDOFF numbers.
@@ -1019,6 +1064,33 @@ Prompt B113-B121 use the same HANDOFF numbers; B122-B125 record owner clarificat
 | B123 | One message-only amend approved by owner, 2026-12-08 | Unpushed 938e0a05e70f8706af001e7db088c651de055d98 had a CQ-prefixed body parsed as a trailer. Amended only its message to 0454c2b39927c9a341723d723f4626b4c19310d9. Tree before/after identical: 8ae772eca1589485946c4ea333216afe527129d1. Status was ahead 1 and origin still 26982fe before the amend; nothing pushed first. Exact subject unchanged, trailers empty. Exception used once; no later amend, rebase or force push. Later bodies are plain sentences and every message is checked |
 | B124 | L-2 deferred-route fixture correction | 7f644f6 changes only two route keys to POST-prefixed keys after red 3399058. Initial false 404s/unhandled rejections were test setup errors; corrected red fails only on duplicate requests. Assertions unchanged; correction subject names the what and id |
 | B125 | Check-run naming observed at Step 0 | ci and security were success while a separate CodeQL check failed. Treat CodeQL as required too; the orchestrator checks all applicable checks on the new head. No suppression, dismissal or workflow change |
+
+### Task 13 bundle C, group C4 conflicts and defaults
+
+Prompt B126-B139 use the same HANDOFF numbers; B140-B145 are added.
+
+| # | Conflict | Resolution |
+|---|---|---|
+| B126 | 13p authorised ("go 13p, with codex") | Built by Codex (P1, P2, P3 red) and, after the Codex usage limit, by Claude Code (Opus 5.5) from the RESUME block (P3 green to P6), same rules; P16 kept: no `worker/src`, wrangler or migration diff |
+| B127 | FU-a | `review.js` decide clears the per-card in-flight key in `finally`; a thrown error shows the `internal` banner |
+| B128 | FU-b, P24, E3 | `api.js` maps non-envelope 403 to `access_denied`; `errors.js` text with Reload. E3 in `4d777b6`: `tests/cp-ui.test.ts:337` title "to unauthorized ... (I-2)" -> "to the fixed access code ... (FU-b)"; `tests/cp-ui.test.ts:340` `code: 'unauthorized'` -> `code: status === 403 ? 'access_denied' : 'unauthorized'`. No other existing assertion changed |
+| B129 | P17 | No `img`, no `blob:` (source guard). The "Open image" link to `/media/<sha256>` is not rendered: `safeHref` (frozen `dom.js`) refuses that relative path, so P17's condition is never met. An `img` allowlist change needs its own owner decision and review |
+| B130 | P18 | Tokens grouped under an `h2` per tool in tool-select order; per-token Disable/Enable (`PATCH { enabled }`), Revoke after 4 s confirm; no bulk action |
+| B131 | P19 | The UI never calls `POST /api/admin/skills`; template create sends exactly `{ slug, kind, category }` |
+| B132 | P20 | Prompts: category override, Hide, Unhide only |
+| B133 | P21, S-5 | Only `db.ts:363-367` (`getSettings`) reads `skills.auto_publish` and `templates.auto_publish`; nothing approves without review on them, so the warning is "Owner decision: keep this off." `ai.drafting` accepts `workers_ai` or `off` (`db.ts:377-379`), not `'0'`/`'1'`: the checkbox sends those two values |
+| B134 | P22 parities | Exported: prompt categories (`src/lib/cp/site-data.ts`), template categories and `parseGithubRepoUrl` (`src/lib/cp/validate.ts`). Literal-read: licence set (`validate.ts`), language guard and slug rule (`worker/src/db.ts`) |
+| B135 | P23 | Pure `formatBaghdad` in `lib/format.js`; empty or invalid input gives no hint |
+| B136 | P25 | `app.js` calls the leaving screen's cleanup before anything else renders; AI access cleanup forgets the secret and empties the old input |
+| B137 | E1/E2/E4 | E1: the exact file lists `tests/cp-ui.test.ts:23` and `tests/cp-ui-screens.test.ts:383` gained the seven names (`7dea283`, `492f798`, `38683cc`, `f5d3978`, `ab242f7`, `7f40110`). E2: no existing nav or route pin needed a change. E4 not used: tests attach a `Blob` with `Object.assign(input, { files })`; `fake-dom.ts` unchanged |
+| B138 | `docs/ai-access.md` | Written by Claude Code (spec said Haiku). Checked on 2026-12-09 against code.claude.com/docs/en/mcp, developers.openai.com/codex/mcp, opencode.ai/docs/mcp-servers (v2 `mcp.servers` shape with `oauth: false`, older shape noted) and the gemini-cli `docs/tools/mcp-server.md` (header variable expansion not stated). Every key stays [verify] |
+| B139 | Not covered | Real MCP clients, browser rendering, RTL fonts, CSP enforcement, the clipboard prompt, the file picker, live Access |
+| B140 | A1 (owner, 2026-12-09) | `cp.ts:137` reads the media rev from the query string. `putImage` accepts only `^/api/admin/templates/<id>/media/<slot>\?rev=[1-9][0-9]{0,8}$` (slot desktop or phone) and a WebP/PNG/JPEG mime; the editor sends the item's current rev; a 409 shows "This template changed. Reload and try again." under the slot; server frozen |
+| B141 | Open button (owner, 2026-12-09) | `safeHref` (`dom.js:52`) accepts only `^#\/[a-z0-9/-]*$`, so `#/skills/sk_...` and `#/templates/tp_...` lost their href. Rows now open from a `button` (click, Enter, Space) through app.js `navigate`, which sets `location.hash` and routes once; hashchange skips the hash already shown. Red `7f56916`, skills fix `c340932` |
+| B142 | Extra commit `8bd12f4` | `fix(13p): keep the api delete method optional in its type`: the P3 gate counted 54 tsc errors because the FU-a test stub has no `delete`; `delete` (and later `putImage`) are optional in the `createApi` return type and screens check for them |
+| B143 | Survivor commits | Section 0 names `test(13p): red <topic>` plus `fix(13p): <topic>` for survivors; the code was already correct, so CORE K7 pins were used (`0d478f7`, `8d7c53c`, `f7e1a65`), each proven by its mutation. The P2 red list's enum parity and navigator/console guards had not been written; the pins add them |
+| B144 | Extra correction commits | `f5d3978` (E1 list missed), `8fdb8b2` (href assertion replaced by the owner's button decision), `2d55f08` (literal Arabic in a fixture written as escapes), `e6aa043` (row lookup by id). Each body gives the reason; no assertion weakened |
+| B145 | Step 0 record | Codex's Step 0 output was not committed and was lost with its session; the RESUME run measured from P3 on |
 
 ### Task 13 bundle A conflicts resolved
 
@@ -1687,3 +1759,9 @@ Audit: MERGE with Lows (Opus); patch pushed; re-audit pending. UI serving review
 - P1/P2 gates passed; restored focus 4 / 157 and final worker 42 / 1045 passed; TypeScript 5.9.3 remains 53, zero patch-file errors. P3 is required after this docs commit before push; final report carries its actual result and full head. CodeQL and Opus re-audit remain with the orchestrator.
 
 - Built by Claude Code (Opus 5.5) on `task-13o-cp-ui-part1`, base `3590472`. Step 1 PR #35 follow-ups F-1..F-5 first, then G1 serving, G2 core, G3 screens; commits and gates in section 3. 20/20 mutations killed and restored. No live token, deploy, Worker call or settings change; every `auto_publish` at 0.
+
+### Task 13p: feat: CP UI part 2, editors, AI access and settings (task 13p)
+
+Audit: pending (Opus).
+
+- Built on `task-13p-cp-ui-part2`, base `ba238da`: Codex P1-P2 (and the P3 red), Claude Code (Opus 5.5) P3 green to P6 from the RESUME block. Commits, gates and mutations in section 3; owner decisions 215-226; rows B126-B145. No live token, deploy, Worker call or settings change; every `auto_publish` at 0.

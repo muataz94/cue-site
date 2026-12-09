@@ -73,3 +73,11 @@ Merging 13m changes nothing visible while `data/cp/site.json` has no skills: the
 4. Owner: Keep every `auto_publish` at 0 (owner decision); the toggle exists but needs a 4-second confirm.
 5. Owner: Rollback: revert the PR (the indexes may stay; they are harmless).
 6. Owner: `/index.html` may answer 404 after the L-3 patch; open the CP at `/` [verify].
+
+### 13p (CP UI part 2)
+
+1. Owner: After merge, the next `cue-cp` deploy serves the new screens (no build step). Open the CP at `/` and check that Prompts, Skills, Templates, AI access and Settings load; do one keyboard-only pass (Tab, Enter, Space, Escape) through each screen [verify].
+2. Owner: Keep every `auto_publish` at 0; the Settings toggles for skills and templates need a 4-second "Confirm turn on".
+3. Owner: AI clients, only after you decide to issue tokens: create one `read` token per client in AI access, configure the client with `docs/ai-access.md`, run its test prompt and record the result in HANDOFF section 6 (13p acceptance, pending) [verify each client's config key].
+4. Owner: Live checks, pending [verify]: screenshot upload through Access (the CSRF `image/*` rule and the `?rev=` query), the clipboard prompt on "Copy", RTL rendering of the Arabic inputs, and Back/address bar after "Open" on Skills and Templates rows.
+5. Owner: Rollback: revert the PR (no data change).
