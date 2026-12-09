@@ -14,6 +14,13 @@ const STATUSES = ['draft', 'pending_review', 'approved', 'published', 'rejected'
 const plain = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
+ * A row's Open control: a button, because safeHref in dom.js refuses hash links with ids (owner decision).
+ * @param {string} label
+ * @param {() => void} go
+ */
+export const openButton = (label, go) => h('button', { type: 'button', on: { click: go, keydown: (info) => { if (info.key === 'Enter' || info.key === ' ') go(); } } }, label);
+
+/**
  * @param {ScreenCtx} ctx
  * @param {string | null} id
  * @param {(hash: string) => Promise<void>} navigate
@@ -36,7 +43,7 @@ export async function showSkills(ctx, id, navigate) {
       h('ul', {}, state.items.map((item) => h('li', {}, h('h2', {}, String(item.displayName ?? '')),
         h('p', {}, `${String(item.repoOwner ?? '')}/${String(item.repoName ?? '')}`),
         h('p', {}, statusInfo({ kind: 'skill', status: String(item.status ?? ''), rev: Number(item.rev ?? 0), factsStatus: typeof item.factsStatus === 'string' ? item.factsStatus : undefined }, ctx.now()).labels.join(', ')),
-        h('p', {}, `Updated: ${formatUtc(item.updatedAt)}`), h('a', { href: `#/skills/${String(item.id ?? '')}` }, 'Open')))),
+        h('p', {}, `Updated: ${formatUtc(item.updatedAt)}`), openButton(`Open ${String(item.displayName ?? '')}`, () => { void navigate(`#/skills/${String(item.id ?? '')}`); })))),
     state.cursor === null ? null : h('button', { type: 'button', on: { click: () => { void load(state.cursor); } } }, 'Load more')));
   /** @param {string | null} cursor */
   async function load(cursor = null) {

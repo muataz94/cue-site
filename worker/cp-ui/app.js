@@ -42,7 +42,7 @@ function region(doc, id) {
 }
 
 /**
- * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number, copyText?: (text: string) => Promise<boolean> }} deps
+ * @param {{ doc: Doc, fetchFn: FetchFn, timers: ScreenCtx['timers'], now: () => number, copyText?: (text: string) => Promise<boolean>, setHash?: (hash: string) => void }} deps
  */
 export function createApp(deps) {
   const nav = region(deps.doc, 'nav');
@@ -52,6 +52,7 @@ export function createApp(deps) {
   /** @type {{ count: number | null, truncated: boolean }} */
   const badge = { count: null, truncated: false };
   let current = '#/overview';
+  let shown = '';
 
   const paintNav = () => {
     const label = badge.count === null ? null : `${badge.count}${badge.truncated ? '+' : ''}`;
@@ -78,13 +79,22 @@ export function createApp(deps) {
   };
   /** @param {string} hash */
   async function route(hash) {
+    shown = hash;
     current = routeOf(hash);
     clearBanner();
     mount(deps.doc, status, null);
     mount(deps.doc, main, h('h1', { id: 'screen-title', tabindex: -1 }, 'Loading...'));
-    if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, route);
+    if (current === '#/skills') await showSkills(ctx, /^#\/skills\/(sk_[0-9A-HJKMNP-TV-Z]{26})$/.exec(hash)?.[1] ?? null, navigate);
     else await ROUTES[routeOf(hash)](ctx);
     deps.doc.getElementById('screen-title')?.focus();
+  }
+  /**
+   * Screens open items here: the hash changes (Back and the address bar keep working) and the route renders once.
+   * @param {string} hash
+   */
+  async function navigate(hash) {
+    deps.setHash?.(hash);
+    await route(hash);
   }
   /** @param {string} hash */
   async function start(hash) {
@@ -98,7 +108,7 @@ export function createApp(deps) {
     }
     await route(hash);
   }
-  return { start, route };
+  return { start, route, shown: () => shown };
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
@@ -107,8 +117,9 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     fetchFn: (url, init) => fetch(url, init),
     timers: { set: (fn, ms) => setTimeout(fn, ms), clear: (handle) => { if (typeof handle === 'number') clearTimeout(handle); } },
     now: () => Date.now(),
+    setHash: (hash) => { location.hash = hash; },
     copyText: async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } },
   });
-  window.addEventListener('hashchange', () => { void app.route(location.hash); });
+  window.addEventListener('hashchange', () => { if (location.hash !== app.shown()) void app.route(location.hash); });
   void app.start(location.hash);
 }
