@@ -59,3 +59,29 @@ const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))
 /** @param {string} value */
 export const validGithubRepoUrl = (value) => [...value].length <= 300 && !/[\s\u0000-\u001F\u007F-\u009F\u200B\uFEFF\u202A-\u202E\u2066-\u2069]/u.test(value)
   && !/%2e/i.test(value) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(value) && GITHUB_REPO.test(value);
+
+const NULLABLE = Object.freeze({
+  skill: new Set(['descriptionEn', 'descriptionAr', 'licenseSpdx', 'homepageUrl', 'installCommand']),
+  template: new Set(['nameAr', 'descEn', 'descAr', 'previewUrl', 'downloadUrl', 'downloadBytes', 'licenseSpdx', 'showFrom', 'hideAfter']),
+});
+const REQUIRED = Object.freeze({
+  skill: new Set(['displayName', 'category']),
+  template: new Set(['slug', 'kind', 'category', 'nameEn']),
+});
+/** @param {'skill' | 'template'} kind @param {Record<string, unknown>} item @param {Record<string, unknown>} draft */
+export function prepareSave(kind, item, draft) {
+  const copy = { ...draft };
+  for (const key of NULLABLE[kind]) if (typeof copy[key] === 'string' && copy[key].trim() === '') copy[key] = null;
+  const fields = changedFields(item, copy, descriptors(kind).map((field) => field.key));
+  /** @type {Record<string, string>} */
+  const errors = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (REQUIRED[kind].has(key) && (value === null || typeof value === 'string' && value.trim() === '')) errors[key] = 'required';
+    if (key === 'sortOrder') {
+      if (value === null) errors[key] = 'required';
+      else if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 9999) errors[key] = 'invalid';
+    }
+    if (key === 'downloadBytes' && value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1)) errors[key] = 'invalid';
+  }
+  return { fields, errors };
+}

@@ -6,7 +6,7 @@ import { createConfirm } from './lib/confirm.js';
 import { extLink, focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
 import { editorSelects, renderEditor } from './lib/editor.js';
-import { TEMPLATE_CATEGORIES, TEMPLATE_SLUG, changedFields, descriptors } from './lib/fields.js';
+import { TEMPLATE_CATEGORIES, TEMPLATE_SLUG, changedFields, descriptors, prepareSave } from './lib/fields.js';
 import { formatValue } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
 import { openButton } from './skills.js';
@@ -181,10 +181,9 @@ async function showTemplateEditor(ctx, id, navigate) {
     if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
   }
   async function save() {
-    const fields = changedFields(state.item, state.draft, descriptors('template').map((field) => field.key));
+    const { fields, errors } = prepareSave('template', state.item, state.draft);
+    if (Object.keys(errors).length > 0) { showFields(errors); return; }
     if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
-    const missing = descriptors('template').find((field) => field.requiredHint && (state.draft[field.key] === '' || state.draft[field.key] === null));
-    if (missing !== undefined) { showFields({ [missing.key]: 'required' }); return; }
     state.busy = true; paint();
     const result = await ctx.api.patch(`/api/admin/templates/${id}`, { rev: state.item.rev, fields });
     state.busy = false;

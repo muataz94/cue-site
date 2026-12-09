@@ -6,7 +6,7 @@ import { createConfirm } from './lib/confirm.js';
 import { focusById, h, mount } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
 import { editorSelects, renderEditor } from './lib/editor.js';
-import { changedFields, descriptors, validGithubRepoUrl } from './lib/fields.js';
+import { changedFields, descriptors, prepareSave, validGithubRepoUrl } from './lib/fields.js';
 import { formatUtc } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
 
@@ -113,10 +113,9 @@ async function showSkillEditor(ctx, id, navigate) {
     if (plain(body.item)) { state.item = body.item; state.draft = { ...body.item }; state.errors = {}; paint(); }
   }
   async function save() {
-    const fields = changedFields(state.item, state.draft, descriptors('skill').map((field) => field.key));
+    const { fields, errors } = prepareSave('skill', state.item, state.draft);
+    if (Object.keys(errors).length > 0) { showFields(errors); return; }
     if (Object.keys(fields).length === 0) { ctx.say('No changes to save.'); return; }
-    const missing = descriptors('skill').find((field) => field.requiredHint && (state.draft[field.key] === '' || state.draft[field.key] === null));
-    if (missing !== undefined) { showFields({ [missing.key]: 'required' }); return; }
     state.busy = true; paint();
     const result = await ctx.api.patch(`/api/admin/skills/${id}`, { rev: state.item.rev, fields });
     state.busy = false;
