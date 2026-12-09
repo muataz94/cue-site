@@ -269,3 +269,12 @@ it('keeps English names out of the Arabic skill preview (L4)', async () => {
   expect(h.field('arabic-preview').textContent).not.toContain('EnglishOnly');
   expect(h.field('arabic-preview').textContent).toContain('(empty)');
 });
+
+for (const kind of ['skill', 'template']) it(`focuses and cancels ${kind} Delete confirmation (L5)`, async () => {
+  const id = kind === 'skill' ? skillId : templateId;
+  const h = harness(() => json({ item: { id, rev: 1 } })); await h.app.route(`#/${kind}s/${id}`);
+  h.click('Delete'); expect(h.doc.activeElement?.getAttribute('id')).toBe('confirm-delete');
+  h.field('confirm-delete').dispatch('keydown', { key: 'Escape' });
+  expect(h.doc.getElementById('confirm-delete')).toBeNull(); expect(h.doc.activeElement).toBe(h.field('editor-delete'));
+  expect(h.calls.filter((call) => call.init.method !== 'GET')).toHaveLength(0);
+});
