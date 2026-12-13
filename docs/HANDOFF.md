@@ -2,22 +2,22 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-09 (UTC+3) by Codex, PR #38 audit patch P7-P10.
+Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query-budget).
 
 ## 1. Where we are
 
 | Field | Value |
 |---|---|
-| Phase | Task 13 bundle C, group C4 (13p) |
-| Current task | `feat: CP UI part 2, editors, AI access and settings (task 13p)` |
-| Branch | `task-13p-cp-ui-part2`, base `ba238da`, worktree `E:\Cue Clips Website\cue-site-c4` |
-| Step | P7-P9 complete; P10 documentation committed; final gate and full head in builder report |
-| Status | PR #38 open; audit patch awaiting Opus delta re-audit |
-| PR | #38; no PR action by the builder |
-| Agent | Codex, builder for the PR #38 audit patch |
-| PR body and squash message | PR body block in final builder report; Claude updates PR #38 |
-| Task prompt | TASK-13-C4-PATCH.md plus owner E5/M1 and M3 navigation-message decisions in this session |
-| Previous | 13o merged into `main` as `ba238da` (PR #37) |
+| Phase | B96 D1 query budget, P1 |
+| Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
+| Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
+| Step | Step 0 complete with owner-approved baseline exception; P1 helper green |
+| Status | Building P1 characterization and red budget tests; next command: `npx vitest run --testTimeout=30000 worker/tests/export-budget.test.ts` |
+| PR | none yet; Claude opens it |
+| Agent | Codex, B96 builder; one agent in this worktree |
+| PR body and squash message | Final section 11 report; no PR action by Codex |
+| Task prompt | CODEX-TASK-B96-D1-QUERY-BUDGET.md (verified SHA256), owner amendments 1 and 2 |
+| Previous | Main `4439f8d`, PR #42 |
 
 ## 2. Done in this task
 
@@ -159,6 +159,10 @@ Last updated: 2026-12-09 (UTC+3) by Codex, PR #38 audit patch P7-P10.
 - [x] Task 12 Step 7: bug hunt clean (section 6); live header check blocked by the builder's network policy (owner or auditor re-checks).
 
 ## 3. Not done yet
+
+- [x] B96 Step 0: Node v22.23.5, base/origin main `4439f8d`, clean tree; npm ci 227 packages; build Complete! and dist/index.html True; audit exit 0 (4 moderate, no high/critical); strict TypeScript 5.9.3 total 53. Both full baseline runs: 103 files / 2530 tests, 2528 passed, 1 skipped, 1 frozen deploy-config.test.ts:125 timeout (35037ms, then 38353ms); isolated unchanged rerun 7/7 passed. Owner explicitly accepted this as a Step 0 exception on 2026-12-13; P1-P4 gates stay unchanged.
+- [x] B96 P1 helper: red missing d1-count module; green 2/2 self-tests, including thrown calls and batch unwrapping. Characterization and budget tests next; no production edit yet.
+- [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
 - [x] Owner security scan completed with no unfixed high or medium findings; PR #4 squash-merged as `6927c44`.
