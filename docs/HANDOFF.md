@@ -11,8 +11,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P1 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | Step 0 complete with owner-approved baseline exception; P1 helper green |
-| Status | Building P1 characterization and red budget tests; next command: `npx vitest run --testTimeout=30000 worker/tests/export-budget.test.ts` |
+| Step | P1 helper and T1/T2 characterization green on unchanged production code |
+| Status | Next: add T3-T8 red budget tests, run G1 and push P1 |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -162,6 +162,7 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 
 - [x] B96 Step 0: Node v22.23.5, base/origin main `4439f8d`, clean tree; npm ci 227 packages; build Complete! and dist/index.html True; audit exit 0 (4 moderate, no high/critical); strict TypeScript 5.9.3 total 53. Both full baseline runs: 103 files / 2530 tests, 2528 passed, 1 skipped, 1 frozen deploy-config.test.ts:125 timeout (35037ms, then 38353ms); isolated unchanged rerun 7/7 passed. Owner explicitly accepted this as a Step 0 exception on 2026-12-13; P1-P4 gates stay unchanged.
 - [x] B96 P1 helper: red missing d1-count module; green 2/2 self-tests, including thrown calls and batch unwrapping. Characterization and budget tests next; no production edit yet.
+- [x] B96 P1 characterization: helper commit `73f0ea3`; export T1 1/1 and sync T2 2/2 pass on old production code. T1 fixture corrected before commit: release-file download URL requires downloadBytes (10 in both seed and independent expected literal). Exact bytes/media, prompt rows, skill/template rows, sync runs, audit rows and repeat-run entity stability pinned.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.

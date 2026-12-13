@@ -1,0 +1,77 @@
+import { beforeAll, expect, it, vi } from 'vitest';
+import { serializeCpSite, type CpSite, type CpSkill, type CpTemplate } from '../../src/lib/cp/site-data';
+import { countD1 } from '../../tests/helpers/d1-count';
+import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
+import { createPrompt, createSkill, createTemplate, type D1Database } from '../src/db';
+import { buildExport } from '../src/export';
+
+beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
+const NOW = '2026-12-10T00:00:00Z';
+const videoId = (n: number) => String(n).padStart(11, '0');
+const templateId = (n: number) => `tp_${String(n).padStart(26, '0')}`;
+const SHA = 'a'.repeat(64);
+const PHONE = 'b'.repeat(64);
+
+async function fixture(db: D1Database, p: number, s: number, t: number, live: number, mixed = false) {
+  const expected: CpSite = { version: 1, youtube: { autoPublish: false }, prompts: [], skills: [], templates: [] };
+  for (let n = 0; n < p; n += 1) {
+    expect((await createPrompt(db, { videoId: videoId(n), title: '<script>literal</script>', hasPrompt: true, promptSha256: SHA, category: 'other', publishedAt: NOW }, NOW)).ok).toBe(true);
+    const status = mixed && n % 3 === 0 ? 'draft' : n % 2 ? 'published' : 'approved';
+    await db.prepare('UPDATE prompts SET status = ?, approved_sha256 = ? WHERE video_id = ?').bind(status, SHA, videoId(n)).run();
+    if (status !== 'draft') expected.prompts.push({ id: videoId(n), category: null, rev: 1 });
+  }
+  for (let n = 0; n < s; n += 1) {
+    const id = `sk_${String(n).padStart(26, '0')}`;
+    const status = mixed && n % 3 === 0 ? 'pending_review' : n % 2 ? 'published' : 'approved';
+    expect((await createSkill(db, { id, repoOwner: 'owner', repoName: `repo${n}`, displayName: `Skill ${n}`, descriptionEn: 'Literal <script> text', language: 'en', licenseSpdx: 'MIT', factsStatus: 'ok', tags: [] }, 'owner', NOW)).ok).toBe(true);
+    await db.prepare('UPDATE skills SET status = ? WHERE id = ?').bind(status, id).run();
+    if (status !== 'pending_review') {
+      const row: CpSkill = {
+        id, repoOwner: 'owner', repoName: `repo${n}`, displayName: `Skill ${n}`, descriptionEn: 'Literal <script> text', descriptionAr: null,
+        category: 'other', tags: [], licenseSpdx: 'MIT', stars: null, forks: null, pushedAt: null, archived: false, isFork: false,
+        homepageUrl: null, installCommand: null, placeSkillsPage: true, placeHome: false, language: 'en', pinned: false, sortOrder: 1000, rev: 1,
+      };
+      expected.skills.push(row);
+    }
+  }
+  for (const sha of [SHA, PHONE]) {
+    await db.prepare('INSERT INTO media(sha256,mime,bytes,width,height,data,created_at) VALUES(?, ?, 1, 1, 1, ?, ?)').bind(sha, 'image/png', new Uint8Array([1]), NOW).run();
+  }
+  for (let n = 0; n < t; n += 1) {
+    const id = templateId(n);
+    const status = n < live || n === live + 1 || n === live + 2 || n === live + 3 ? 'approved' : 'draft';
+    expect((await createTemplate(db, {
+      id, slug: `demo-${n}`, kind: 'own', nameEn: `Demo ${n}`, descEn: 'Literal <script> text', category: 'landing', language: 'en',
+      previewUrl: 'https://example.com/preview', downloadUrl: 'https://github.com/muataz94/cue-templates/releases/download/v1/demo.zip', downloadBytes: 10, licenseSpdx: 'MIT',
+    }, 'owner', NOW)).ok).toBe(true);
+    await db.prepare('UPDATE templates SET status = ?, deleted_at = ?, hide_after = ? WHERE id = ?')
+      .bind(status, n === live + 1 ? NOW : null, n === live + 2 ? NOW : null, id).run();
+    if (n !== live + 3) await db.prepare("INSERT INTO template_media(template_id,slot,sha256) VALUES(?, 'desktop', ?)").bind(id, SHA).run();
+    if (n % 2 === 0) await db.prepare("INSERT INTO template_media(template_id,slot,sha256) VALUES(?, 'phone', ?)").bind(id, PHONE).run();
+    if (n < live) {
+      const row: CpTemplate = {
+        id, slug: `demo-${n}`, kind: 'own', nameEn: `Demo ${n}`, nameAr: null, descEn: 'Literal <script> text', descAr: null, category: 'landing', tags: [],
+        previewUrl: 'https://example.com/preview', downloadUrl: 'https://github.com/muataz94/cue-templates/releases/download/v1/demo.zip', downloadBytes: 10,
+        licenseSpdx: 'MIT', placeTemplatesPage: true, placeHome: false, placeCategory: true, placeSearch: true, language: 'en', pinned: false, sortOrder: 1000,
+        media: { desktop: { file: `${SHA}.png`, width: 1, height: 1 }, phone: n % 2 === 0 ? { file: `${PHONE}.png`, width: 1, height: 1 } : null }, rev: 1,
+      };
+      expected.templates.push(row);
+    }
+  }
+  return expected;
+}
+
+it('T1: preserves canonical export bytes and the exact media set for mixed tables', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const expected = await fixture(opened.db, 120, 60, 30, 20, true);
+    const counted = countD1(opened.db);
+    const result = await buildExport(counted.db, NOW);
+    expect(result).toEqual({ ok: true, text: serializeCpSite(expected), media: new Set([SHA, PHONE]) });
+    expect(counted.queries()).toBeLessThanOrEqual(50);
+    expect(await buildExport(opened.db, NOW)).toEqual(result);
+  } finally {
+    opened.close();
+  }
+});
