@@ -8,11 +8,11 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 
 | Field | Value |
 |---|---|
-| Phase | B96 D1 query budget, P1 |
+| Phase | B96 D1 query budget, P2 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P1 red budget tests committed; G1 in progress |
-| Status | Next: finish G1 (only 2 export and 13 sync budget failures allowed), then push P1 |
+| Step | P2 export green; M1-M4 killed and restored; G2 under amendment 2 next |
+| Status | Next command: `npx vitest run --testTimeout=30000`; only G1's 13 sync red tests may fail, then finish G2 and push P2 |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -165,6 +165,9 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - [x] B96 P1 characterization: helper commit `73f0ea3`; export T1 1/1 and sync T2 2/2 pass on old production code. T1 fixture corrected before commit: release-file download URL requires downloadBytes (10 in both seed and independent expected literal). Exact bytes/media, prompt rows, skill/template rows, sync runs, audit rows and repeat-run entity stability pinned.
 - [x] B96 P1 red evidence after characterization commit `42a2736`: export T3 L=1/L=30 6/64 queries, P=1/P=260 4/9; sync new V=1/V=120 7/245, unchanged 6/125, publish small/large 9/305, scheduled V=E=120 369; T7 failure 241 queries. Exactly 2 export and 13 sync failures: over-budget counts or missing planBatches/SCHEDULED_QUERY_BUDGET/SCHEDULED_TAIL_RESERVE; T1/T2/T8 green. TypeScript 56 = baseline 53 + exactly those 3 missing-export TS2305 errors in sync-budget.test.ts.
 - [x] B96 frozen tail, through countD1: success exactly 13, retry UNIQUE exactly 7, refresh write_failed exactly 6; all 3 reachable and green without frozen edits. The initial tail fixture at exactly 24h was not stale (`<`); corrected to never-fetched before commit. Tail maximum 15 = settings 1 + retry 7 + refresh 6 + prune 1; reserve pin is red until P3.
+- [x] B96 P1 G1 passed and pushed `b5f876986358127eea80093f9e79098197f504ad`: targeted 3 files / 24 tests (15 expected failures, 9 passed); full 106 files / 2554 tests (15 identical expected failures, 2538 passed, 1 known skip), 350.45s. Every existing test passed, including deploy-config. Scope five allowed P1 files; clean status; all three commit trailers empty. P2 next.
+- [x] B96 P2 implementation: additive allPromptRows/allSkillRows/allTemplateRows reuse the existing SQL and row mappers; allTemplateMedia selects metadata only, joined to non-deleted templates. Export now uses 5 queries at L=1/L=30 and P=1/P=260 (countD1); T1 exact bytes/media unchanged. Restored export/helper suite 2 files / 5 passed. db.ts 30 additions / 0 deletions.
+- [x] B96 M1-M4 killed in export-budget only: M1 old per-template media reads -> T3 65 > 10; M2 deleted metadata -> T1 rejects template 21; M3 no hideAfter -> T1 finds expired template 22; M4 LIMIT 50 -> T1 and T3 P=260 lose rows. Every edit restored with git checkout to the staged intended implementation; unstaged source diff empty after each restore; no mutation staged or committed. P2 G2 and push pending.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.

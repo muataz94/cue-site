@@ -1159,3 +1159,33 @@ export async function getTemplateMediaByIds(
     return sqlFailure(error);
   }
 }
+
+// B96: Read prompts once instead of re-reading the table for each export page.
+export async function allPromptRows(db: D1Database): Promise<PromptRow[]> {
+  return (await db.prepare(SQL.promptList).all<Record<string, unknown>>()).results.map(promptRow);
+}
+
+// B96: Keep the existing non-deleted skill selection and order without JS paging.
+export async function allSkillRows(db: D1Database): Promise<SkillRow[]> {
+  return (await db.prepare(SQL.skillList).all<Record<string, unknown>>()).results.map(skillRow);
+}
+
+// B96: Keep the existing non-deleted template selection and order without JS paging.
+export async function allTemplateRows(db: D1Database): Promise<TemplateRow[]> {
+  return (await db.prepare(SQL.templateList).all<Record<string, unknown>>()).results.map(templateRow);
+}
+
+// B96: Fetch metadata for non-deleted templates together, without the media BLOB.
+export async function allTemplateMedia(db: D1Database): Promise<Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>> {
+  const result = new Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>();
+  const rows = (await db.prepare('SELECT tm.template_id, tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 JOIN templates t ON t.id = tm.template_id WHERE t.deleted_at IS NULL ORDER BY tm.template_id, tm.slot').all<Record<string, unknown>>()).results;
+  for (const row of rows) {
+    const slot = row.slot;
+    if (slot !== 'desktop' && slot !== 'phone') throw new Error('internal');
+    const key = String(row.template_id);
+    const entry = result.get(key) ?? { desktop: null, phone: null };
+    entry[slot] = mediaMeta(row);
+    result.set(key, entry);
+  }
+  return result;
+}
