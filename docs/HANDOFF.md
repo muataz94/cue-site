@@ -11,8 +11,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P2 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P2 export green; source SQL guard corrected; fresh G2 under amendment 2 next |
-| Status | Next command: `npx vitest run --testTimeout=30000`; only G1's 13 sync red tests may fail, then finish G2 and push P2 |
+| Step | Stopped in P2: repeated frozen deploy-config timeout; owner retry decision pending |
+| Status | P1 pushed, P2 not pushed. Await owner: deploy-config alone, hidden-items alone, full G2 once; every test cap and gate stays unchanged |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -170,6 +170,7 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - [x] B96 M1-M4 killed in export-budget only: M1 old per-template media reads -> T3 65 > 10; M2 deleted metadata -> T1 rejects template 21; M3 no hideAfter -> T1 finds expired template 22; M4 LIMIT 50 -> T1 and T3 P=260 lose rows. Every edit restored with git checkout to the staged intended implementation; unstaged source diff empty after each restore; no mutation staged or committed. P2 G2 and push pending.
 - [x] B96 P2 first G2 at `c35159d`: 106 files / 2554 tests, 2539 passed, 14 failed, 1 skipped. The extra failure was frozen db.test.ts:739 (`prepare-argument`): all prepare arguments must be SQL.name. Corrected only the new appended reader with a local static SQL object; SQL bytes unchanged, original db.ts lines untouched (33 additions / 0 deletions). Corrected db/export/helper check: 3 files / 192 passed, export 5/5 queries. Repeated M2 on the relocated SQL: T1 still kills it; restored. No test edited. Fresh G2 required; no P2 push yet.
 - B96 scan interpretation: the prescribed case-insensitive LIKE/GLOB scan reports the two new vi.stubGlobal lines (GLOB substring), not SQL patterns. No new SQL LIKE/GLOB or secret-shaped text; the Worker pattern guard remains unchanged.
+- B96 P2 stop at code head `9547f7682399208397df8f04c967da61ef19e5f1`: corrected full G2 106 files / 2554 tests, 2538 passed, 15 failed, 1 skipped (722.15s). Thirteen sync failures match G1; two extra frozen timeouts: deploy-config.test.ts:125 at 34746ms and hidden-items.test.ts:69 at 37273ms. Build Complete!, dist True; audit exit 0 (4 moderate); tsc 56 with only the 3 authorized missing sync exports; db.ts 33 additions / 0 deletions; no non-ASCII, no new SQL operators/secrets, empty trailers, clean code tree. The allowed isolated deploy-config rerun failed again: 6/7 passed, timeout 38948ms. Stopped under task section 8 / AGENTS section 7; owner asked to allow one more unchanged retry cycle or stop. No answer recorded yet. Hidden-items isolated rerun and final full retry have not run. P2 gate FAIL, no P2 push; P3/P4 and M5-M15 not started. If the owner allows: `npx vitest run --testTimeout=30000 tests/deploy-config.test.ts`, then `npx vitest run --testTimeout=30000 tests/hidden-items.test.ts`, then full G2; stop on a repeated failure. Do not waive the P2 amendment 2 requirements.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
