@@ -3,8 +3,14 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { serializeCpSite } from '../../src/lib/cp/site-data';
 import { countD1 } from '../../tests/helpers/d1-count';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
-import { createSkill, createTemplate, getSkill, getTemplate, toCpSkill, toCpTemplate, type D1Database } from '../src/db';
-import { ITEMS_URL, syncFromMain } from '../src/sync';
+import { createSkill, createTemplate, getSettings, getSkill, getTemplate, toCpSkill, toCpTemplate, type D1Database } from '../src/db';
+import { createAccessKeyCache } from '../src/access-certs';
+import { createCpApp } from '../src/cp';
+import { ITEMS_URL, planBatches, SCHEDULED_QUERY_BUDGET, SCHEDULED_TAIL_RESERVE, syncFromMain } from '../src/sync';
+import { README, repoJson } from '../../tests/fixtures/cp/github-fake';
+import { retryPendingFacts } from '../src/skill-import';
+import { refreshStaleSkill } from '../src/skill-facts';
+import { pruneRateLimits } from '../src/ratelimit';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 const BEFORE = '2026-12-09T00:00:00Z';
@@ -16,9 +22,212 @@ const item = (n: number, prompt = '', hidden = false) => ({
   id: id(n), title: 'Title', prompt, model: null, category: 'other', views: 0, publishedAt: BEFORE,
   url: `https://www.youtube.com/watch?v=${id(n)}`, thumb: `https://i.ytimg.com/vi/${id(n)}/hqdefault.jpg`, hidden,
 });
+
+async function measureSync(n: number, unchanged: boolean): Promise<number> {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const input = Array.from({ length: n }, (_, index) => item(index));
+    if (unchanged) await syncFromMain(source(input), opened.db, NOW);
+    const counted = countD1(opened.db);
+    const result = await syncFromMain(source(input), counted.db, NOW);
+    expect(result.youtube).toEqual({ status: unchanged ? 'no_change' : 'ok', found: n, added: unchanged ? 0 : n, updated: 0, errorCode: null });
+    expect(await prompts(opened.db)).toHaveLength(n);
+    return counted.queries();
+  } finally {
+    opened.close();
+  }
+}
+
+it('T4: writes V=120 new prompts in at most 20 queries', async () => {
+  const one = await measureSync(1, false);
+  const many = await measureSync(120, false);
+  console.info('B96 new V=1/V=120 queries', one, many);
+  expect(many).toBeLessThanOrEqual(20);
+});
+
+it('T4: unchanged V=1 and V=120 use the same query count', async () => {
+  const one = await measureSync(1, true);
+  const many = await measureSync(120, true);
+  console.info('B96 unchanged V=1/V=120 queries', one, many);
+  expect(many).toBe(one);
+});
+
+async function measurePublish(published: number, approved: number): Promise<number> {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const entries = [];
+    for (let n = 0; n < published + approved; n += 1) {
+      await seedPrompt(opened.db, n, { has_prompt: 1, prompt_sha256: SHA, approved_sha256: SHA, status: n < published ? 'published' : 'approved', published_rev: n < published ? 1 : null });
+      entries.push({ id: id(n), category: null, rev: 1 });
+    }
+    const site = serializeCpSite({ version: 1, youtube: { autoPublish: false }, prompts: entries, skills: [], templates: [] });
+    const counted = countD1(opened.db);
+    const result = await syncFromMain(source([], site), counted.db, NOW);
+    expect(result.publishCheck).toEqual({ status: 'ok', found: published + approved, added: 0, updated: approved, errorCode: null });
+    expect((await prompts(opened.db)).every((row) => (row as Record<string, unknown>).status === 'published')).toBe(true);
+    return counted.queries();
+  } finally {
+    opened.close();
+  }
+}
+
+it('T4: publish queries do not grow with 120 published entries and 60 approvals', async () => {
+  const one = await measurePublish(1, 1);
+  const many = await measurePublish(120, 60);
+  console.info('B96 publish small/large queries', one, many);
+  expect(many).toBe(one);
+  expect(many).toBeLessThanOrEqual(20);
+});
+
+it('T4: the real scheduled handler stays within its 45-query budget at V=E=120', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const entries = [];
+    for (let n = 1000; n < 1120; n += 1) {
+      await seedPrompt(opened.db, n, { has_prompt: 1, prompt_sha256: SHA, approved_sha256: SHA, status: 'published', published_rev: 1 });
+      entries.push({ id: id(n), category: null, rev: 1 });
+    }
+    const site = serializeCpSite({ version: 1, youtube: { autoPublish: false }, prompts: entries, skills: [], templates: [] });
+    const input = itemsText(Array.from({ length: 120 }, (_, n) => item(n)));
+    const counted = countD1(opened.db);
+    await createCpApp({ env: { DB: counted.db, ACCESS_AUD: '', ACCESS_TEAM_DOMAIN: '', OWNER_EMAIL: '' },
+      fetchFn: async (url) => new Response(String(url) === ITEMS_URL ? input : site), clock: () => Date.parse(NOW),
+      random: (length) => new Uint8Array(length), keyCache: createAccessKeyCache(),
+    }).scheduled();
+    console.info('B96 scheduled V=E=120 queries', counted.queries());
+    expect(counted.queries()).toBeLessThanOrEqual(SCHEDULED_QUERY_BUDGET);
+    expect(await prompts(opened.db)).toHaveLength(240);
+  } finally {
+    opened.close();
+  }
+});
+
+it('pins SCHEDULED_QUERY_BUDGET=45 and SCHEDULED_TAIL_RESERVE=15', () => {
+  expect(SCHEDULED_QUERY_BUDGET).toBe(45);
+  expect(SCHEDULED_TAIL_RESERVE).toBe(15);
+});
+
+it.each([
+  [0, []], [1, [1]], [99, [99]], [100, [100]], [101, [100, 1]], [200, [100, 100]],
+])('T5: plans exact chunks for %i statements', (statements, expected) => {
+  expect(planBatches(statements as number, 100, 10)).toEqual(expected);
+});
+
+it('T5: plans only chunks that fit, and none with zero queries left', () => {
+  expect(planBatches(301, 100, 2)).toEqual([100, 100]);
+  expect(planBatches(301, 100, 0)).toEqual([]);
+});
+
+it('T7: a CHECK failure rolls back its chunk and leaves no finished run', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    opened.db.exec("CREATE TEMP TRIGGER reject_last BEFORE INSERT ON prompts WHEN NEW.video_id = '00000000119' BEGIN SELECT RAISE(ABORT, 'CHECK constraint failed: injected'); END");
+    const counted = countD1(opened.db);
+    await expect(syncFromMain(source(Array.from({ length: 120 }, (_, n) => item(n))), counted.db, NOW)).rejects.toThrow(/CHECK/);
+    expect(counted.queries()).toBeLessThanOrEqual(20);
+    expect(await prompts(opened.db)).toHaveLength(100);
+    expect((await opened.db.prepare('SELECT * FROM prompts WHERE video_id >= ?').bind(id(100)).all()).results).toEqual([]);
+    expect((await opened.db.prepare('SELECT * FROM sync_runs').all()).results).toEqual([]);
+  } finally {
+    opened.close();
+  }
+});
+
+it('T8: a revision changed between read and write is neither updated nor counted', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    await seedPrompt(opened.db, 0);
+    const prepare = opened.db.prepare.bind(opened.db);
+    let raced = false;
+    vi.spyOn(opened.db, 'prepare').mockImplementation((sql) => {
+      if (!raced && sql.startsWith('UPDATE prompts SET title')) {
+        raced = true;
+        prepare('UPDATE prompts SET rev = rev + 1 WHERE video_id = ?').bind(id(0)).run();
+      }
+      return prepare(sql);
+    });
+    const counted = countD1(opened.db);
+    const result = await syncFromMain(source([item(0, 'new prompt')]), counted.db, NOW);
+    expect(raced).toBe(true);
+    expect(result.youtube).toEqual({ status: 'no_change', found: 1, added: 0, updated: 0, errorCode: null });
+    expect(await prompts(opened.db)).toEqual([rawPrompt(0, { rev: 2 })]);
+  } finally {
+    opened.close();
+  }
+});
 const itemsText = (items: unknown[]) => `${JSON.stringify(items)}\n`;
 const emptySite = serializeCpSite({ version: 1, youtube: { autoPublish: false }, prompts: [], skills: [], templates: [] });
 const source = (items: unknown[], site = emptySite) => async (url: string) => ({ ok: true as const, text: url === ITEMS_URL ? itemsText(items) : site });
+
+async function seedTail(db: D1Database, pending: boolean): Promise<string> {
+  const skillId = `sk_${String(Number(pending)).padStart(26, '0')}`;
+  expect((await createSkill(db, { id: skillId, repoOwner: 'owner', repoName: pending ? 'pending' : 'stale', displayName: 'Skill',
+    factsStatus: pending ? 'pending' : 'ok', factsFetchedAt: null, repoId: pending ? null : 4242,
+    stars: 1, descriptionEn: 'Description', descriptionAr: 'Description',
+  }, 'owner', BEFORE)).ok).toBe(true);
+  await db.prepare('UPDATE skills SET status = ? WHERE id = ?').bind(pending ? 'pending_review' : 'published', skillId).run();
+  return skillId;
+}
+const tailFetch = (duplicate = false): typeof fetch => async (url) => {
+  const text = String(url);
+  if (text.endsWith('/readme')) return new Response(README);
+  return Response.json(repoJson({ id: text.endsWith('/pending') && !duplicate ? 1234 : 4242, name: text.endsWith('/pending') ? 'pending' : 'stale', owner: { login: 'owner' }, archived: true }));
+};
+const tailDeps = (db: D1Database, fetchFn: typeof fetch) => ({ db, fetchFn, clock: () => Date.parse(NOW), random: (length: number) => new Uint8Array(length), ai: undefined, settings: { aiDrafting: 'off' as const } });
+
+it('tail: scheduled success costs exactly 13 queries through countD1', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    await seedTail(opened.db, true);
+    await seedTail(opened.db, false);
+    const counted = countD1(opened.db);
+    const settings = await getSettings(counted.db);
+    expect(settings.ok).toBe(true);
+    const deps = tailDeps(counted.db, tailFetch());
+    expect((await retryPendingFacts(deps)).retried).toBe(1);
+    expect((await refreshStaleSkill(deps)).outcome).toBe('ok');
+    await pruneRateLimits(counted.db, Date.parse(NOW) / 1000 - 86400);
+    expect(counted.queries()).toBe(13);
+  } finally {
+    opened.close();
+  }
+});
+
+it('tail: retry UNIQUE catch costs exactly 7 queries, including the thrown call', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const pendingId = await seedTail(opened.db, true);
+    await seedTail(opened.db, false);
+    const counted = countD1(opened.db);
+    expect(await retryPendingFacts(tailDeps(counted.db, tailFetch(true)))).toEqual({ retried: 1, id: pendingId });
+    expect(counted.queries()).toBe(7);
+    expect(await opened.db.prepare('SELECT facts_status, facts_fetched_at FROM skills WHERE id = ?').bind(pendingId).first()).toEqual({ facts_status: 'pending', facts_fetched_at: NOW });
+  } finally {
+    opened.close();
+  }
+});
+
+it('tail: refresh write_failed costs exactly 6 queries, including the thrown call', async () => {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const staleId = await seedTail(opened.db, false);
+    opened.db.exec("CREATE TEMP TRIGGER fail_facts BEFORE UPDATE OF stars ON skills BEGIN SELECT RAISE(ABORT, 'injected write failure'); END");
+    const counted = countD1(opened.db);
+    expect(await refreshStaleSkill(tailDeps(counted.db, tailFetch()))).toEqual({ refreshed: 1, id: staleId, outcome: 'error' });
+    expect(counted.queries()).toBe(6);
+    expect((await opened.db.prepare('SELECT error_code FROM sync_runs').all()).results).toEqual([{ error_code: 'write_failed' }]);
+  } finally {
+    opened.close();
+  }
+});
 const rawPrompt = (n: number, over: Record<string, unknown> = {}) => ({
   video_id: id(n), title: 'Title', has_prompt: 0, prompt_sha256: null, approved_sha256: null, category: 'other', category_override: null,
   published_at: BEFORE, status: 'draft', rev: 1, published_rev: null, first_seen_at: BEFORE, updated_at: BEFORE, ...over,

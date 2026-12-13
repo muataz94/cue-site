@@ -11,8 +11,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P1 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P1 helper and T1/T2 characterization green on unchanged production code |
-| Status | Next: add T3-T8 red budget tests, run G1 and push P1 |
+| Step | P1 red budget tests committed; G1 in progress |
+| Status | Next: finish G1 (only 2 export and 13 sync budget failures allowed), then push P1 |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -163,6 +163,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - [x] B96 Step 0: Node v22.23.5, base/origin main `4439f8d`, clean tree; npm ci 227 packages; build Complete! and dist/index.html True; audit exit 0 (4 moderate, no high/critical); strict TypeScript 5.9.3 total 53. Both full baseline runs: 103 files / 2530 tests, 2528 passed, 1 skipped, 1 frozen deploy-config.test.ts:125 timeout (35037ms, then 38353ms); isolated unchanged rerun 7/7 passed. Owner explicitly accepted this as a Step 0 exception on 2026-12-13; P1-P4 gates stay unchanged.
 - [x] B96 P1 helper: red missing d1-count module; green 2/2 self-tests, including thrown calls and batch unwrapping. Characterization and budget tests next; no production edit yet.
 - [x] B96 P1 characterization: helper commit `73f0ea3`; export T1 1/1 and sync T2 2/2 pass on old production code. T1 fixture corrected before commit: release-file download URL requires downloadBytes (10 in both seed and independent expected literal). Exact bytes/media, prompt rows, skill/template rows, sync runs, audit rows and repeat-run entity stability pinned.
+- [x] B96 P1 red evidence after characterization commit `42a2736`: export T3 L=1/L=30 6/64 queries, P=1/P=260 4/9; sync new V=1/V=120 7/245, unchanged 6/125, publish small/large 9/305, scheduled V=E=120 369; T7 failure 241 queries. Exactly 2 export and 13 sync failures: over-budget counts or missing planBatches/SCHEDULED_QUERY_BUDGET/SCHEDULED_TAIL_RESERVE; T1/T2/T8 green. TypeScript 56 = baseline 53 + exactly those 3 missing-export TS2305 errors in sync-budget.test.ts.
+- [x] B96 frozen tail, through countD1: success exactly 13, retry UNIQUE exactly 7, refresh write_failed exactly 6; all 3 reachable and green without frozen edits. The initial tail fixture at exactly 24h was not stale (`<`); corrected to never-fetched before commit. Tail maximum 15 = settings 1 + retry 7 + refresh 6 + prune 1; reserve pin is red until P3.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.

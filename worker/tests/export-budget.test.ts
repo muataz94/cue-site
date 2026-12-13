@@ -66,12 +66,59 @@ it('T1: preserves canonical export bytes and the exact media set for mixed table
   try {
     applyMigrations(opened.db);
     const expected = await fixture(opened.db, 120, 60, 30, 20, true);
+    const metadataIds: string[] = [];
+    const prepare = opened.db.prepare.bind(opened.db);
+    vi.spyOn(opened.db, 'prepare').mockImplementation((sql) => {
+      const statement = prepare(sql);
+      if (sql.includes('template_media') && sql.startsWith('SELECT')) {
+        expect(sql).not.toMatch(/\bm\.data\b|\bm\.\*/);
+        const all = statement.all.bind(statement);
+        vi.spyOn(statement, 'all').mockImplementation(async <T>() => {
+          const result = await all<T>();
+          for (const row of result.results) {
+            if (row !== null && typeof row === 'object' && 'template_id' in row) metadataIds.push(String(row.template_id));
+          }
+          return result;
+        });
+      }
+      return statement;
+    });
     const counted = countD1(opened.db);
     const result = await buildExport(counted.db, NOW);
     expect(result).toEqual({ ok: true, text: serializeCpSite(expected), media: new Set([SHA, PHONE]) });
+    expect(metadataIds).not.toContain(templateId(21));
     expect(counted.queries()).toBeLessThanOrEqual(50);
     expect(await buildExport(opened.db, NOW)).toEqual(result);
   } finally {
     opened.close();
   }
+});
+
+async function measure(p: number, live: number): Promise<number> {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    const expected = await fixture(opened.db, p, 0, live, live);
+    const counted = countD1(opened.db);
+    const result = await buildExport(counted.db, NOW);
+    expect(result).toEqual({ ok: true, text: serializeCpSite(expected), media: live === 0 ? new Set() : new Set([SHA, PHONE]) });
+    return counted.queries();
+  } finally {
+    opened.close();
+  }
+}
+
+it('T3: export queries stay constant at L=1 and L=30 and below 10', async () => {
+  const one = await measure(1, 1);
+  const thirty = await measure(1, 30);
+  console.info('B96 export L=1/L=30 queries', one, thirty);
+  expect(thirty).toBeLessThanOrEqual(10);
+  expect(thirty).toBe(one);
+});
+
+it('T3: export queries stay constant at P=1 and P=260', async () => {
+  const one = await measure(1, 0);
+  const many = await measure(260, 0);
+  console.info('B96 export P=1/P=260 queries', one, many);
+  expect(many).toBe(one);
 });
