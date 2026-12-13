@@ -1177,8 +1177,11 @@ export async function allTemplateRows(db: D1Database): Promise<TemplateRow[]> {
 
 // B96: Fetch metadata for non-deleted templates together, without the media BLOB.
 export async function allTemplateMedia(db: D1Database): Promise<Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>> {
+  const SQL = {
+    media: 'SELECT tm.template_id, tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 JOIN templates t ON t.id = tm.template_id WHERE t.deleted_at IS NULL ORDER BY tm.template_id, tm.slot',
+  } as const;
   const result = new Map<string, { desktop: MediaMeta | null; phone: MediaMeta | null }>();
-  const rows = (await db.prepare('SELECT tm.template_id, tm.slot, m.sha256, m.mime, m.bytes, m.width, m.height, m.created_at FROM template_media tm JOIN media m ON m.sha256 = tm.sha256 JOIN templates t ON t.id = tm.template_id WHERE t.deleted_at IS NULL ORDER BY tm.template_id, tm.slot').all<Record<string, unknown>>()).results;
+  const rows = (await db.prepare(SQL.media).all<Record<string, unknown>>()).results;
   for (const row of rows) {
     const slot = row.slot;
     if (slot !== 'desktop' && slot !== 'phone') throw new Error('internal');

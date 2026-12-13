@@ -11,7 +11,7 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P2 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P2 export green; M1-M4 killed and restored; G2 under amendment 2 next |
+| Step | P2 export green; source SQL guard corrected; fresh G2 under amendment 2 next |
 | Status | Next command: `npx vitest run --testTimeout=30000`; only G1's 13 sync red tests may fail, then finish G2 and push P2 |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
@@ -168,6 +168,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - [x] B96 P1 G1 passed and pushed `b5f876986358127eea80093f9e79098197f504ad`: targeted 3 files / 24 tests (15 expected failures, 9 passed); full 106 files / 2554 tests (15 identical expected failures, 2538 passed, 1 known skip), 350.45s. Every existing test passed, including deploy-config. Scope five allowed P1 files; clean status; all three commit trailers empty. P2 next.
 - [x] B96 P2 implementation: additive allPromptRows/allSkillRows/allTemplateRows reuse the existing SQL and row mappers; allTemplateMedia selects metadata only, joined to non-deleted templates. Export now uses 5 queries at L=1/L=30 and P=1/P=260 (countD1); T1 exact bytes/media unchanged. Restored export/helper suite 2 files / 5 passed. db.ts 30 additions / 0 deletions.
 - [x] B96 M1-M4 killed in export-budget only: M1 old per-template media reads -> T3 65 > 10; M2 deleted metadata -> T1 rejects template 21; M3 no hideAfter -> T1 finds expired template 22; M4 LIMIT 50 -> T1 and T3 P=260 lose rows. Every edit restored with git checkout to the staged intended implementation; unstaged source diff empty after each restore; no mutation staged or committed. P2 G2 and push pending.
+- [x] B96 P2 first G2 at `c35159d`: 106 files / 2554 tests, 2539 passed, 14 failed, 1 skipped. The extra failure was frozen db.test.ts:739 (`prepare-argument`): all prepare arguments must be SQL.name. Corrected only the new appended reader with a local static SQL object; SQL bytes unchanged, original db.ts lines untouched (33 additions / 0 deletions). Corrected db/export/helper check: 3 files / 192 passed, export 5/5 queries. Repeated M2 on the relocated SQL: T1 still kills it; restored. No test edited. Fresh G2 required; no P2 push yet.
+- B96 scan interpretation: the prescribed case-insensitive LIKE/GLOB scan reports the two new vi.stubGlobal lines (GLOB substring), not SQL patterns. No new SQL LIKE/GLOB or secret-shaped text; the Worker pattern guard remains unchanged.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
