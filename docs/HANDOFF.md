@@ -2,7 +2,7 @@
 
 Copy this file to `docs/HANDOFF.md` in the `cue-site` repo. Every agent updates it after every completed step. Any model must be able to continue from this file alone, together with `AGENTS.md` and the task prompt.
 
-Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query-budget).
+Last updated: 2026-12-14 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query-budget).
 
 ## 1. Where we are
 
@@ -11,8 +11,8 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P2 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P2: owner allowed one additional unchanged retry cycle |
-| Status | P1 pushed, P2 not pushed. Run deploy-config alone, hidden-items alone, full G2 once; every test cap and gate stays unchanged |
+| Step | P2: four-run timeout check passed; owner accepted amendment 2 gate results; push P2, then P3 |
+| Status | P1 pushed; P2 gate accepted with exactly 13 expected sync reds and 3 missing-export TypeScript errors; P2 push pending |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -172,6 +172,7 @@ Last updated: 2026-12-10 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - B96 scan interpretation: the prescribed case-insensitive LIKE/GLOB scan reports the two new vi.stubGlobal lines (GLOB substring), not SQL patterns. No new SQL LIKE/GLOB or secret-shaped text; the Worker pattern guard remains unchanged.
 - B96 P2 stop at code head `9547f7682399208397df8f04c967da61ef19e5f1`: corrected full G2 106 files / 2554 tests, 2538 passed, 15 failed, 1 skipped (722.15s). Thirteen sync failures match G1; two extra frozen timeouts: deploy-config.test.ts:125 at 34746ms and hidden-items.test.ts:69 at 37273ms. Build Complete!, dist True; audit exit 0 (4 moderate); tsc 56 with only the 3 authorized missing sync exports; db.ts 33 additions / 0 deletions; no non-ASCII, no new SQL operators/secrets, empty trailers, clean code tree. The allowed isolated deploy-config rerun failed again: 6/7 passed, timeout 38948ms. Stopped under task section 8 / AGENTS section 7; owner asked to allow one more unchanged retry cycle or stop. No answer recorded yet. Hidden-items isolated rerun and final full retry have not run. P2 gate FAIL, no P2 push; P3/P4 and M5-M15 not started. If the owner allows: `npx vitest run --testTimeout=30000 tests/deploy-config.test.ts`, then `npx vitest run --testTimeout=30000 tests/hidden-items.test.ts`, then full G2; stop on a repeated failure. Do not waive the P2 amendment 2 requirements.
 - B96 owner answer, 2026-12-13: "Allow one more unchanged retry cycle (recommended when the PC is quiet)". One additional deploy-config-alone, hidden-items-alone, full-G2 cycle authorized. The 30000ms cap, frozen files and all P2 amendment 2 requirements remain unchanged. Stop again if the failure repeats; no P2 push before the gate passes.
+- B96 owner decision, 2026-12-14: the four-run HEAD/base/HEAD/base check passed 11/11 each; full P2 G2 had only the 13 expected sync-budget reds and TypeScript 56 (baseline 53 plus 3 missing sync exports), accepted under amendment 2. Build Complete!, dist True, audit exit 0, db.ts 33 additions/0 deletions, scope and scans clean. Push P2; P3 G2 and final G3 require zero failing tests, TypeScript at most 53 and zero new errors. A later frozen timeout gets one unchanged isolated rerun; a second failure stops the task. The 45-query budget and 15-query tail reserve remain unchanged.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
@@ -1422,6 +1423,7 @@ N7: `worker/src/ai.ts` memoises a failed export (`{ ok: false }`) for 60 s, so a
 | B162 | Approval test synchronization | 8f796e0 adds a wait for Approve to be enabled after the Back to draft response; all existing assertions unchanged. Previous test clicked during an in-flight request. |
 | B163 | Mutation follow-ups | H1 list-status survived; eabf396 waits for the replacement select and kills it. M-M1-5 initially ran against the wrong file, then the requested Templates name pin killed it; no assertion weakened. Final 42/42 distinct mutations killed. |
 | B164 | P8 gate retry and limits | First full run: frozen deploy-config.test.ts:125 timed out (2495 passed, 1 failed, 1 skipped). Unchanged file rerun 7/7; unchanged full rerun 2496 passed, 1 skipped. No timeout/config/frozen edit. No finding found wrong beyond supplied docs correction; real browser/live checks pending. |
+| B166 | B96 frozen-test load flakes | The prior deploy-config.test.ts and hidden-items.test.ts timeouts were machine-load flakes: paired HEAD/base 4439f8d runs in HEAD, base, HEAD, base order all passed 11/11. The two long tests took 17.6/11.8, 28.7/13.4, 27.3/18.7, and 22.4/16.5 seconds respectively against the 30-second test limit. No code or test change for them. |
 
 ## 8. Environment notes
 
