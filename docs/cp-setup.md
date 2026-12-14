@@ -10,7 +10,7 @@
 4. Owner: Add `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and `OWNER_EMAIL` to `cue-cp` as encrypted secrets, never vars. Never commit or paste their values.
 5. Owner: Optionally give the build token D1 migration permission [verify], or apply the migration from the dashboard.
 6. Owner: After first deploy, verify the Access JWT header and payload, AUD format, certs JSON, Public Suffix List status, `CF_Authorization` SameSite value, D1 BLOB result type, free-tier limits and sync CPU near 1 MB.
-   - [verify] M4: D1 queries per Worker invocation on the free plan. The sync loop runs 1-2 queries per item and export runs one per template; cron may fail around 45 items. Check live. Result: pending.
+   - [verify] M4: Sync and export no longer make per-item queries (HANDOFF B167); the D1 batch counting rule still needs a live check. Result: pending.
    - [verify] Free-tier numbers (Workers requests and CPU time, D1 rows read and written, D1 storage). Result: pending.
    - [verify] Sync CPU near 1 MB of items.json. Result: pending.
    - [verify] D1 Time Travel availability on the free plan. Result: pending.
@@ -62,7 +62,7 @@ Merging 13m changes nothing visible while `data/cp/site.json` has no skills: the
 7. Owner (PR #35 audit, I-4): Skills a token imports with empty text are drafted later by the cue-cp cron with Workers AI when AI drafting is on; turn AI drafting off to avoid that cost.
 8. Owner (PR #35 audit, L-1): Review shows each proposal's reason and token; proposals from a revoked token cannot be approved (reject them). Review lists at most 200 pending proposals (`proposalsTruncated` true when more exist); decide the oldest first.
 9. Owner (PR #35 re-audit, N-1): AI token reads are capped by D1 Free daily reads (5M rows). Live lists come from a 60-second cached export, so a new or changed live item can take up to a minute to show to tools. Watch D1 rows read for the first days after tokens go live. Removed or unpublished items can stay visible to token reads for up to a minute, the same as the public export.
-10. Owner (PR #35 re-audit, N-3): Keep fewer than 20 live templates until the export media fix lands (Bundle A M4): above that, live tool reads and the export fail.
+10. Owner (PR #35 re-audit, N-3): The export media fix landed (HANDOFF B96/B167); the live template count no longer depends on the 50-query limit.
 11. Owner: Rollback: revert the PR. Revoke all tokens in AI access (or turn off `cue-ai`) to stop every AI write at once. Until the 13p screen exists, use the owner token revoke API. Tables/migrations are unchanged.
 
 ### 13o (CP UI part 1)
