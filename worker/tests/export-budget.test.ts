@@ -4,6 +4,8 @@ import { countD1 } from '../../tests/helpers/d1-count';
 import { applyMigrations, openTestD1 } from '../../tests/helpers/d1-sqlite';
 import { createPrompt, createSkill, createTemplate, type D1Database } from '../src/db';
 import { buildExport } from '../src/export';
+import { createAiApp } from '../src/ai';
+import { createToken } from '../src/tokens';
 
 beforeAll(() => vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('network disabled')))));
 const NOW = '2026-12-10T00:00:00Z';
@@ -121,4 +123,38 @@ it('T3: export queries stay constant at P=1 and P=260', async () => {
   const many = await measure(260, 0);
   console.info('B96 export P=1/P=260 queries', one, many);
   expect(many).toBe(one);
+});
+
+async function measureAi(live: number, route: 'site' | 'mcp'): Promise<number> {
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    await fixture(opened.db, 1, 0, live, live);
+    const clock = () => Date.parse(NOW);
+    const random = (length: number) => new Uint8Array(length);
+    const token = await createToken(opened.db, clock, random, { tool: 'codex', label: 'Budget', scope: 'read' });
+    if (!token.ok) throw new Error('token fixture');
+    const counted = countD1(opened.db);
+    const app = createAiApp({ env: { DB: counted.db }, clock, random, fetchFn: async () => { throw new Error('network disabled'); } });
+    const response = route === 'site'
+      ? await app.fetch(new Request('https://cue-ai.example.workers.dev/export/v1/site.json'))
+      : await app.fetch(new Request('https://cue-ai.example.workers.dev/mcp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token.value.secret}` },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_items', arguments: { kind: 'template', status: 'live' } } }),
+      }));
+    expect(response.status).toBe(200);
+    if (route === 'site') expect((await response.json() as CpSite).templates).toHaveLength(live);
+    else expect((await response.json() as { result: { content: { text: string }[] } }).result.content[0].text).toContain(templateId(live - 1));
+    return counted.queries();
+  } finally {
+    opened.close();
+  }
+}
+
+it.each(['site', 'mcp'] as const)('T9: cue-ai %s query count stays constant for L=1 and L=30', async (route) => {
+  const one = await measureAi(1, route);
+  const thirty = await measureAi(30, route);
+  console.info('B96 cue-ai', route, 'L=1/L=30 queries', one, thirty);
+  expect(thirty).toBe(one);
+  expect(thirty).toBeLessThanOrEqual(45);
 });
