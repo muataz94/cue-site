@@ -1192,3 +1192,12 @@ export async function allTemplateMedia(db: D1Database): Promise<Map<string, { de
   }
   return result;
 }
+
+// B96: Reuse the guarded transition statements for batched system publishing.
+export function publishStatement(db: D1Database, kind: 'prompt' | 'skill' | 'template', row: PromptRow | SkillRow | TemplateRow, now: string): D1PreparedStatement | null {
+  if (!canTransition(row.status, 'published', 'system')) return null;
+  const next = { ...row, status: 'published' as const, publishedRev: row.rev, updatedAt: now };
+  return kind === 'prompt' ? promptStatement(db, next as PromptRow, row.rev)
+    : kind === 'skill' ? skillStatement(db, next as SkillRow, row.rev)
+      : templateStatement(db, next as TemplateRow, row.rev);
+}

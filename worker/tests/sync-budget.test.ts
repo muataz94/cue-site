@@ -137,6 +137,46 @@ it('T7: a CHECK failure rolls back its chunk and leaves no finished run', async 
   }
 });
 
+it('T6: a near-1 MB first import stays within budget and resumes to no_change', async () => {
+  const input: ReturnType<typeof item>[] = [];
+  let bytes = 3; // [] plus LF
+  for (let n = 0; ; n += 1) {
+    const next = item(n);
+    const size = JSON.stringify(next).length + Number(n > 0);
+    if (bytes + size > 1048576) break;
+    input.push(next);
+    bytes += size;
+  }
+  expect(bytes).toBeLessThanOrEqual(1048576);
+  expect(bytes + JSON.stringify(item(input.length)).length + 1).toBeGreaterThan(1048576);
+  const opened = openTestD1();
+  try {
+    applyMigrations(opened.db);
+    let runs = 0;
+    let totalAdded = 0;
+    let last;
+    do {
+      const counted = countD1(opened.db);
+      last = await syncFromMain(source(input), counted.db, NOW);
+      expect(counted.queries()).toBeLessThanOrEqual(SCHEDULED_QUERY_BUDGET - SCHEDULED_TAIL_RESERVE);
+      totalAdded += last.youtube.added;
+      const count = (await opened.db.prepare('SELECT COUNT(*) AS n FROM prompts').first<{ n: number }>())?.n;
+      expect(count).toBe(totalAdded);
+      if (runs === 0) {
+        expect(last.youtube.status).toBe('ok');
+        expect(last.youtube.errorCode).toBe('query_budget');
+        expect(last.youtube.found).toBe(input.length);
+      }
+      runs += 1;
+    } while (last.youtube.status !== 'no_change' && runs < 10);
+    expect(last.youtube).toEqual({ status: 'no_change', found: input.length, added: 0, updated: 0, errorCode: null });
+    expect(totalAdded).toBe(input.length);
+    console.info('B96 near-1 MB import', { items: input.length, bytes, runs });
+  } finally {
+    opened.close();
+  }
+});
+
 it('T8: a revision changed between read and write is neither updated nor counted', async () => {
   const opened = openTestD1();
   try {
