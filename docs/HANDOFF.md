@@ -11,8 +11,8 @@ Last updated: 2026-12-14 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 | Phase | B96 D1 query budget, P4 |
 | Current task | Keep cue-cp sync and cue-ai export under 50 D1 queries per invocation |
 | Branch | `fix/b96-d1-query-budget`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-b96` |
-| Step | P4: T9 and growth guard passed; final G3 and push pending |
-| Status | P1-P3 pushed; P4 tests and docs written; no PR action by Codex |
+| Step | P4: G3 stopped on frozen cp-site-data 1-second assertion; owner decision pending |
+| Status | P1-P3 pushed; P4 committed locally but not pushed. G3 had 3 failures: 2 frozen test timeouts passed unchanged isolated reruns, 1 cp-site-data timing assertion remains. Next command after owner direction: `npx vitest run --testTimeout=30000 tests/cp-site-data.test.ts` if investigation is authorised. |
 | PR | none yet; Claude opens it |
 | Agent | Codex, B96 builder; one agent in this worktree |
 | PR body and squash message | Final section 11 report; no PR action by Codex |
@@ -175,6 +175,7 @@ Last updated: 2026-12-14 (UTC+3) by Codex, B96 D1 query budget (fix/b96-d1-query
 - B96 owner decision, 2026-12-14: the four-run HEAD/base/HEAD/base check passed 11/11 each; full P2 G2 had only the 13 expected sync-budget reds and TypeScript 56 (baseline 53 plus 3 missing sync exports), accepted under amendment 2. Build Complete!, dist True, audit exit 0, db.ts 33 additions/0 deletions, scope and scans clean. Push P2; P3 G2 and final G3 require zero failing tests, TypeScript at most 53 and zero new errors. A later frozen timeout gets one unchanged isolated rerun; a second failure stops the task. The 45-query budget and 15-query tail reserve remain unchanged.
 - [x] B96 P2 pushed at `d4d1495` after the owner accepted amendment 2; B166 records the paired timeout check. P3 committed at `f294c50`: one bulk prompt read, batched sync and publish writes, 45-query scheduled budget with 15 reserved for the tail, and resumable `query_budget` runs. T6 near-limit input: 4,128 items, 1,048,514 bytes, 3 runs, 2,648 ms focused test. M5-M14 all killed and restored: M5 T4, M6/M7 T5, M8 T6, M9 T8, M10 T2, M11 T4, M12/M13 helper self-tests, M14 constant pin. P3 G2: 106 files/2,554 passed/1 known skip/0 failures, build Complete!, dist True, audit exit 0 (4 moderate), tsc 53 baseline/0 changed-file errors, db.ts 42 additions/0 deletions, scope/scans/trailers/status clean. Push P3 next.
 - [x] B96 P3 pushed at `9043867`. P4 tests committed at `17b26a9`: T9 cue-ai site export L=1/L=30 costs 5/5; MCP live list costs 9/9. Growth guard covers export, site and MCP at P/S/T=1/120 and sync/scheduled at V=1/120. Scratch per-template query made the guard fail at 125 versus 6; after restoring export.ts it passed 7/7. P4 docs update B96 and B167-B170, cp-setup lines 13 and 65, and one owner [verify] line; G3 and P4 push pending.
+- B96 P4 G3 stop at local docs head `0f90271`: full 106 files/2,562 tests, 2,558 passed, 3 failed, 1 known skip (668.29s). Frozen `deploy-config.test.ts:125` timed out at 42,169 ms, unchanged isolated rerun 7/7 passed (24.09s total). Frozen `hidden-items.test.ts:69` timed out at 52,951 ms, unchanged isolated rerun 4/4 passed (10.83s total). Frozen `cp-site-data.test.ts:334` failed its performance assertion, `expected 1608.4184999999998 to be less than 1000`; this is an assertion, not an authorised timeout exception. No code/test edit or P4 push. Final G3 build, audit, tsc and scope checks not run because the test gate failed. Owner decision pending.
 - [ ] B96 P1-P4 gates/pushes, mutations M1-M15, final report; no live call, deploy, token or PR action authorised.
 
 - [x] Task 4 audit patch applied; 8 files/132 tests and build passed; audit commits pushed.
