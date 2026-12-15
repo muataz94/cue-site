@@ -178,6 +178,20 @@ describe('CSP-safe sources', () => {
     for (const { path, source } of sources()) expect(source.includes(SVG_NS), path).toBe(path === 'lib/dom.js');
   });
 
+  it('holds the SVG namespace string exactly once in the whole cp-ui tree, in lib/dom.js', () => {
+    const counts = sources().flatMap(({ path, source }) => source.includes(SVG_NS) ? [`${path}:${source.split(SVG_NS).length - 1}`] : []);
+    expect(counts).toEqual(['lib/dom.js:1']);
+  });
+
+  it('13o guard exempts only the first SVG namespace string in lib/dom.js (owner-approved exception, this branch only)', () => {
+    const guard = readFileSync(fileURLToPath(new URL('./no-unsafe-html.test.ts', import.meta.url)), 'utf8');
+    const exemption = "      const checked = path === 'worker/cp-ui/lib/dom.js' ? source.replace('http://www.w3.org/2000/svg', '') : source;";
+    expect(guard.split(exemption).length).toBe(2);
+    expect(guard.split('www.w3.org').length).toBe(2);
+    expect(guard).toContain("'postMessage', 'http://']) {\n        expect(checked.includes(word), `${path}: ${word}`).toBe(false);");
+    expect(guard).not.toContain('expect(source.includes(word), `${path}: ${word}`)');
+  });
+
   it('allows https:// only in the two owner-approved link constants (owner decision, this branch only)', () => {
     const found = sources().flatMap(({ path, source }) => source.split('\n').flatMap((line, index) => line.includes('https://') ? [`${path}:${index + 1}:${line}`] : []));
     expect(found).toEqual([
