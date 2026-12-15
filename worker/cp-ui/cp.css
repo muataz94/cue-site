@@ -51,6 +51,7 @@ a { color: var(--c-text); }
 }
 .rail-item:hover { background: var(--c-chip); }
 .rail-item.active, .rail-item.active:hover { background: var(--c-hero); color: var(--c-hero-text); }
+.rail-item.active:focus-visible { outline-offset: -4px; }
 .rail-label { padding-inline: 4px; overflow-wrap: anywhere; }
 .icon { flex: 0 0 auto; }
 .badge { display: inline-block; padding-inline: 6px; border-radius: 9px; background: var(--c-ember); color: var(--c-text); font-size: 12px; font-weight: 600; }
