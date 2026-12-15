@@ -20,7 +20,7 @@ const root = fileURLToPath(new URL('../worker/cp-ui/', import.meta.url));
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
   .flatMap((entry) => entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)]);
 const uiFiles = () => files(root).map((path) => ({ path: relative(root, path).replaceAll('\\', '/'), source: readFileSync(path, 'utf8') }));
-const P6 = ['index.html', 'app.js', 'cp.css', 'lib/dom.js', 'lib/api.js', 'lib/errors.js', 'lib/confirm.js', 'lib/status.js', 'lib/format.js', 'lib/diff.js', 'lib/editor.js', 'lib/fields.js', 'lib/selects.js', 'ai-access.js', 'overview.js', 'prompts.js', 'review.js', 'settings.js', 'skills.js', 'sync.js', 'templates.js', 'audit.js'];
+const P6 = ['index.html', 'app.js', 'cp.css', 'lib/dom.js', 'lib/api.js', 'lib/errors.js', 'lib/confirm.js', 'lib/status.js', 'lib/format.js', 'lib/diff.js', 'lib/editor.js', 'lib/fields.js', 'lib/selects.js', 'lib/icons.js', 'ai-access.js', 'overview.js', 'prompts.js', 'review.js', 'settings.js', 'skills.js', 'sync.js', 'templates.js', 'audit.js'];
 
 describe('mount (text only)', () => {
   it('renders hostile summary, diff value and audit detail as literal text and adds no element', () => {
@@ -281,7 +281,9 @@ describe('source guards over worker/cp-ui', () => {
   });
   it('bans unsafe APIs, storage, http URLs, type escapes and most used/copied wording', () => {
     for (const { path, source } of uiFiles()) {
-      for (const word of banned) expect(source.includes(word), `${path}: ${word}`).toBe(false);
+      // CP-REDESIGN E5: only the first SVG namespace literal in lib/dom.js is exempt from the http:// ban.
+      const checked = path === 'lib/dom.js' ? source.replace('http://www.w3.org/2000/svg', '') : source;
+      for (const word of banned) expect(checked.includes(word), `${path}: ${word}`).toBe(false);
       expect(source, path).not.toMatch(/most (used|copied)/i);
       expect(source, path).not.toMatch(/\bimport\(/);
     }
