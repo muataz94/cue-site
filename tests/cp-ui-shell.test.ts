@@ -226,6 +226,10 @@ describe('CSP-safe sources', () => {
   it('draws the active rail focus ring inside the charcoal item, where ember is 5.4:1 (2.85:1 on the shell outside it)', () => {
     expect(read('cp.css')).toContain('.rail-item.active:focus-visible { outline-offset: -4px; }');
   });
+
+  it('gives the label after a 22 px checkbox a 44 px tall hit area', () => {
+    expect(read('cp.css')).toContain('input[type="checkbox"] + label { display: inline-flex; align-items: center; min-height: 44px; }');
+  });
 });
 
 it('renders no element with a style attribute in the shell', async () => {
