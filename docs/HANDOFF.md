@@ -19,6 +19,8 @@ Last updated: 2026-12-09 (UTC+3) by Codex, PR #38 audit patch P7-P10.
 | Task prompt | TASK-13-C4-PATCH.md plus owner E5/M1 and M3 navigation-message decisions in this session |
 | Previous | 13o merged into `main` as `ba238da` (PR #37) |
 
+Parallel task CP-REDESIGN (control panel "C - Floating light" visual redesign): branch `feat/cp-redesign`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-cp-redesign`; P1-P5 done and pushed. PR: none yet; Claude opens it. Checklist in section 3 "CP-REDESIGN", rows B172-B181 in section 7.
+
 ## 2. Done in this task
 
 - [x] Step 0: verified Task 2 PR #2 merged as `551be90`, fast-forwarded `main`, read the merged audit commits, and created `task-03-feed-merge`.
@@ -561,7 +563,20 @@ Pins are in `tests/cp-ui-patch-13p.test.ts`, except `templates:` in `tests/cp-ui
 | 41 | M-L8-1: ai-access.js append replaced token | ai-access: disables and enables with one press and revokes only after the 4 s confirm | Killed; restored clean |
 | 42 | M-D-1: docs/ai-access.md omit import sentence | docs: explains direct skill imports awaiting owner review (docs) | Killed; restored clean |
 
+### CP-REDESIGN, control panel "C - Floating light" redesign (branch `feat/cp-redesign`)
+
+- [x] Step 0 at `4439f8d` (= origin/main), worktree made by the owner (no `git worktree add`): 103 files / 2530 tests (2529 passed, 1 skipped), build Complete!, audit 0 high/critical (4 moderate in the astro chain), tsc 53, zero cp-ui errors.
+- [x] P1 shell, icon rail, SVG icons, tokens (pushed at `1f9e4dd`): red `abd4b6f`, feat `02368bf`; G1 stopped on the frozen 13o guard, owner approved the exemption (B173): red `b3f9f8f`, edit `1f9e4dd`. Gate 104 files / 2561 tests (2560 passed, 1 skipped), tsc 53.
+- [x] P2 Overview (pushed at `d340df9`): red `9793364`, feat `d340df9`. Gate 105 / 2576 (2575 passed, 1 skipped).
+- [x] P3 Review (pushed at `7d3a3fd`): red `f5d6665`, feat `7d3a3fd`. Gate 106 / 2585 (2584 passed, 1 skipped).
+- [x] P4 remaining screens (pushed at `7d03bb5`): red `0a47823`, feat `7d03bb5`. G2 107 / 2606 (2605 passed, 1 skipped), build Complete!, dist True, audit 0, tsc 53, zero cp-ui errors, no non-ASCII added, no secret pattern, empty trailers, clean tree.
+- [x] P5: active rail focus ring red `cfcf328`, fix `5efeb70`; checkbox label target red `5b9e326`, fix `1364267`; this HANDOFF commit. Final G2 in the final report.
+- [x] Mutations M1-M10 plus two guard mutations (second SVG namespace copy in dom.js, copy in app.js): all killed; each restored with git checkout and a clean tree.
+- [ ] Claude opens the PR `feat(cp-ui): floating light redesign of the control panel` (base `main`, head `feat/cp-redesign`) and audits it; owner live checks after merge and deploy (final report section 12).
+
 ## 4. Exact next command
+
+CP-REDESIGN: Claude opens the PR from `feat/cp-redesign` with the PR block in the CP-REDESIGN final report; merge only on the owner's exact words 'merge PR #<n>'. The executor makes no PR, merge or deploy.
 
 Claude updates the PR #38 body with the block from the patch report; an Opus re-audit checks the delta `84e3b57..<new head>` (final head in the report); merge only on the owner's exact words 'merge PR #38'.
 
@@ -1408,6 +1423,21 @@ N7: `worker/src/ai.ts` memoises a failed export (`{ ok: false }`) for 60 s, so a
 | B162 | Approval test synchronization | 8f796e0 adds a wait for Approve to be enabled after the Back to draft response; all existing assertions unchanged. Previous test clicked during an in-flight request. |
 | B163 | Mutation follow-ups | H1 list-status survived; eabf396 waits for the replacement select and kills it. M-M1-5 initially ran against the wrong file, then the requested Templates name pin killed it; no assertion weakened. Final 42/42 distinct mutations killed. |
 | B164 | P8 gate retry and limits | First full run: frozen deploy-config.test.ts:125 timed out (2495 passed, 1 failed, 1 skipped). Unchanged file rerun 7/7; unchanged full rerun 2496 passed, 1 skipped. No timeout/config/frozen edit. No finding found wrong beyond supplied docs correction; real browser/live checks pending. |
+
+### CP-REDESIGN decisions, exceptions and deviations
+
+| # | Item | Resolution |
+|---|---|---|
+| B172 | Exceptions to AGENTS.md | Owner-approved exception, this branch only, for each of: colours (the 19 design tokens of the task's section 3.1, beyond the brand palette), fonts (system stack, no web fonts), motion (120 ms colour transitions, off under reduced motion), branch name `feat/cp-redesign`, commit format (conventional `cp-ui` scope, no trailers), Claude opens the PR, red-test commits before implementation (each phase ends with its full gate before push), HANDOFF rows written in P5. AGENTS.md itself unchanged. |
+| B173 | Frozen guard file | Owner-approved exception, this branch only: frozen file tests/no-unsafe-html.test.ts edited for the one SVG namespace string. Line 101 strips the first `http://www.w3.org/2000/svg` from `worker/cp-ui/lib/dom.js` only before the 13o word check; a second copy, the string in any other file, or any other `http://` still fails (both mutations failed the guard). `tests/cp-ui-shell.test.ts` pins the exact line and a single occurrence in the cp-ui tree. |
+| B174 | https guard (Option A) | Owner-approved decision, this branch only. No `https://` in cp.css or index.html; in worker/cp-ui `.js` files only `lib/status.js:5` PUBLISH_NOW_URL and `ai-access.js:12` GUIDE, pinned by exact file:line:text; any other `https://` fails. Both links keep text and behaviour; dom.js `safeHref` unchanged. |
+| B175 | Nav label and Overview data | Owner-approved decisions, this branch only. Nav aria-label "Control panel" renamed "Main" (E3), id `nav` kept. D-Sync: Overview "Sync now" is a secondary link to `#/sync` (sync.js unchanged). D-Overview-hero: one extra GET /api/admin/review, first entity else first proposal, kind and revision, no created time; if that GET fails the hero shows the count with Review now only. Recent activity: first 5 rows of the first GET /api/admin/audit page; on failure "Could not load recent activity.". Auto-publish row omitted. No server or API change. |
+| B176 | Design source and tokens | Claude's approved light mockups Float-Overview and Float-Review. All colours are 19 tokens (17 hex values) in the first `:root` of cp.css, with the theme comment above it. Dark theme deferred; the tokens are ready for a `[data-theme="dark"]` override. |
+| B177 | Contrast and target deviations | Control border `#8C8576` (3.7:1 on white, 3.4:1 on shell) instead of mockup `#CFC9BC` (1.6:1, fails WCAG 1.4.11). "In review" chip text is charcoal on `#FFE3DB` (mockup `#C93A18` is 4.2:1, fails AA at 12 px). Focus ring `--c-ember-text` on light surfaces, `--c-ember` inside the hero; the active rail ring is inset (offset -4px) so it sits on charcoal (5.4:1), because ember on the shell outside the item is 2.85:1. Checkbox boxes stay 22 px; the label after each has a 44 px tall hit area. |
+| B178 | dom.js SVG support | `mount` builds `svg` and `path` with createElementNS (SVG namespace) and the allowlist viewBox, d, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, width, height, aria-hidden, focusable, class. `on*`, style, href and any other attribute throw; `d` must match `^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$`; an svg holds only paths, a path holds nothing; `path` outside an svg still throws; every existing throw kept. New `tableWrap(label, table)` helper builds the labelled, focusable table region. |
+| B179 | D-Review-layout: stacked | Master-detail would break existing tests that act on several cards at once (approve/reject, in-flight, FU-a, the reviewCard helper), so cards stay stacked and the left column is a summary list of buttons that focus each card heading. h1 is now "Review" (spec). Kind filter is client side with no request. Card headings stay `h3` with the existing text. Preview on entity cards only (queue proposals carry no item name or description); the English description shows after Show details (parseDetail keeps descriptionEn/descEn), "No description yet." when empty. |
+| B180 | Existing-test edits E1-E6 | E1: `lib/icons.js` added to the module lists in tests/cp-ui.test.ts and tests/cp-ui-screens.test.ts. E2: the cp-ui-screens palette test replaced by the first-`:root` token check. E3: nav pins changed only as far as the rail needs. E4: fake-dom `createElementNS`. E5: tests/cp-ui.test.ts `http://` check strips the one SVG namespace literal in lib/dom.js. E6 unused. |
+| B181 | Not done or not verified | No browser or screenshot tool in the repo (no playwright or puppeteer) and none added: widths 1280/768/390 and real focus rendering are owner live checks. Review keeps one primary Approve per card and Overview has two primary links (Review now, Publish now) as in the mockups; the at-most-one-primary rule is tested on the P4 screens. |
 
 ## 8. Environment notes
 
