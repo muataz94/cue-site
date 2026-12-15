@@ -10,7 +10,7 @@ type Handler = () => Response;
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const NOW = Date.parse('2026-12-15T09:00:00Z');
 const HOSTILE = '<img src=x onerror=alert(1)>';
-const DOT = '·';
+const DOT = '\u00B7';
 
 const ok = { status: 'ok', started_at: '2026-12-15T06:00:00Z', found: 2, added: 0, updated: 1 };
 const overview = (patch: Record<string, unknown> = {}) => ({
