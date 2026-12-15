@@ -3,7 +3,7 @@
 /** @import { ScreenCtx } from './lib/dom.js' */
 import { createConfirm } from './lib/confirm.js';
 import { renderDiff } from './lib/diff.js';
-import { focusById, h, mount } from './lib/dom.js';
+import { focusById, h, mount, tableWrap } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
 import { formatUtc } from './lib/format.js';
 import { statusInfo } from './lib/status.js';
@@ -154,7 +154,7 @@ export function renderReview(state, actions) {
     h('p', {}, `Token: ${proposal.tokenLabel} (${proposal.tokenTool}), expires ${formatUtc(proposal.tokenExpiresAt)}`),
     proposal.tokenActive ? null : h('p', { class: 'warning' }, 'Token revoked or disabled'),
     proposal.tokenActive ? null : h('p', { class: 'warning' }, 'Approve is off: the token that made this proposal is revoked or disabled. You can still reject it.'),
-    renderDiff(proposal.diff),
+    tableWrap('Proposed changes', renderDiff(proposal.diff)),
     h('div', { class: 'field' },
       h('label', { for: `note-${proposal.id}` }, 'Note (optional)'),
       h('textarea', { id: `note-${proposal.id}`, maxlength: 500, rows: 2, value: state.notes[proposal.id] ?? '', on: { change: (event) => actions.note(proposal.id, event.value) } })),

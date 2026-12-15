@@ -2,7 +2,7 @@
 // Overview (13o): what GET /api/admin/overview returns, as text (B104: nothing else).
 /** @import { ScreenCtx } from './lib/dom.js' */
 import { parseAudit } from './audit.js';
-import { extLink, focusById, h, mount } from './lib/dom.js';
+import { extLink, focusById, h, mount, tableWrap } from './lib/dom.js';
 import { formatDay, formatUtc, formatUtcTime } from './lib/format.js';
 import { PUBLISH_NOW_URL } from './lib/status.js';
 import { parseReview } from './review.js';
@@ -121,7 +121,7 @@ export function renderOverview(state, view = {}) {
           h('p', { class: 'tile-number' }, state.counts[kind]?.published ?? 0),
           h('p', { class: 'tile-caption' }, `live ${DOT} ${state.counts[kind]?.pending_review ?? 0} in review`))))),
         h('section', { class: 'card' }, h('h2', {}, 'All items by status'),
-          h('div', { class: 'table-wrap', role: 'region', tabindex: 0, 'aria-label': 'Items by status' }, h('table', {},
+          tableWrap('Items by status', h('table', {},
             h('caption', {}, 'Items by status'),
             h('thead', {}, h('tr', {}, h('th', {}, 'Kind'), STATUSES.map((status) => h('th', {}, status)))),
             h('tbody', {}, KINDS.map((kind) => h('tr', {}, h('th', {}, kind), STATUSES.map((status) => h('td', {}, state.counts[kind]?.[status] ?? 0))))))),

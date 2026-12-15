@@ -33,7 +33,7 @@ export async function showSkills(ctx, id, navigate) {
   const state = { items: [], status: '', selected: '', cursor: null, url: '', urlError: '', importing: false };
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'Skills'),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'Skills')),
     h('form', { on: { submit: () => { void importSkill(); } } },
       h('label', { for: 'skill-url' }, 'GitHub repository URL'),
       h('input', { id: 'skill-url', name: 'url', type: 'url', required: true, maxlength: 300, value: state.url, 'aria-describedby': state.urlError ? 'skill-url-error' : undefined, on: { change: (info) => { state.url = info.value; state.urlError = ''; } } }),
@@ -96,7 +96,7 @@ async function showSkillEditor(ctx, id, navigate) {
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: (label) => { paint(); if (label === 'Confirm delete') focusById(ctx.doc, 'confirm-delete'); } });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill')),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.displayName ?? 'Skill'))),
     Object.keys(state.otherErrors).length === 0 ? null : h('ul', { id: 'other-errors', tabindex: -1 }, Object.entries(state.otherErrors).map(([key, rule]) => h('li', {}, `${key}: ${fieldText(rule)}`))),
     renderEditor({ kind: 'skill', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
       change: (key, value) => { state.draft[key] = value; delete state.errors[key]; refreshEditor(ctx.doc, { kind: 'skill', ...state, now: ctx.now() }, key); },

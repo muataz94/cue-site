@@ -102,6 +102,14 @@ export function extLink(href, text) {
 }
 
 /**
+ * A table in its own labelled, keyboard-scrollable region (CP-REDESIGN 3.9); the label is the table caption.
+ * @param {string} label
+ * @param {VNode} table
+ * @returns {VNode}
+ */
+export const tableWrap = (label, table) => h('div', { class: 'table-wrap', role: 'region', tabindex: 0, 'aria-label': label }, table);
+
+/**
  * @param {unknown} value
  * @returns {value is Handler}
  */

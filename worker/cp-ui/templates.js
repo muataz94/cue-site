@@ -38,7 +38,7 @@ export async function showTemplates(ctx, id, navigate) {
   const state = { items: [], status: '', selected: '', cursor: null, slug: '', kind: 'own', category: TEMPLATE_CATEGORIES[0] ?? 'other', slugError: '', creating: false };
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'Templates'),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'Templates')),
     h('form', { on: { submit: () => { void create(); } } }, h('h2', {}, 'New template'),
       h('label', { for: 'new-slug' }, 'Slug'),
       h('input', { id: 'new-slug', name: 'slug', type: 'text', required: true, maxlength: 64, value: state.slug, 'aria-describedby': state.slugError ? 'new-slug-error' : undefined, on: { change: (info) => { state.slug = info.value; state.slugError = ''; } } }),
@@ -107,7 +107,7 @@ async function showTemplateEditor(ctx, id, navigate) {
   const confirm = createConfirm({ label: 'Delete', armedLabel: 'Confirm delete', timers: ctx.timers, onConfirm: () => { void remove(); }, onChange: (label) => { paint(); if (label === 'Confirm delete') focusById(ctx.doc, 'confirm-delete'); } });
   const paint = () => {
     mount(ctx.doc, ctx.main, h('section', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template')),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, String(state.item.nameEn ?? state.item.slug ?? 'Template'))),
     Object.keys(state.otherErrors).length === 0 ? null : h('ul', { id: 'other-errors', tabindex: -1 }, Object.entries(state.otherErrors).map(([key, rule]) => h('li', {}, `${missingLabel(key)}: ${fieldText(rule)}`))),
     state.missing.length === 0 ? null : h('div', { role: 'note' }, h('p', {}, 'Missing for Live:'), h('ul', {}, state.missing.map((key) => h('li', {}, missingLabel(key))))),
     renderEditor({ kind: 'template', item: state.item, draft: state.draft, errors: state.errors, busy: state.busy, now: ctx.now() }, {
