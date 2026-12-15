@@ -153,6 +153,7 @@ label { margin-inline-end: 8px; font-size: 13px; color: var(--c-muted); }
 .field label { margin: 0; }
 input, select, textarea { max-width: 100%; min-height: 44px; padding: 12px 14px; border: 1px solid var(--c-control-border); border-radius: 14px; background: var(--c-card); color: var(--c-text); font: inherit; }
 input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; padding: 0; accent-color: var(--c-text); vertical-align: middle; }
+input[type="checkbox"] + label { display: inline-flex; align-items: center; min-height: 44px; }
 input[type="file"] { padding: 10px 14px; }
 textarea { width: 100%; }
 .field-error { margin: 0; color: var(--c-text); font-weight: 600; }
