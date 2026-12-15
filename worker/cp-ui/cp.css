@@ -108,12 +108,22 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .empty { padding: 22px 24px; border: 1px solid var(--c-line); border-radius: 24px; background: var(--c-card); color: var(--c-muted); text-align: center; }
 .empty h2 { color: var(--c-text); }
 .preview { margin-block: 8px; padding: 12px 14px; border: 1px solid var(--c-line); border-radius: 14px; }
+.card-edit > h3 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.preview-card { display: flex; flex-direction: column; gap: 8px; }
+.preview-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.preview-desc { margin: 0; overflow-wrap: anywhere; }
+
+/* Review queue summary */
+.queue { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.queue-item { flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 12px 16px; border-color: var(--c-line); border-radius: 20px; background: var(--c-card); text-align: start; }
+.queue-name { font-weight: 600; overflow-wrap: anywhere; }
 
 /* Chips and pills */
 .chip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--c-chip); color: var(--c-chip-text); font-size: 12px; font-weight: 500; }
 .chip-review { background: var(--c-tile-skills); color: var(--c-text); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill-status { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-card); font-size: 13px; }
+.pill { display: inline-flex; align-self: flex-start; align-items: center; min-height: 28px; padding: 2px 12px; border: 1px solid var(--c-control-border); border-radius: 999px; font-size: 12px; }
 .dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--c-muted); }
 .dot-ok { background: var(--c-ok); }
 .dot-error { background: var(--c-ember-text); }

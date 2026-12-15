@@ -14,11 +14,16 @@ import { statusInfo } from './lib/status.js';
  *   diff: Array<{ field: string, current: unknown, proposed: unknown }>, reason: string | null, tokenLabel: string,
  *   tokenTool: string, tokenActive: boolean, tokenExpiresAt: string | null }} Proposal
  */
-/** @typedef {{ needsCheck: string[], writeIt: string[], arabic: Array<{ field: string, value: string }>, noLicence: boolean, noPrompt: boolean }} Detail */
+/** @typedef {{ needsCheck: string[], writeIt: string[], arabic: Array<{ field: string, value: string }>, noLicence: boolean, noPrompt: boolean, descriptionEn?: string | null }} Detail */
 /**
  * @typedef {{ entities: Entity[], changed: string[], proposals: Proposal[], truncated: boolean, details: Record<string, Detail>,
- *   ticked: Record<string, boolean>, notes: Record<string, string>, fieldErrors: Record<string, string>, rejectLabels: Record<string, string>, now: number, inFlight?: Record<string, boolean> }} ReviewState
+ *   ticked: Record<string, boolean>, notes: Record<string, string>, fieldErrors: Record<string, string>, rejectLabels: Record<string, string>, now: number, inFlight?: Record<string, boolean>, filter?: string }} ReviewState
  */
+
+const DOT = ' \u00B7 ';
+const FILTERS = [['all', 'All'], ['prompt', 'Prompts'], ['skill', 'Skills'], ['template', 'Templates']];
+/** @param {string} kind */
+const label = (kind) => kind.charAt(0).toUpperCase() + kind.slice(1);
 
 /**
  * @param {unknown} value
@@ -67,6 +72,7 @@ export function parseDetail(kind, data) {
     arabic: Object.entries(item).filter(([field, value]) => /Ar$/.test(field) && typeof value === 'string' && value !== '').map(([field, value]) => ({ field, value: text(value) })),
     noLicence: kind === 'skill' && item.licenseSpdx === null,
     noPrompt: kind === 'prompt' && item.hasPrompt === false,
+    descriptionEn: typeof item.descriptionEn === 'string' ? item.descriptionEn : typeof item.descEn === 'string' ? item.descEn : null,
   };
 }
 
@@ -76,27 +82,51 @@ const cardId = (id) => `card-${id}`;
 /**
  * @param {ReviewState} state
  * @param {{ showDetails: (id: string) => void, approve: (id: string) => void, reject: (id: string) => void, cancelReject: (id: string) => void,
- *   tick: (id: string, checked: boolean) => void, note: (id: string, value: string) => void }} actions
+ *   tick: (id: string, checked: boolean) => void, note: (id: string, value: string) => void, setFilter?: (kind: string) => void, focusCard?: (id: string) => void }} actions
  */
 export function renderReview(state, actions) {
+  const filter = state.filter ?? 'all';
+  /** @param {string} kind */
+  const match = (kind) => filter === 'all' || kind === filter;
+  const entities = state.entities.filter((row) => match(row.kind));
+  const proposals = state.proposals.filter((row) => match(row.kind));
+  /** @param {string} kind */
+  const count = (kind) => [...state.entities, ...state.proposals].filter((row) => kind === 'all' || row.kind === kind).length;
+  /** @param {string} kind @param {boolean} review */
+  const chips = (kind, review) => h('div', { class: 'chips' }, h('span', { class: 'chip' }, kind), review ? h('span', { class: 'chip chip-review' }, 'In review') : null);
+  /** @param {Entity} entity */
+  const preview = (entity) => {
+    const description = state.details[entity.id]?.descriptionEn;
+    return h('div', { class: 'preview-card', role: 'group', 'aria-label': 'Preview' },
+      h('p', { class: 'caption' }, 'How it will look on the site'),
+      h('div', { class: 'tile tile--prompts' },
+        h('p', { class: 'tile-kind' }, label(entity.kind)),
+        h('p', { class: 'preview-name' }, entity.summary),
+        description === undefined ? null : h('p', { class: description === null || description === '' ? 'preview-desc meta' : 'preview-desc' }, description === null || description === '' ? 'No description yet.' : description),
+        entity.kind === 'skill' ? h('span', { class: 'pill', 'aria-hidden': 'true' }, 'View on GitHub') : null));
+  };
+  /** @param {string} id @param {string} name @param {string} meta */
+  const queueItem = (id, name, meta) => h('li', {}, h('button', { type: 'button', class: 'queue-item', on: { click: () => actions.focusCard?.(id) } },
+    h('span', { class: 'queue-name' }, name), h('span', { class: 'meta' }, meta)));
   /** @type {(kind: string, id: string) => boolean} */
   const busy = (kind, id) => state.inFlight?.[`${kind}:${id}`] === true;
   /**
    * @param {string} kind
    * @param {string} id
-   * @param {string} label
+   * @param {string} text
    */
-  const rejectButton = (kind, id, label) => h('button', {
-    type: 'button', id: `reject-${id}`, disabled: busy(kind, id),
+  const rejectButton = (kind, id, text) => h('button', {
+    type: 'button', id: `reject-${id}`, class: 'push-end', disabled: busy(kind, id),
     on: { click: () => actions.reject(id), keydown: (info) => { if (info.key === 'Escape') actions.cancelReject(id); } },
-  }, label);
+  }, text);
   /** @param {Entity} entity */
   const entityCard = (entity) => {
     const detail = state.details[entity.id];
     const info = statusInfo({ kind: entity.kind, status: entity.status, rev: entity.rev, hasPrompt: detail?.noPrompt === true ? false : undefined }, state.now);
     const error = state.fieldErrors[entity.id];
     const showLicence = entity.kind === 'skill' && (detail?.noLicence === true || error !== undefined);
-    return h('section', { class: 'card' },
+    return h('section', { class: 'card card-edit' },
+      chips(entity.kind, entity.status === 'pending_review'),
       h('h3', { id: cardId(entity.id), tabindex: -1 }, `${entity.kind}: ${entity.summary}`),
       h('p', {}, `Id ${entity.id}, revision ${entity.rev}, updated ${formatUtc(entity.updatedAt)}`),
       h('p', { class: 'status' }, info.labels.join('. ')),
@@ -110,12 +140,14 @@ export function renderReview(state, actions) {
         h('input', { type: 'checkbox', id: `licence-${entity.id}`, checked: state.ticked[entity.id] === true, 'aria-describedby': error === undefined ? undefined : `licence-error-${entity.id}`, on: { change: (event) => actions.tick(entity.id, event.checked) } }),
         h('label', { for: `licence-${entity.id}` }, 'Approve without a licence'),
         error === undefined ? null : h('p', { id: `licence-error-${entity.id}`, class: 'field-error' }, error)) : null,
+      preview(entity),
       h('div', { class: 'actions' },
         info.canApprove ? h('button', { type: 'button', class: 'primary', disabled: busy(entity.kind, entity.id), on: { click: () => actions.approve(entity.id) } }, 'Approve') : null,
         rejectButton(entity.kind, entity.id, state.rejectLabels[entity.id] ?? 'Reject')));
   };
   /** @param {Proposal} proposal */
-  const proposalCard = (proposal) => h('section', { class: 'card' },
+  const proposalCard = (proposal) => h('section', { class: 'card card-edit' },
+    chips(proposal.kind, true),
     h('h3', { id: cardId(proposal.id), tabindex: -1 }, `AI proposal: ${proposal.action} ${proposal.kind}`),
     h('p', {}, `Target ${proposal.targetId ?? '(new item)'}, base revision ${proposal.baseRev === null ? '(none)' : proposal.baseRev}, created ${formatUtc(proposal.createdAt)}`),
     proposal.reason === null ? null : h('p', {}, `Reason: ${proposal.reason}`),
@@ -130,14 +162,25 @@ export function renderReview(state, actions) {
       proposal.tokenActive === true ? h('button', { type: 'button', class: 'primary', disabled: busy('proposal', proposal.id), on: { click: () => actions.approve(proposal.id) } }, 'Approve') : null,
       rejectButton('proposal', proposal.id, state.rejectLabels[proposal.id] ?? 'Reject')));
   const empty = state.entities.length === 0 && state.proposals.length === 0;
+  const all = filter === 'all';
   return h('div', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'Review queue'),
-    empty ? h('div', { class: 'empty' }, h('h2', { id: 'review-empty', tabindex: -1 }, 'Nothing waiting for review.'), h('a', { href: '#/sync' }, 'Run YouTube sync')) : null,
-    state.entities.length > 0 ? h('section', {}, h('h2', {}, 'Waiting for review'), state.entities.map(entityCard)) : null,
-    state.changed.length > 0 ? h('section', {}, h('h2', {}, 'Changed since approval'), h('ul', {}, state.changed.map((id) => h('li', {}, id)))) : null,
-    empty ? null : h('section', {}, h('h2', {}, 'AI proposals'),
-      state.truncated ? h('p', { class: 'notice' }, 'Showing the oldest 200 AI proposals. Decide these to see the rest.') : null,
-      state.proposals.length === 0 ? h('p', {}, 'No AI proposals waiting.') : state.proposals.map(proposalCard)));
+    h('div', { class: 'page-head' },
+      h('div', {}, h('h1', { id: 'screen-title', tabindex: -1 }, 'Review'), h('p', { class: 'subline' }, 'Nothing goes live until you approve it.')),
+      empty ? null : h('div', { class: 'seg', role: 'group', 'aria-label': 'Filter by kind' }, FILTERS.map(([kind, name]) => h('button', {
+        type: 'button', id: `filter-${kind}`, 'aria-pressed': kind === filter ? 'true' : 'false', on: { click: () => actions.setFilter?.(kind ?? 'all') },
+      }, `${name} ${count(kind ?? 'all')}`)))),
+    empty ? h('div', { class: 'empty' }, h('h2', { id: 'review-empty', tabindex: -1 }, 'Nothing waiting for review.'), h('a', { href: '#/sync' }, 'Run YouTube sync')) : h('div', { class: 'cols' },
+      h('div', { class: 'col-side' },
+        h('ul', { class: 'queue' },
+          entities.map((row) => queueItem(row.id, row.summary, [label(row.kind), `rev ${row.rev}`, formatUtc(row.updatedAt)].join(DOT))),
+          proposals.map((row) => queueItem(row.id, `AI proposal: ${row.action} ${row.kind}`, [label(row.kind), `rev ${row.baseRev ?? '(none)'}`, formatUtc(row.createdAt)].join(DOT)))),
+        h('p', { class: 'meta' }, 'That is the whole queue.')),
+      h('div', { class: 'col-main' },
+        entities.length > 0 ? h('section', {}, h('h2', {}, 'Waiting for review'), entities.map(entityCard)) : null,
+        all && state.changed.length > 0 ? h('section', {}, h('h2', {}, 'Changed since approval'), h('ul', {}, state.changed.map((id) => h('li', {}, id)))) : null,
+        !all && proposals.length === 0 ? null : h('section', {}, h('h2', {}, 'AI proposals'),
+          state.truncated ? h('p', { class: 'notice' }, 'Showing the oldest 200 AI proposals. Decide these to see the rest.') : null,
+          proposals.length === 0 ? h('p', {}, 'No AI proposals waiting.') : proposals.map(proposalCard)))));
 }
 
 /**
@@ -150,12 +193,14 @@ export async function showReview(ctx) {
   /** @type {Record<string, boolean>} */
   const inFlight = {};
   /** @type {ReviewState} */
-  const state = { ...parseReview(loaded.data), details: {}, ticked: {}, notes: {}, fieldErrors: {}, rejectLabels: {}, inFlight, now: ctx.now() };
+  const state = { ...parseReview(loaded.data), details: {}, ticked: {}, notes: {}, fieldErrors: {}, rejectLabels: {}, inFlight, now: ctx.now(), filter: 'all' };
   /** @type {Record<string, ReturnType<typeof createConfirm<unknown>>>} */
   const confirms = {};
   /** @param {string} id */
   const keyFor = (id) => `${state.entities.find((row) => row.id === id)?.kind ?? 'proposal'}:${id}`;
   const badge = () => ctx.setBadge(state.entities.length + state.proposals.length, state.truncated);
+  /** Card ids in screen order under the current kind filter. */
+  const visible = () => [...state.entities, ...state.proposals].filter((row) => state.filter === 'all' || row.kind === state.filter).map((row) => row.id);
   /** @param {string | null} focusId */
   const paint = (focusId) => {
     mount(ctx.doc, ctx.main, renderReview(state, actions));
@@ -174,7 +219,7 @@ export async function showReview(ctx) {
     let focusId = null;
     try {
       paint(null);
-      const order = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
+      const order = visible();
       const result = entity !== undefined
         ? await ctx.api.post(`/api/admin/${entity.kind}s/${encodeURIComponent(entity.id)}/transition`, {
           to, rev: entity.rev, ...(to === 'approved' && entity.kind === 'skill' && state.ticked[id] === true ? { approveAnyway: true } : {}),
@@ -190,9 +235,9 @@ export async function showReview(ctx) {
       delete state.fieldErrors[id];
       badge();
       ctx.say(to === 'approved' ? 'Approved.' : 'Rejected.');
-      const remaining = [...state.entities.map((row) => row.id), ...state.proposals.map((row) => row.id)];
+      const remaining = visible();
       const next = remaining[Math.min(order.indexOf(id), remaining.length - 1)];
-      focusId = next === undefined ? 'review-empty' : cardId(next);
+      focusId = next !== undefined ? cardId(next) : state.entities.length + state.proposals.length === 0 ? 'review-empty' : 'screen-title';
     } catch {
       ctx.showError({ code: 'internal', retryAfter: null });
     } finally {
@@ -232,6 +277,10 @@ export async function showReview(ctx) {
     tick: (id, checked) => { state.ticked[id] = checked; },
     /** @param {string} id @param {string} value */
     note: (id, value) => { state.notes[id] = value; },
+    /** @param {string} kind */
+    setFilter: (kind) => { state.filter = kind; paint(`filter-${kind}`); },
+    /** @param {string} id */
+    focusCard: (id) => focusById(ctx.doc, cardId(id)),
   };
   badge();
   paint('screen-title');
