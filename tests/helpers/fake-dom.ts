@@ -22,6 +22,7 @@ export class FakeElement {
   }
   set value(value: string) { this.dirtyValue = String(value); }
   checked = false;
+  namespaceURI: string | null = null;
   private readonly listeners = new Map<string, Listener[]>();
   constructor(readonly tagName: string, readonly ownerDocument: FakeDocument) {}
 
@@ -66,6 +67,7 @@ export class FakeDocument {
   readonly body: FakeElement;
   constructor() { this.body = new FakeElement('body', this); }
   createElement(tag: string): FakeElement { return new FakeElement(tag.toLowerCase(), this); }
+  createElementNS(ns: string, tag: string): FakeElement { const el = new FakeElement(tag, this); el.namespaceURI = ns; return el; }
   createTextNode(text: string): FakeText { return new FakeText(String(text)); }
   getElementById(id: string): FakeElement | null { return elements(this.body).find((element) => element.getAttribute('id') === id) ?? null; }
 }
