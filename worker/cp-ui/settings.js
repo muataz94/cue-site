@@ -23,7 +23,7 @@ export async function showSettings(ctx) {
     onChange: (label) => { paint(); if (label === 'armed') focusById(ctx.doc, `confirm-${item.id}`); },
   })]));
   const paint = () => mount(ctx.doc, ctx.main, h('section', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'Settings'),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'Settings')),
     AUTO.map((item) => {
       const confirm = confirms.get(item.key);
       const armed = confirm?.armed() === true;

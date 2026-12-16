@@ -1,7 +1,7 @@
 // @ts-check
 // Audit log (13o): newest first, 50 per page, optional exact target filter.
 /** @import { ScreenCtx } from './lib/dom.js' */
-import { focusById, h, mount } from './lib/dom.js';
+import { focusById, h, mount, tableWrap } from './lib/dom.js';
 import { fieldText } from './lib/errors.js';
 import { formatUtc } from './lib/format.js';
 
@@ -48,7 +48,7 @@ export const auditPath = (target, cursor) => {
  */
 export function renderAudit(state, actions) {
   return h('div', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'Audit log'),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'Audit log')),
     h('form', { class: 'filter', on: { submit: (event) => actions.filter(event.values) } },
       h('label', { for: 'audit-target' }, 'Target id'),
       h('input', { id: 'audit-target', name: 'target', type: 'text', required: true, maxlength: 64, value: state.target, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': state.error === null ? undefined : 'audit-target-error', 'aria-invalid': state.error === null ? undefined : 'true' }),
@@ -57,11 +57,11 @@ export function renderAudit(state, actions) {
       h('button', { type: 'button', on: { click: actions.clear } }, 'Clear filter')),
     state.items.length === 0
       ? h('p', { class: 'empty' }, state.target === '' ? 'No audit entries yet.' : 'No audit entries match this filter.')
-      : h('table', {},
+      : tableWrap('Audit entries, newest first', h('table', {},
         h('caption', {}, 'Audit entries, newest first'),
         h('thead', {}, h('tr', {}, ['Time', 'Actor', 'Action', 'Kind', 'Target', 'Detail'].map((name) => h('th', {}, name)))),
         h('tbody', {}, state.items.map((entry) => h('tr', {}, h('td', {}, formatUtc(entry.at)), h('td', {}, entry.actor), h('td', {}, entry.action),
-          h('td', {}, entry.kind ?? ''), h('td', {}, entry.targetId ?? ''), h('td', {}, h('pre', {}, String(JSON.stringify(entry.detail)))))))),
+          h('td', {}, entry.kind ?? ''), h('td', {}, entry.targetId ?? ''), h('td', {}, h('pre', {}, String(JSON.stringify(entry.detail))))))))),
     state.nextCursor === null ? null : h('button', { type: 'button', id: 'audit-more', on: { click: actions.more } }, 'Load more'));
 }
 

@@ -43,7 +43,7 @@ export async function showAiAccess(ctx, copyText, alive = () => true) {
     if (!alive()) return;
     const now = ctx.now();
     mount(ctx.doc, ctx.main, h('section', {},
-      h('h1', { id: 'screen-title', tabindex: -1 }, 'AI access'),
+      h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'AI access')),
       h('p', {}, 'Tokens let AI tools read Cue and propose drafts. Nothing an AI tool sends goes live without your approval.'),
       h('p', {}, extLink(GUIDE, 'Setup guide for AI clients')),
       h('form', { on: { submit: () => { void create(); } } }, h('h2', {}, 'Create a token'),

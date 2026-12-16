@@ -380,7 +380,7 @@ describe('CP UI files', () => {
   const list = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? list(join(dir, entry.name)) : [join(dir, entry.name)]);
   it('contains exactly the P6 files', () => {
     expect(list(root).map((path) => relative(root, path).replaceAll('\\', '/')).sort()).toEqual(
-      ['ai-access.js', 'app.js', 'audit.js', 'cp.css', 'index.html', 'lib/api.js', 'lib/confirm.js', 'lib/diff.js', 'lib/dom.js', 'lib/editor.js', 'lib/errors.js', 'lib/fields.js', 'lib/format.js', 'lib/selects.js', 'lib/status.js', 'overview.js', 'prompts.js', 'review.js', 'settings.js', 'skills.js', 'sync.js', 'templates.js'],
+      ['ai-access.js', 'app.js', 'audit.js', 'cp.css', 'index.html', 'lib/api.js', 'lib/confirm.js', 'lib/diff.js', 'lib/dom.js', 'lib/editor.js', 'lib/errors.js', 'lib/fields.js', 'lib/format.js', 'lib/icons.js', 'lib/selects.js', 'lib/status.js', 'overview.js', 'prompts.js', 'review.js', 'settings.js', 'skills.js', 'sync.js', 'templates.js'],
     );
   });
   it('serves a shell with noindex, one module script, the skip link first and no inline script, style or handler', () => {
@@ -392,12 +392,17 @@ describe('CP UI files', () => {
     expect(html).toMatch(/<body>\s*<a class="skip" href="#main">Skip to content<\/a>/);
     for (const part of ['<link rel="stylesheet" href="/cp.css">', 'id="banner" role="alert"', 'id="status" role="status" aria-live="polite"', '<main id="main" tabindex="-1">', '<html lang="en">']) expect(html).toContain(part);
   });
-  it('uses only the three brand colours in cp.css', () => {
+  // CP-REDESIGN E2 (owner-approved palette): hex colours live only in the first :root block and equal the 17 token values.
+  it('keeps every cp.css colour in the first :root token block', () => {
     const css = readFileSync(join(root, 'cp.css'), 'utf8');
-    expect([...new Set(css.match(/#[0-9A-Fa-f]{3,8}\b/g))].sort()).toEqual(['#1B1D22', '#F1EEE8', '#FF5A36']);
+    const start = css.indexOf(':root {');
+    const end = css.indexOf('}', start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect((css.slice(0, start) + css.slice(end)).match(/#[0-9A-Fa-f]{3,8}\b/g)).toBeNull();
+    expect([...new Set(css.slice(start, end).match(/#[0-9A-Fa-f]{3,8}\b/g))].sort()).toEqual(['#1B1D22', '#1F9D63', '#3F434C', '#5E636E', '#8C8576', '#A9AEB8', '#C93A18', '#E4E7EC', '#E6E1D6', '#E7E3D9', '#ECE7DB', '#EFEBE2', '#F1EEE8', '#F7F5F0', '#FF5A36', '#FFE3DB', '#FFFFFF']);
     expect(css).not.toMatch(/rgba?\(|hsla?\(|(?<![-\w])(white|black|red|blue|green|gray|grey)(?![-\w])/);
     expect(css).toContain('prefers-reduced-motion');
-    expect(css).toContain(':focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }');
+    expect(css).toContain(':focus-visible { outline: 2px solid var(--c-ember-text); outline-offset: 2px; }');
   });
 });
 

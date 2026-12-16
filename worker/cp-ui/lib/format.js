@@ -23,6 +23,29 @@ export function formatUtc(iso) {
 }
 
 /**
+ * An ISO time as "HH:MM UTC"; anything else as "(none)".
+ * @param {unknown} iso
+ * @returns {string}
+ */
+export function formatUtcTime(iso) {
+  const full = formatUtc(iso);
+  return full === '(none)' ? full : full.slice(11);
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * A UTC day as "Tuesday, 15 December", from a clock value in ms.
+ * @param {number} now
+ * @returns {string}
+ */
+export function formatDay(now) {
+  const date = new Date(now);
+  return `${DAYS[date.getUTCDay()]}, ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+}
+
+/**
  * Arabic content fields (nameAr, descAr, descriptionAr) are shown right to left.
  * @param {string} field
  */

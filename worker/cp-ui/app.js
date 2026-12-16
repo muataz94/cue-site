@@ -5,6 +5,7 @@
 import { createApi } from './lib/api.js';
 import { h, mount } from './lib/dom.js';
 import { renderBanner } from './lib/errors.js';
+import { icon } from './lib/icons.js';
 import { showAiAccess } from './ai-access.js';
 import { showAudit } from './audit.js';
 import { showOverview } from './overview.js';
@@ -18,6 +19,7 @@ import { showTemplates } from './templates.js';
 
 // Skills, Templates, AI access and Settings take extra arguments, so route() calls them directly.
 const inRoute = () => undefined;
+const RAIL = [['#/overview', 'Overview'], ['#/review', 'Review'], ['#/prompts', 'Prompts'], ['#/skills', 'Skills'], ['#/templates', 'Templates'], ['#/sync', 'YouTube sync'], ['#/ai-access', 'AI access'], ['#/settings', 'Settings'], ['#/audit', 'Audit']];
 const ROUTES = Object.freeze({ '#/overview': showOverview, '#/review': showReview, '#/prompts': showPrompts, '#/skills': inRoute, '#/templates': inRoute, '#/sync': showSync, '#/ai-access': inRoute, '#/settings': inRoute, '#/audit': showAudit });
 
 /**
@@ -64,18 +66,15 @@ export function createApp(deps) {
 
   const paintNav = () => {
     const label = badge.count === null ? null : `${badge.count}${badge.truncated ? '+' : ''}`;
-    mount(deps.doc, nav, h('ul', {},
-      h('li', {}, h('a', { href: '#/overview' }, 'Overview')),
-      h('li', {}, h('a', { href: '#/review', 'aria-label': label === null ? 'Review' : `Review, ${label} waiting` }, 'Review',
-        label === null ? null : h('span', { class: 'badge' }, ` ${label}`))),
-      h('li', {}, h('a', { href: '#/prompts' }, 'Prompts')),
-      h('li', {}, h('a', { href: '#/skills' }, 'Skills')),
-      h('li', {}, h('a', { href: '#/templates' }, 'Templates')),
-      h('li', {}, h('a', { href: '#/sync' }, 'YouTube sync')),
-      h('li', {}, h('a', { href: '#/ai-access' }, 'AI access')),
-      h('li', {}, h('a', { href: '#/settings' }, 'Settings')),
-      h('li', {}, h('a', { href: '#/audit' }, 'Audit')),
-      h('li', {}, h('a', { href: '/cdn-cgi/access/logout' }, 'Log out'))));
+    mount(deps.doc, nav, [
+      h('span', { class: 'brand-tile', 'aria-hidden': 'true' }, 'C'),
+      h('ul', { class: 'rail-items' }, RAIL.map(([href, text]) => h('li', {}, h('a', {
+        href, class: href === current ? 'rail-item active' : 'rail-item', 'aria-current': href === current ? 'page' : undefined,
+        'aria-label': href !== '#/review' ? undefined : label === null ? 'Review' : `Review, ${label} waiting`,
+      }, icon(href), h('span', { class: 'rail-label' }, text),
+      href === '#/review' && label !== null ? h('span', { class: 'badge' }, ` ${label}`) : null)))),
+      h('a', { class: 'logout', href: '/cdn-cgi/access/logout' }, 'Log out'),
+    ]);
   };
   const clearBanner = () => mount(deps.doc, banner, null);
   /** @type {ScreenCtx} */
@@ -93,6 +92,7 @@ export function createApp(deps) {
     leave = null;
     shown = hash;
     current = routeOf(hash);
+    paintNav();
     clearBanner();
     mount(deps.doc, status, null);
     if (pendingMessage !== null) { ctx.say(pendingMessage); pendingMessage = null; }

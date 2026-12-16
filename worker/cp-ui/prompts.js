@@ -15,7 +15,7 @@ const plain = (value) => typeof value === 'object' && value !== null && !Array.i
  * @param {{ status: (value: string) => void, apply: () => void, more: () => void, category: (id: string, value: string) => void, save: (id: string) => void, transition: (id: string, to: string) => void, clear: () => void }} actions
  */
 export function renderPrompts(state, actions) {
-  return h('section', {}, h('h1', { id: 'screen-title', tabindex: -1 }, 'Prompts'),
+  return h('section', {}, h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'Prompts')),
     h('label', { for: 'prompt-status' }, 'Status'),
     h('select', { id: 'prompt-status', name: 'status', value: state.selected ?? state.status, on: { change: (info) => actions.status(info.value) } },
       h('option', { value: '' }, 'All'), STATUSES.map((status) => h('option', { value: status }, status))),

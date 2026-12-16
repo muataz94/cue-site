@@ -2,7 +2,7 @@
 // YouTube sync (13o): run a sync, see the last runs, and the two YouTube settings.
 /** @import { ScreenCtx } from './lib/dom.js' */
 import { createConfirm } from './lib/confirm.js';
-import { focusById, h, mount } from './lib/dom.js';
+import { focusById, h, mount, tableWrap } from './lib/dom.js';
 import { formatUtc } from './lib/format.js';
 
 /** @typedef {{ startedAt: string, status: string, source: string, found: number, added: number, updated: number, errorCode: string | null }} Run */
@@ -54,14 +54,14 @@ function runLine(name, run) {
  */
 export function renderSync(state, actions) {
   return h('div', {},
-    h('h1', { id: 'screen-title', tabindex: -1 }, 'YouTube sync'),
-    h('button', { type: 'button', id: 'sync-now', class: 'primary', disabled: state.running, on: { click: actions.sync } }, state.running ? 'Syncing...' : 'Sync now'),
+    h('div', { class: 'page-head' }, h('h1', { id: 'screen-title', tabindex: -1 }, 'YouTube sync'),
+      h('div', { class: 'page-actions' }, h('button', { type: 'button', id: 'sync-now', class: 'primary', disabled: state.running, on: { click: actions.sync } }, state.running ? 'Syncing...' : 'Sync now'))),
     h('h2', {}, 'Recent runs'),
-    state.runs.length === 0 ? h('p', { class: 'empty' }, 'No sync runs yet.') : h('table', {},
+    state.runs.length === 0 ? h('p', { class: 'empty' }, 'No sync runs yet.') : tableWrap('Last 50 runs', h('table', {},
       h('caption', {}, 'Last 50 runs'),
       h('thead', {}, h('tr', {}, ['Started', 'Source', 'Status', 'Found', 'Added', 'Updated', 'Error'].map((name) => h('th', {}, name)))),
       h('tbody', {}, state.runs.map((run) => h('tr', {}, h('td', {}, formatUtc(run.startedAt)), h('td', {}, run.source), h('td', {}, run.status),
-        h('td', {}, run.found), h('td', {}, run.added), h('td', {}, run.updated), h('td', {}, run.errorCode ?? ''))))),
+        h('td', {}, run.found), h('td', {}, run.added), h('td', {}, run.updated), h('td', {}, run.errorCode ?? '')))))),
     h('h2', {}, 'Settings'),
     h('p', { class: 'warning' }, AUTO_PUBLISH_WARNING),
     h('div', { class: 'field' },

@@ -21,7 +21,7 @@
  *   checked?: boolean,
  * }} El
  */
-/** @typedef {{ createElement(tag: string): El, createTextNode(text: string): unknown, getElementById(id: string): El | null }} Doc */
+/** @typedef {{ createElement(tag: string): El, createElementNS?(ns: string, tag: string): El, createTextNode(text: string): unknown, getElementById(id: string): El | null }} Doc */
 /**
  * What every screen gets from app.js (tests build it on a fake DOM).
  * @typedef {{
@@ -40,6 +40,10 @@ const TAGS = new Set(['a', 'button', 'div', 'span', 'p', 'h1', 'h2', 'h3', 'ul',
 const ATTRS = new Set(['id', 'class', 'type', 'name', 'value', 'checked', 'disabled', 'readonly', 'required', 'placeholder', 'for', 'role', 'tabindex', 'dir', 'lang', 'title', 'colspan', 'min', 'max', 'maxlength', 'rows', 'autocomplete', 'spellcheck', 'rel', 'target', 'href']);
 const EVENTS = new Set(['click', 'keydown', 'submit', 'change']);
 const FIELDS = new Set(['input', 'select', 'textarea']);
+// Icons only (CP-REDESIGN): an svg holds paths, a path holds nothing; no event, style, href or id.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_ATTRS = new Set(['viewBox', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'width', 'height', 'aria-hidden', 'focusable', 'class']);
+const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/;
 // Same rule as validateHttpsUrl in src/lib/cp/validate.ts (parity is pinned by a test).
 const FORBIDDEN_URL_CHARS = /[\s\u0000-\u001F\u007F-\u009F\u200B\uFEFF\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}]/u;
 
@@ -98,6 +102,14 @@ export function extLink(href, text) {
 }
 
 /**
+ * A table in its own labelled, keyboard-scrollable region (CP-REDESIGN 3.9); the label is the table caption.
+ * @param {string} label
+ * @param {VNode} table
+ * @returns {VNode}
+ */
+export const tableWrap = (label, table) => h('div', { class: 'table-wrap', role: 'region', tabindex: 0, 'aria-label': label }, table);
+
+/**
  * @param {unknown} value
  * @returns {value is Handler}
  */
@@ -131,6 +143,7 @@ function setAttr(el, name, value) {
  */
 function build(doc, node, fields) {
   if (typeof node === 'string') return doc.createTextNode(node);
+  if (node.tag === 'svg') return buildSvg(doc, node);
   if (!TAGS.has(node.tag)) throw new Error('tag not allowed');
   if (node.tag === 'textarea' && Object.hasOwn(node.attrs, 'value') && node.children.length > 0) throw new Error('textarea value cannot have children');
   const el = doc.createElement(node.tag);
@@ -159,6 +172,32 @@ function build(doc, node, fields) {
   const name = node.attrs.name;
   if (own !== null && FIELDS.has(node.tag) && typeof name === 'string') own.push({ name, el });
   el.append(...node.children.map((child) => build(doc, child, own)));
+  return el;
+}
+
+/**
+ * @param {Doc} doc
+ * @param {VNode} node an svg, or a path inside one
+ * @returns {El}
+ */
+function buildSvg(doc, node) {
+  if (doc.createElementNS === undefined) throw new Error('svg needs createElementNS');
+  const el = doc.createElementNS(SVG_NS, node.tag);
+  for (const [name, value] of Object.entries(node.attrs)) {
+    if (/^on/i.test(name)) throw new Error('event attributes are not allowed');
+    if (!SVG_ATTRS.has(name)) throw new Error('svg attribute not allowed');
+    if (typeof value !== 'string' && typeof value !== 'number') throw new Error('attribute value must be text');
+    if (name === 'd' && !PATH_DATA.test(String(value))) throw new Error('path data not allowed');
+    if ((name === 'fill' || name === 'stroke') && value !== 'none' && value !== 'currentColor') throw new Error('paint not allowed');
+    el.setAttribute(name, String(value));
+  }
+  /** @type {VNode[]} */
+  const paths = [];
+  for (const child of node.children) {
+    if (node.tag === 'path' || typeof child === 'string' || child.tag !== 'path') throw new Error('svg holds only paths');
+    paths.push(child);
+  }
+  el.append(...paths.map((child) => buildSvg(doc, child)));
   return el;
 }
 
