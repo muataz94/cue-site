@@ -175,11 +175,12 @@ describe('CSP-safe sources', () => {
   });
 
   it('keeps the SVG namespace literal in lib/dom.js only', () => {
-    for (const { path, source } of sources()) expect(source.includes(SVG_NS), path).toBe(path === 'lib/dom.js');
+    // Counted with split (not includes) so CodeQL does not read it as URL sanitization.
+    for (const { path, source } of sources()) expect(source.split(SVG_NS).length - 1, path).toBe(path === 'lib/dom.js' ? 1 : 0);
   });
 
   it('holds the SVG namespace string exactly once in the whole cp-ui tree, in lib/dom.js', () => {
-    const counts = sources().flatMap(({ path, source }) => source.includes(SVG_NS) ? [`${path}:${source.split(SVG_NS).length - 1}`] : []);
+    const counts = sources().flatMap(({ path, source }) => { const n = source.split(SVG_NS).length - 1; return n > 0 ? [`${path}:${n}`] : []; });
     expect(counts).toEqual(['lib/dom.js:1']);
   });
 
