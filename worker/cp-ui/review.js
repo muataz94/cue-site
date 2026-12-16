@@ -163,6 +163,9 @@ export function renderReview(state, actions) {
       rejectButton('proposal', proposal.id, state.rejectLabels[proposal.id] ?? 'Reject')));
   const empty = state.entities.length === 0 && state.proposals.length === 0;
   const all = filter === 'all';
+  // A kind filter that matches nothing while other kinds still wait (the all-empty case has its own state above).
+  const none = entities.length === 0 && proposals.length === 0;
+  const filterName = (FILTERS.find(([kind]) => kind === filter)?.[1] ?? '').toLowerCase();
   return h('div', {},
     h('div', { class: 'page-head' },
       h('div', {}, h('h1', { id: 'screen-title', tabindex: -1 }, 'Review'), h('p', { class: 'subline' }, 'Nothing goes live until you approve it.')),
@@ -174,8 +177,9 @@ export function renderReview(state, actions) {
         h('ul', { class: 'queue' },
           entities.map((row) => queueItem(row.id, row.summary, [label(row.kind), `rev ${row.rev}`, formatUtc(row.updatedAt)].join(DOT))),
           proposals.map((row) => queueItem(row.id, `AI proposal: ${row.action} ${row.kind}`, [label(row.kind), `rev ${row.baseRev ?? '(none)'}`, formatUtc(row.createdAt)].join(DOT)))),
-        h('p', { class: 'meta' }, 'That is the whole queue.')),
+        none ? null : h('p', { class: 'meta' }, 'That is the whole queue.')),
       h('div', { class: 'col-main' },
+        none ? h('p', { class: 'empty' }, `No ${filterName} waiting.`) : null,
         entities.length > 0 ? h('section', {}, h('h2', {}, 'Waiting for review'), entities.map(entityCard)) : null,
         all && state.changed.length > 0 ? h('section', {}, h('h2', {}, 'Changed since approval'), h('ul', {}, state.changed.map((id) => h('li', {}, id)))) : null,
         !all && proposals.length === 0 ? null : h('section', {}, h('h2', {}, 'AI proposals'),

@@ -88,6 +88,20 @@ describe('Review page head and filter', () => {
     expect(shownCards(h.main)).toEqual([`card-${skillB.id}`]);
     expect(segButtons(h.main).map((el) => el.textContent)).toEqual(['All 3', 'Prompts 1', 'Skills 1', 'Templates 1']);
   });
+  it('says No <kind> waiting. and drops the whole-queue note when the filter matches nothing but other items wait', async () => {
+    const h = await load({ 'GET /api/admin/review': () => json(200, queue([promptA, skillC], [])) });
+    oneByText(h.main, 'Templates 0', 'button').dispatch('click');
+    await flush();
+    expect(shownCards(h.main)).toEqual([]);
+    expect(queueButtons(h.main)).toEqual([]);
+    expect(byText(h.main, 'No templates waiting.').filter((el) => el.tagName === 'p').map((el) => el.getAttribute('class'))).toEqual(['empty']);
+    expect(byText(h.main, 'That is the whole queue.')).toEqual([]);
+    expect(byText(h.main, 'Nothing waiting for review.')).toEqual([]);
+    oneByText(h.main, 'All 2', 'button').dispatch('click');
+    await flush();
+    expect(byText(h.main, 'No templates waiting.')).toEqual([]);
+    expect(byText(h.main, 'That is the whole queue.')).toHaveLength(1);
+  });
 });
 
 describe('Review queue summary', () => {
