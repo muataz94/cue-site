@@ -188,6 +188,7 @@ function buildSvg(doc, node) {
     if (!SVG_ATTRS.has(name)) throw new Error('svg attribute not allowed');
     if (typeof value !== 'string' && typeof value !== 'number') throw new Error('attribute value must be text');
     if (name === 'd' && !PATH_DATA.test(String(value))) throw new Error('path data not allowed');
+    if ((name === 'fill' || name === 'stroke') && value !== 'none' && value !== 'currentColor') throw new Error('paint not allowed');
     el.setAttribute(name, String(value));
   }
   /** @type {VNode[]} */
