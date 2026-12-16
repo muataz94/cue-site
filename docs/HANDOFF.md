@@ -19,7 +19,7 @@ Last updated: 2026-12-09 (UTC+3) by Codex, PR #38 audit patch P7-P10.
 | Task prompt | TASK-13-C4-PATCH.md plus owner E5/M1 and M3 navigation-message decisions in this session |
 | Previous | 13o merged into `main` as `ba238da` (PR #37) |
 
-Parallel task CP-REDESIGN (control panel "C - Floating light" visual redesign): branch `feat/cp-redesign`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-cp-redesign`; P1-P5 done and pushed. PR: none yet; Claude opens it. Checklist in section 3 "CP-REDESIGN", rows B172-B181 in section 7.
+Parallel task CP-REDESIGN (control panel "C - Floating light" visual redesign): branch `feat/cp-redesign`, base `4439f8d`, worktree `E:\Cue Clips Website\cue-site-cp-redesign`; P1-P5 done and pushed; PR #46 open, audit patch P-A..P-D pushed. Checklist in section 3 "CP-REDESIGN", rows B172-B186 in section 7.
 
 ## 2. Done in this task
 
@@ -572,6 +572,7 @@ Pins are in `tests/cp-ui-patch-13p.test.ts`, except `templates:` in `tests/cp-ui
 - [x] P4 remaining screens (pushed at `7d03bb5`): red `0a47823`, feat `7d03bb5`. G2 107 / 2606 (2605 passed, 1 skipped), build Complete!, dist True, audit 0, tsc 53, zero cp-ui errors, no non-ASCII added, no secret pattern, empty trailers, clean tree.
 - [x] P5: active rail focus ring red `cfcf328`, fix `5efeb70`; checkbox label target red `5b9e326`, fix `1364267`; this HANDOFF commit. Final G2 in the final report.
 - [x] Mutations M1-M10 plus two guard mutations (second SVG namespace copy in dom.js, copy in app.js): all killed; each restored with git checkout and a clean tree.
+- [x] PR #46 audit patch: P-A `5a2b6e1`, P-B `36a4aa4`, P-C `8487d97`, P-D `a897cd7` (rows B182-B186); G2 107 files / 2613 tests (2612 passed, 1 skipped), build Complete!, dist True, audit 0 high/critical (4 moderate), tsc 53, zero cp-ui errors; each mutation killed and restored.
 - [ ] Claude opens the PR `feat(cp-ui): floating light redesign of the control panel` (base `main`, head `feat/cp-redesign`) and audits it; owner live checks after merge and deploy (final report section 12).
 
 ## 4. Exact next command
@@ -1438,6 +1439,11 @@ N7: `worker/src/ai.ts` memoises a failed export (`{ ok: false }`) for 60 s, so a
 | B179 | D-Review-layout: stacked | Master-detail would break existing tests that act on several cards at once (approve/reject, in-flight, FU-a, the reviewCard helper), so cards stay stacked and the left column is a summary list of buttons that focus each card heading. h1 is now "Review" (spec). Kind filter is client side with no request. Card headings stay `h3` with the existing text. Preview on entity cards only (queue proposals carry no item name or description); the English description shows after Show details (parseDetail keeps descriptionEn/descEn), "No description yet." when empty. |
 | B180 | Existing-test edits E1-E6 | E1: `lib/icons.js` added to the module lists in tests/cp-ui.test.ts and tests/cp-ui-screens.test.ts. E2: the cp-ui-screens palette test replaced by the first-`:root` token check. E3: no existing nav pin needed a change (hrefs, texts, order, badge and Log out pins all pass on the rail; the "Main" label is the owner decision in B175). E4: fake-dom `createElementNS`. E5: tests/cp-ui.test.ts `http://` check strips the one SVG namespace literal in lib/dom.js. E6 unused. |
 | B181 | Not done or not verified | No browser or screenshot tool in the repo (no playwright or puppeteer) and none added: widths 1280/768/390 and real focus rendering are owner live checks. Review keeps one primary Approve per card and Overview has two primary links (Review now, Publish now) as in the mockups; the at-most-one-primary rule is tested on the P4 screens. |
+| B182 | P-A CodeQL URL-substring alerts (false positives) | tests/cp-ui-shell.test.ts: the two SVG namespace checks count with `source.split(SVG_NS).length - 1` instead of `includes`; dom.js must hold exactly 1, every other file 0 (stricter than before). The `.replace` exemptions in tests/cp-ui.test.ts:285 and frozen tests/no-unsafe-html.test.ts:101 are not the flagged shape and are unchanged. Mutation: a second literal in dom.js, then in app.js: both tests failed each time; restored. |
+| B183 | P-B empty kind filter | Review: a kind filter that matches nothing while other items wait shows "No <kind> waiting." (kind = the filter name, lower case) in the main column and drops "That is the whole queue.". Red test first. Mutation: whole-queue note always shown: the new test failed; restored. |
+| B184 | P-C dir auto | `dir: auto` on the Overview hero title and the Review preview name and description (untrusted, possibly Arabic). Red tests first. Mutation: hero title without dir: the hero test failed; restored. |
+| B185 | P-D SVG paint | lib/dom.js: SVG `fill` and `stroke` accept only `none` or `currentColor`; anything else throws. 4 red throw cases (url() fill/stroke on svg, colour fill/stroke on path). icons.js and rail tests pass unchanged. Mutation: check disabled: the 4 cases failed; restored. |
+| B186 | Audit F1 and F5-F7 | Owner approved F1 for this branch: Overview keeps two primary links (Review now, Publish now) as in approved mockup C (B181). F5 (extLink class), F6 (3 GETs on Overview) and F7 (no browser check) need no action. |
 
 ## 8. Environment notes
 
