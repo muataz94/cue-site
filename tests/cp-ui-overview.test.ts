@@ -111,6 +111,7 @@ describe('Overview hero', () => {
     const hero = one(h.main, 'card-hero');
     expect(one(hero, 'caption').textContent).toBe(`Needs your review ${DOT} 3 items`);
     expect(one(hero, 'hero-title').textContent).toBe(HOSTILE);
+    expect(one(hero, 'hero-title').getAttribute('dir')).toBe('auto');
     expect(byTag(h.main, 'img')).toEqual([]);
     expect(one(hero, 'meta').textContent).toBe(`skill ${DOT} revision 2`);
     expect(linkTexts(hero)).toEqual([['Review now', '#/review'], ['See the queue', '#/review']]);

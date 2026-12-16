@@ -101,8 +101,8 @@ export function renderReview(state, actions) {
       h('p', { class: 'caption' }, 'How it will look on the site'),
       h('div', { class: 'tile tile--prompts' },
         h('p', { class: 'tile-kind' }, label(entity.kind)),
-        h('p', { class: 'preview-name' }, entity.summary),
-        description === undefined ? null : h('p', { class: description === null || description === '' ? 'preview-desc meta' : 'preview-desc' }, description === null || description === '' ? 'No description yet.' : description),
+        h('p', { class: 'preview-name', dir: 'auto' }, entity.summary),
+        description === undefined ? null : h('p', { class: description === null || description === '' ? 'preview-desc meta' : 'preview-desc', dir: 'auto' },description === null || description === '' ? 'No description yet.' : description),
         entity.kind === 'skill' ? h('span', { class: 'pill', 'aria-hidden': 'true' }, 'View on GitHub') : null));
   };
   /** @param {string} id @param {string} name @param {string} meta */

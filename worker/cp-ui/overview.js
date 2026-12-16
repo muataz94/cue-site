@@ -88,7 +88,7 @@ const hero = (count, first) => {
   if (count === 0) return h('section', { class: 'card card-hero' }, h('p', { class: 'caption' }, 'Review queue'), h('p', { class: 'hero-title' }, 'Nothing is waiting for you.'));
   return h('section', { class: 'card card-hero' },
     h('p', { class: 'caption' }, `Needs your review ${DOT} ${count} ${count === 1 ? 'item' : 'items'}`),
-    first === null ? null : h('p', { class: 'hero-title' }, first.title),
+    first === null ? null : h('p', { class: 'hero-title', dir: 'auto' }, first.title),
     first === null || first.meta.length === 0 ? null : h('p', { class: 'meta' }, first.meta.join(` ${DOT} `)),
     h('div', { class: 'actions' },
       h('a', { class: 'btn btn-primary', href: '#/review' }, 'Review now'),

@@ -175,6 +175,7 @@ describe('Review cards and preview', () => {
     oneByText(card(h.doc, skillB.id), 'Show details', 'button').dispatch('click');
     await flush();
     expect(byClass(preview(card(h.doc, skillB.id)), 'preview-desc').map((el) => el.textContent)).toEqual([HOSTILE]);
+    expect([...byClass(preview(card(h.doc, skillB.id)), 'preview-name'), ...byClass(preview(card(h.doc, skillB.id)), 'preview-desc')].map((el) => el.getAttribute('dir'))).toEqual(['auto', 'auto']);
     expect(byTag(h.main, 'img')).toEqual([]);
     expect(byAttr(card(h.doc, skillB.id), 'dir', 'rtl').map((el) => el.textContent)).toEqual(['\u0648\u0635\u0641']);
     oneByText(card(h.doc, skillC.id), 'Show details', 'button').dispatch('click');
